@@ -1,0 +1,9 @@
+{
+ "_note": "Synthetic placeholders copied from report D2. unknown means not observed; never zero.",
+ "paddle": {"pct": "0.05", "fixed": "0.50", "fx_pct": "unknown", "payout_fee": "unknown",
+  "source": "https://www.paddle.com/pricing", "accessed": "2026-11-28"},
+ "creem": {"pct": "0.039", "fixed": "0.40", "fx_pct": "unknown", "payout_fee": "unknown",
+  "source": "https://docs.creem.io", "accessed": "2026-11-28"},
+ "invoice": {"pct": "unknown", "fixed": "unknown", "fx_pct": "unknown", "payout_fee": "unknown",
+  "source": "unknown (not observed)", "accessed": "2026-11-28"}
+}
