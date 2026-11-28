@@ -7056,7 +7056,7 @@
       "state": "open",
       "stateReason": "reopened",
       "subIssues": [],
-      "updatedAt": "2026-11-27T22:56:23Z"
+      "updatedAt": "2026-11-28T21:44:11Z"
     },
     {
       "blockedBy": [],
@@ -7159,7 +7159,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-11-28T16:57:57Z",
+    "capturedAt": "2026-11-28T22:50:50Z",
     "mode": "live-capture"
   }
 }
