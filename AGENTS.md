@@ -60,3 +60,7 @@
 - [Commercial F0: first paid offer](docs/spikes/commercial-f0-first-offer.md): research-only
   spike report for mctlhq/.github#428, proposed only, with a stdlib scoring model in
   `docs/spikes/commercial-f0-first-offer/`; every conversation record is `not-run`.
+- [Commercial F1: seller payments](docs/spikes/commercial-f1-seller-payments.md):
+  seller eligibility, hosted checkout and payout research for mctlhq/.github#429,
+  proposed verdict DEFER_NO_ELIGIBLE_RAIL, with a stdlib reference model in
+  `docs/spikes/commercial-f1-seller-payments/`.

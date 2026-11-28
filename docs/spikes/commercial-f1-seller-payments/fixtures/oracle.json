@@ -1,0 +1,5 @@
+{
+ "_note": "Synthetic. Illustrative SKU (#428 SKU not observed): EUR 19.00 monthly; payout_fee set to synthetic 0 only to make the arithmetic computable.",
+ "illustrative_sku_price_eur": "19.00",
+ "net_to_seller_eur": {"paddle": "17.55", "creem": "17.86", "invoice": null}
+}
