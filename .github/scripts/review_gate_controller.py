@@ -60,6 +60,10 @@ OUTCOME_STALE = 'STALE'
 OUTCOME_UNKNOWN = 'UNKNOWN'
 
 
+# Set per run by main(): on-main/policy-boundary checks for pinned reviewer SHAs (inert until enforced).
+REF_CHECKS = None
+
+
 class Unknown(Exception):
     """Any unreadable, partial, or malformed API read."""
 
@@ -357,6 +361,8 @@ def classify_claude_run(
     job = sorted(review_jobs, key=lambda j: int(j.get('id', 0)))[-1]
     conclusion = _str(job.get('conclusion'), 'claude review job conclusion')
     steps = _list_of_dicts(job.get('steps') or [], 'claude review steps')
+    if conclusion == 'success' and not any(str(s.get('name', '')).startswith('Classify outcome:') for s in steps):
+        return OUTCOME_OTHER, f'caller pinned before outcome classifier ({run.get("head_sha")})'
     step_map = {s.get('name'): s for s in steps if isinstance(s.get('name'), str)}
 
     def step_succeeded(name: str) -> bool:
@@ -369,7 +375,7 @@ def classify_claude_run(
         try:
             trusted, reason = review_trust.verify_run_caller_trust(
                 lambda p: api('GET', p), repo, run, default_branch, head_sha, merge_base_sha,
-                require_unchanged_blob=False,
+                require_unchanged_blob=False, ref_checks=REF_CHECKS,
             )
         except review_trust.TrustError as exc:
             raise Unknown(str(exc)) from None
@@ -397,7 +403,7 @@ def classify_claude_run(
         try:
             trusted, reason = review_trust.verify_run_caller_trust(
                 lambda p: api('GET', p), repo, run, default_branch, head_sha, merge_base_sha,
-                require_unchanged_blob=True,
+                require_unchanged_blob=True, ref_checks=REF_CHECKS,
             )
         except review_trust.TrustError as exc:
             raise Unknown(str(exc)) from None
@@ -429,7 +435,7 @@ def classify_claude_run(
                 try:
                     trusted, reason = review_trust.verify_run_caller_trust(
                         lambda p: api('GET', p), repo, run, default_branch, head_sha, merge_base_sha,
-                        require_unchanged_blob=True,
+                        require_unchanged_blob=True, ref_checks=REF_CHECKS,
                     )
                 except review_trust.TrustError as exc:
                     raise Unknown(str(exc)) from None
@@ -475,7 +481,7 @@ def find_qualifying_agy_reuse(
         run_obj = api('GET', f'repos/{source_repo}/actions/runs/{run_id}')
         refs = _dict(run_obj, 'formal run').get('referenced_workflows')
         if not isinstance(refs, list) or not any(
-            review_trust.is_trusted_reusable_ref(x, review_trust.TRUSTED_AGY_REUSABLE)
+            review_trust.is_trusted_reusable_ref(x, review_trust.TRUSTED_AGY_REUSABLE, REF_CHECKS)
             for x in refs
         ):
             continue
@@ -932,7 +938,11 @@ def main(env=os.environ, api=None, dispatch_api=None, compute_digest_fn=None) ->
     if compute_digest_fn is None:
         compute_digest_fn = lambda r, mb, h: pr_diff_digest.compute_remote_diff_digest(r, mb, h, token=target_token)  # noqa: E731
 
+    global REF_CHECKS
     metrics = Metrics()
+    REF_CHECKS = review_trust.RefChecks(
+        lambda p: dispatch_api('GET', p), log=lambda m: print(m, file=sys.stderr),
+    )
     try:
         if not REPO.fullmatch(source_repo):
             raise Unknown('invalid source repository')
