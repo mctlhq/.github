@@ -57,3 +57,6 @@
 - [Enterprise identity](docs/spikes/enterprise-identity.md): proposal revision 2
   for mctlhq/.github#374, separate federation and SCIM lifecycle gates; proposed
   only, DEFER stands.
+- [Commercial F0: first paid offer](docs/spikes/commercial-f0-first-offer.md): research-only
+  spike report for mctlhq/.github#428, proposed only, with a stdlib scoring model in
+  `docs/spikes/commercial-f0-first-offer/`; every conversation record is `not-run`.
