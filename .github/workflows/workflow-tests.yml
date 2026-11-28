@@ -25,6 +25,7 @@ on:
       - 'docs/spikes/automation-control-plane/**'
       - 'docs/spikes/finance-assistant/**'
       - 'docs/spikes/agent-client-compatibility/**'
+      - 'docs/spikes/commercial-f0-first-offer/**'
   push:
     branches:
       - main
@@ -45,6 +46,7 @@ on:
       - 'docs/spikes/automation-control-plane/**'
       - 'docs/spikes/finance-assistant/**'
       - 'docs/spikes/agent-client-compatibility/**'
+      - 'docs/spikes/commercial-f0-first-offer/**'
 
 permissions: {}
 
@@ -72,6 +74,9 @@ jobs:
 
       - name: Agent-client compatibility probe offline tests (mctlhq/.github#290)
         run: python3 -I -m unittest discover -s docs/spikes/agent-client-compatibility/tests -v
+
+      - name: Commercial F0 scoring model (mctlhq/.github#428)
+        run: python3 -I -m unittest discover -s docs/spikes/commercial-f0-first-offer/tests -v
 
       - name: Set up Go for the MCP gateway G0 reference model
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0

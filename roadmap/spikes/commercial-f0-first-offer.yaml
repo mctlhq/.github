@@ -1,0 +1,24 @@
+apiVersion: roadmap.mctl.ai/v1alpha1
+kind: SpikeDefinition
+metadata:
+  name: commercial-f0-first-offer
+  owner: mctlhq/.github
+spec:
+  title: F0, select the first paid MCTL offer and validate demand
+  question: >-
+    Which single candidate is the best first paid MCTL offer, given readiness,
+    legal feasibility, cost and the unresolved eligibility gates, and what
+    evidence from five voluntary owner-run conversations would justify a GO?
+  lifecycle: proposed
+  github:
+    issue:
+      repository: mctlhq/.github
+      number: 428
+  outcomes:
+    - GO
+    - PIVOT
+    - STOP
+  execution:
+    devloop: true
+  evidence:
+    report: docs/spikes/commercial-f0-first-offer.md
