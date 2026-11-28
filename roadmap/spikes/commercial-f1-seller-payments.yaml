@@ -1,0 +1,26 @@
+apiVersion: roadmap.mctl.ai/v1alpha1
+kind: SpikeDefinition
+metadata:
+  name: commercial-f1-seller-payments
+  owner: mctlhq/.github
+spec:
+  title: "Spike F1: verify seller eligibility, hosted checkout and payout for first MCTL revenue"
+  question: >-
+    Through which lawful rail (Creem, Paddle, or invoicing / bank acquiring) can
+    MCTL collect its first real revenue given its actual seller entity,
+    jurisdiction and payout, and what minimal checkout and entitlement flow
+    does that need?
+  lifecycle: proposed
+  github:
+    issue:
+      repository: mctlhq/.github
+      number: 429
+  outcomes:
+    - ADOPT_PADDLE
+    - ADOPT_CREEM
+    - INVOICE_FALLBACK_FIRST
+    - DEFER_NO_ELIGIBLE_RAIL
+  execution:
+    devloop: true
+  evidence:
+    report: docs/spikes/commercial-f1-seller-payments.md
