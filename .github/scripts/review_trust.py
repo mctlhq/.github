@@ -88,8 +88,14 @@ def extract_reviewed_markers(body: str) -> tuple[str, str] | None:
     return matches[0]
 
 
-# Oldest `.github` main revision whose reviewer workflow is still trusted (task 6b sets it).
+# Oldest `.github` main revision whose reviewer workflow is still trusted. The owner
+# names it; the PR that sets it is also the one that turns ENFORCE_POLICY_BOUNDARY on
+# (mctlhq/.github#398 task 6b). Until then both predicates are computed and logged only.
 POLICY_BOUNDARY_SHA = ''
+# The single switch for every RefChecks in production: the controller and the publisher's
+# carry_proof construct RefChecks with the defaults, so flipping this constant is the
+# whole enforcement change. Keep it False until the boundary above is set.
+ENFORCE_POLICY_BOUNDARY = False
 TRUSTED_SOURCE_REPO = 'mctlhq/.github'
 
 
@@ -101,12 +107,14 @@ class RefChecks:
     boundary or an unreadable compare is untrusted. Results are cached per run.
     """
 
-    def __init__(self, api_get: Callable[[str], dict], boundary: str = POLICY_BOUNDARY_SHA,
-                 enforce: bool = False, source_repo: str = TRUSTED_SOURCE_REPO,
+    def __init__(self, api_get: Callable[[str], dict], boundary: str | None = None,
+                 enforce: bool | None = None, source_repo: str = TRUSTED_SOURCE_REPO,
                  log: Callable[[str], None] | None = None):
+        # None reads the module constants when the object is built, not when this
+        # function was defined, so production sites always follow the constants.
         self.api_get = api_get
-        self.boundary = boundary
-        self.enforce = enforce
+        self.boundary = POLICY_BOUNDARY_SHA if boundary is None else boundary
+        self.enforce = ENFORCE_POLICY_BOUNDARY if enforce is None else enforce
         self.source_repo = source_repo
         self.log = log or (lambda _msg: None)
         self._cache: dict[tuple[str, str], bool] = {}
@@ -137,8 +145,15 @@ class RefChecks:
 def is_trusted_reusable_ref(entry: object, prefix: str, checks: 'RefChecks | None' = None) -> bool:
     """Verify referenced_workflows entry uses @main or exact @<commit-sha> of prefix.
 
-    A SHA pin must also be on main and at or after the policy boundary; both are
+    Both forms are judged by the commit the run actually executed, `entry['sha']`:
+    for a SHA pin that is the pin itself, for `@main` it is the commit GitHub
+    resolved main to when the run started. That commit must be on main and at or
+    after the policy boundary, so a run that resolved `@main` before the boundary
+    (an obsolete reviewer) is treated like an obsolete pin. Both predicates are
     enforced only when checks.enforce is set (inert otherwise: computed and logged).
+
+    A missing or malformed `sha` is untrusted in every mode: a run whose executed
+    reviewer commit cannot be named cannot be placed against main or the boundary.
     """
     if not isinstance(entry, dict):
         return False
@@ -149,17 +164,15 @@ def is_trusted_reusable_ref(entry: object, prefix: str, checks: 'RefChecks | Non
     if not path.startswith(prefix):
         return False
     ref = path[len(prefix):]
-    if ref == 'main':
-        return True
-    if ref != sha:
+    if ref != 'main' and ref != sha:
         return False
     if checks is None:
         return True
     on_main = checks.is_on_main(sha)
     in_policy = checks.meets_policy_boundary(sha)
     if not (on_main and in_policy):
-        checks.log(f'reviewer ref {sha}: on_main={on_main} meets_policy_boundary={in_policy} '
-                   f'enforced={checks.enforce}')
+        checks.log(f'reviewer ref @{ref} resolved={sha}: on_main={on_main} '
+                   f'meets_policy_boundary={in_policy} enforced={checks.enforce}')
         if checks.enforce:
             return False
     return True
