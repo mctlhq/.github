@@ -88,13 +88,15 @@ def extract_reviewed_markers(body: str) -> tuple[str, str] | None:
     return matches[0]
 
 
-# Oldest `.github` main revision whose reviewer workflow is still trusted. The owner
-# names it; the PR that sets it is also the one that turns ENFORCE_POLICY_BOUNDARY on
-# (mctlhq/.github#398 task 6b). Until then both predicates are computed and logged only.
-POLICY_BOUNDARY_SHA = ''
+# Oldest `.github` main revision whose reviewer workflow is still trusted (mctlhq/.github#398
+# task 6b). Owner decision 2026-11-29: the oldest reviewer pin a consumer still runs,
+# 1a23d779 (2026-10-31, mctl-telegram); mctl-gitops' 84f51e2 (2026-11-15) descends from it.
+# Set first, enforced later: with ENFORCE_POLICY_BOUNDARY False both predicates are
+# computed and a run outside the boundary is only logged. The flip is its own PR.
+POLICY_BOUNDARY_SHA = '1a23d779df16d49205feca2f502941268347e0d4'
 # The single switch for every RefChecks in production: the controller and the publisher's
 # carry_proof construct RefChecks with the defaults, so flipping this constant is the
-# whole enforcement change. Keep it False until the boundary above is set.
+# whole enforcement change. It stays False until the owner's separate GO.
 ENFORCE_POLICY_BOUNDARY = False
 TRUSTED_SOURCE_REPO = 'mctlhq/.github'
 

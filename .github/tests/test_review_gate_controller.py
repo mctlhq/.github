@@ -762,14 +762,16 @@ class PinnedCallerAndRefTrustTests(unittest.TestCase):
                         self.assertFalse(review_trust.is_trusted_reusable_ref(
                             entry, review_trust.TRUSTED_AGY_REUSABLE))
 
-    def test_enforcement_is_off_and_the_boundary_unset(self):
-        """Pins this PR's scope: the predicates ship inert. The PR that names the
-        owner's boundary revision and turns enforcement on changes this test on purpose."""
+    def test_enforcement_is_off_and_the_boundary_is_the_owner_pin(self):
+        """Pins this stage: the boundary is the owner's revision and enforcement is still
+        off. The PR that turns enforcement on changes this test on purpose."""
+        boundary = '1a23d779df16d49205feca2f502941268347e0d4'
         self.assertIs(review_trust.ENFORCE_POLICY_BOUNDARY, False)
-        self.assertEqual(review_trust.POLICY_BOUNDARY_SHA, '')
+        self.assertEqual(review_trust.POLICY_BOUNDARY_SHA, boundary)
+        self.assertRegex(review_trust.POLICY_BOUNDARY_SHA, r'^[0-9a-f]{40}$')
         checks = review_trust.RefChecks(lambda _p: {})
         self.assertIs(checks.enforce, False)
-        self.assertEqual(checks.boundary, '')
+        self.assertEqual(checks.boundary, boundary)
 
     def test_refchecks_defaults_follow_the_module_constants(self):
         """Production builds RefChecks with the defaults, so they must read the
