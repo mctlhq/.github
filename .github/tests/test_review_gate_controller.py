@@ -724,6 +724,27 @@ class PinnedCallerAndRefTrustTests(unittest.TestCase):
                     review_trust.is_trusted_reusable_ref(self._entry(sha), review_trust.TRUSTED_AGY_REUSABLE, inert))
                 self.assertEqual(bool(logged), not trusted)
 
+    def test_every_trust_call_site_passes_ref_checks(self):
+        """ref_checks defaults to None, which silently skips the on-main and
+        policy-boundary checks. Every production caller must pass it, or that
+        caller would keep trusting an off-main SHA pin once enforce is on."""
+        import ast
+        names = {'verify_claude_pass', 'verify_run_caller_trust'}
+        seen = 0
+        for path in sorted(SCRIPTS.glob('*.py')):
+            tree = ast.parse(path.read_text(encoding='utf-8'))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                fn = node.func
+                name = fn.attr if isinstance(fn, ast.Attribute) else getattr(fn, 'id', None)
+                if name not in names:
+                    continue
+                seen += 1
+                kws = {k.arg for k in node.keywords}
+                self.assertIn('ref_checks', kws, f'{path.name}:{node.lineno} calls {name} without ref_checks')
+        self.assertGreaterEqual(seen, 6)
+
     def test_main_ref_and_no_checks_unchanged(self):
         sha = '3' * 40
         e = {'path': review_trust.TRUSTED_AGY_REUSABLE + 'main', 'sha': sha}

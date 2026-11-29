@@ -715,6 +715,7 @@ def decide_pr(
             live_diff_digest=live_digest,
             matching_claude_runs=claude_runs,
             compute_digest_fn=compute_digest_fn,
+            ref_checks=REF_CHECKS,
         )
     except review_trust.TrustError as exc:
         raise Unknown(str(exc)) from None
