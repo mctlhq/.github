@@ -1,0 +1,128 @@
+{
+  "apiVersion": "roadmap.mctl.ai/v1alpha1",
+  "kind": "EpicDefinition",
+  "metadata": {
+    "name": "commercialization-first-revenue",
+    "owner": "mctlhq/.github",
+    "labels": [
+      "roadmap"
+    ]
+  },
+  "spec": {
+    "title": "MCTL Commercialization & First Revenue",
+    "goal": "First EUR 100 gross reconciled real revenue and five distinct paying customers; evidence of demand, lawful payment and positive contribution margin.",
+    "lifecycle": "proposed",
+    "github": {
+      "issue": {
+        "repository": "mctlhq/.github",
+        "number": 427
+      },
+      "issueType": "Epic",
+      "project": {
+        "priority": "P0"
+      }
+    },
+    "phases": [
+      {
+        "id": "research",
+        "title": "Offer and seller feasibility"
+      },
+      {
+        "id": "delivery",
+        "title": "First paid delivery and measurement"
+      },
+      {
+        "id": "expansion",
+        "title": "Optional payment rails"
+      }
+    ],
+    "workItems": [
+      {
+        "id": "f0-first-offer",
+        "phase": "research",
+        "required": true,
+        "issue": {
+          "repository": "mctlhq/.github",
+          "number": 428
+        }
+      },
+      {
+        "id": "f1-seller-payments",
+        "phase": "research",
+        "required": true,
+        "issue": {
+          "repository": "mctlhq/.github",
+          "number": 429
+        }
+      },
+      {
+        "id": "f2-first-delivery",
+        "phase": "delivery",
+        "required": true,
+        "title": "Deliver one selected offer after five qualified conversations, seller eligibility and separate live GO",
+        "owner": "mctlhq/.github",
+        "dependsOn": [
+          "f0-first-offer",
+          "f1-seller-payments"
+        ]
+      },
+      {
+        "id": "f4-revenue-evidence",
+        "phase": "delivery",
+        "required": true,
+        "title": "Reconcile first revenue, distinct customers, costs, refunds and feedback",
+        "owner": "mctlhq/.github",
+        "dependsOn": [
+          "f2-first-delivery"
+        ]
+      },
+      {
+        "id": "f3-agent-payment-rails",
+        "phase": "expansion",
+        "required": false,
+        "title": "Evaluate paid agent capability rails without real funds",
+        "owner": "mctl-api",
+        "dependsOn": [
+          "f0-first-offer",
+          "f1-seller-payments"
+        ],
+        "externalDependsOn": [
+          {
+            "repository": "mctlhq/mctl-api",
+            "number": 549
+          },
+          {
+            "repository": "mctlhq/mctl-api",
+            "number": 616
+          },
+          {
+            "repository": "mctlhq/.github",
+            "number": 346
+          }
+        ]
+      },
+      {
+        "id": "f3a-creem-marketplace",
+        "phase": "expansion",
+        "required": false,
+        "issue": {
+          "repository": "mctlhq/mctl-api",
+          "number": 1197
+        },
+        "dependsOn": [
+          "f0-first-offer",
+          "f1-seller-payments"
+        ]
+      }
+    ],
+    "completion": {
+      "mode": "allRequired"
+    },
+    "successCriteria": [
+      "Five distinct paying customers and EUR 100 gross reconciled receipts; target not forecast.",
+      "One offer only; verify seller eligibility, customer demand, entitlement, revocation and refund path before live charging.",
+      "No new billing plane; keep real payments separate from simulated commerce #173.",
+      "Marketplace and automated rails do not block first manual paid delivery; separate merchant, publication, live charging and release approvals."
+    ]
+  }
+}
