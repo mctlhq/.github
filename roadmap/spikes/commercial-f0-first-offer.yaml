@@ -14,6 +14,9 @@ spec:
     issue:
       repository: mctlhq/.github
       number: 428
+  epic:
+    name: commercialization-first-revenue
+    workItem: f0-first-offer
   outcomes:
     - GO
     - PIVOT
