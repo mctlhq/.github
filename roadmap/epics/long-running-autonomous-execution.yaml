@@ -1,0 +1,166 @@
+{
+  "apiVersion": "roadmap.mctl.ai/v1alpha1",
+  "kind": "EpicDefinition",
+  "metadata": {
+    "name": "long-running-autonomous-execution",
+    "owner": "mctl-agents",
+    "labels": [
+      "roadmap"
+    ]
+  },
+  "spec": {
+    "title": "Long-running Autonomous Execution",
+    "goal": "Make existing DevLoop durable, event-driven, scope-bound and independently reviewed; demonstrate bounded unattended execution without bypassing human authority.",
+    "lifecycle": "proposed",
+    "github": {
+      "issue": {
+        "repository": "mctlhq/.github",
+        "number": 437
+      },
+      "issueType": "Epic",
+      "project": {
+        "priority": "P0"
+      }
+    },
+    "phases": [
+      {
+        "id": "stability",
+        "title": "P0 stability and preflight"
+      },
+      {
+        "id": "events",
+        "title": "Event-driven execution and recovery"
+      },
+      {
+        "id": "pilot",
+        "title": "Evidence and separately gated pilot"
+      }
+    ],
+    "workItems": [
+      {
+        "id": "bounded-merge-wait",
+        "phase": "stability",
+        "required": true,
+        "title": "Bound conflict and unknown merge waits",
+        "issue": {
+          "repository": "mctlhq/mctl-agents",
+          "number": 957
+        }
+      },
+      {
+        "id": "registry-consistency",
+        "phase": "stability",
+        "required": true,
+        "title": "Verify agent registry publication and release pins",
+        "issue": {
+          "repository": "mctlhq/mctl-agents",
+          "number": 1150
+        }
+      },
+      {
+        "id": "dependency-gate",
+        "phase": "stability",
+        "required": true,
+        "title": "Respect cross-issue prerequisites before execution",
+        "issue": {
+          "repository": "mctlhq/mctl-agents",
+          "number": 1151
+        }
+      },
+      {
+        "id": "scope-completion",
+        "phase": "stability",
+        "required": true,
+        "title": "Require approved task and evidence coverage before completion",
+        "issue": {
+          "repository": "mctlhq/mctl-agents",
+          "number": 1153
+        }
+      },
+      {
+        "id": "event-wake",
+        "phase": "events",
+        "required": true,
+        "title": "Offline replay-safe event wake for PR watch",
+        "issue": {
+          "repository": "mctlhq/mctl-agents",
+          "number": 1132
+        }
+      },
+      {
+        "id": "event-routing",
+        "phase": "events",
+        "required": true,
+        "title": "Bounded authenticated event routing and grant freshness; reuse existing producers and #773",
+        "owner": "mctl-agents",
+        "dependsOn": [
+          "event-wake"
+        ],
+        "externalDependsOn": [
+          {
+            "repository": "mctlhq/mctl-agents",
+            "number": 773
+          }
+        ]
+      },
+      {
+        "id": "execution-proof",
+        "phase": "pilot",
+        "required": true,
+        "title": "Evidence of safe recovery, bounded autonomy and 6–8 hour unattended pilot after separate GO",
+        "owner": "mctl-agents",
+        "dependsOn": [
+          "bounded-merge-wait",
+          "registry-consistency",
+          "dependency-gate",
+          "scope-completion",
+          "event-wake",
+          "event-routing"
+        ],
+        "externalDependsOn": [
+          {
+            "repository": "mctlhq/mctl-agents",
+            "number": 986
+          },
+          {
+            "repository": "mctlhq/mctl-agents",
+            "number": 905
+          },
+          {
+            "repository": "mctlhq/mctl-agents",
+            "number": 907
+          },
+          {
+            "repository": "mctlhq/mctl-agents",
+            "number": 906
+          },
+          {
+            "repository": "mctlhq/mctl-agents",
+            "number": 997
+          },
+          {
+            "repository": "mctlhq/mctl-agents",
+            "number": 993
+          },
+          {
+            "repository": "mctlhq/mctl-agents",
+            "number": 429
+          },
+          {
+            "repository": "mctlhq/mctl-agents",
+            "number": 1007
+          }
+        ]
+      }
+    ],
+    "completion": {
+      "mode": "allRequired"
+    },
+    "successCriteria": [
+      "No duplicate execution or stale-head decisions; approved content, dependencies and complete task evidence remain binding.",
+      "Authenticated event wake is a hint only; preserve timers, replay, ownership and rollout gates.",
+      "Reuse independent review epic #281 and its worker #986; no second review authority or automatic human approval.",
+      "Measure technical versus human wait, cost per verified outcome and unattended pilot evidence under explicit limits."
+    ]
+  }
+}
