@@ -117,8 +117,12 @@ jobs:
                         --model "$model" --effort "$effort" \
                         --output-format json --print-timeout 90s \
                         --sandbox \
-                        > result.json 2> err.txt
-                      status=$(jq -r '.status // empty' result.json 2>/dev/null)
+                        > result.json 2> err.txt || true
+                      # agy exits non-zero on quota and backend errors, and the
+                      # shell runs with -e: without the guards here the probe
+                      # died silently on the first account and never tried the
+                      # second one.
+                      status=$(jq -r '.status // empty' result.json 2>/dev/null) || status=""
                       [ "$status" = "SUCCESS" ] && break
                       [ "$try" = 1 ] && sleep 30
                     done
@@ -126,7 +130,7 @@ jobs:
                       state=ok detail="answered on $(basename "$home")"
                       break
                     fi
-                    err=$(jq -r '.error // empty' result.json 2>/dev/null)
+                    err=$(jq -r '.error // empty' result.json 2>/dev/null) || err=""
                     [ -n "$err" ] || err=$(tail -c 400 err.txt)
                     detail="$detail$(basename "$home"): ${err:-no output}; "
                   done
