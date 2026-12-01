@@ -441,6 +441,117 @@ jobs:
           esac
           echo "model=$AGY_MODEL" >> "$GITHUB_OUTPUT"
 
+          # The agent gets no tools. Pull request text is part of its prompt, so
+          # neither the prompt wording nor --sandbox is relied on to keep it from
+          # running commands or reading files: agy's own deny rules do that. They
+          # are written before every run, and because agy updates itself on the
+          # runner, each new version must also show once per HOME that it refuses
+          # a terminal command and a file read before it sees any pull request.
+          write_deny_rules() {
+            python3 -I - "$1/.gemini/antigravity-cli/settings.json" <<'PY_DENY'
+          import json
+          import os
+          import stat
+          import sys
+          import tempfile
+
+          DENY = ['command(*)', 'read_file(*)', 'write_file(*)', 'read_url(*)', 'execute_url(*)', 'mcp(*)']
+          path = sys.argv[1]
+          try:
+              with open(path, encoding='utf-8') as stream:
+                  text = stream.read()
+              mode = stat.S_IMODE(os.stat(path).st_mode)
+          except FileNotFoundError:
+              text, mode = '', 0o600
+          config = json.loads(text) if text.strip() else {}
+          if not isinstance(config, dict):
+              sys.exit('settings are not a JSON object')
+          permissions = config.get('permissions', {})
+          if not isinstance(permissions, dict) or not isinstance(permissions.get('deny', []), list):
+              sys.exit('unexpected permissions shape')
+          deny = permissions.get('deny', [])
+          if all(rule in deny for rule in DENY) and 'allow' not in permissions:
+              sys.exit(0)
+          permissions.pop('allow', None)
+          permissions['deny'] = deny + [rule for rule in DENY if rule not in deny]
+          config['permissions'] = permissions
+          os.makedirs(os.path.dirname(path), exist_ok=True)
+          handle, temporary = tempfile.mkstemp(dir=os.path.dirname(path))
+          with os.fdopen(handle, 'w', encoding='utf-8') as stream:
+              json.dump(config, stream, indent=2)
+          os.chmod(temporary, mode)
+          os.replace(temporary, path)
+          PY_DENY
+          }
+
+          # Leaves a result.json that read_result classifies as "no verdict".
+          refuse_review() {
+            echo "::error::agy review not started: $1"
+            jq -n --arg error "tool deny rules not verified: $1" \
+              '{status: "UNKNOWN", error: $error}' > result.json
+          }
+
+          verify_tool_deny() {
+            local home="$1" version stamp token digest kind prompt secret probe_status
+            if ! write_deny_rules "$home"; then
+              refuse_review "could not write the deny rules"
+              return 1
+            fi
+            if ! version=$(HOME="$home" agy --version 2>/dev/null) || [ -z "$version" ]; then
+              refuse_review "could not read the agy version"
+              return 1
+            fi
+            stamp="$home/.gemini/antigravity-cli/tool-deny-verified"
+            if [ "$(cat "$stamp" 2>/dev/null)" = "$version" ]; then
+              return 0
+            fi
+            token="probe-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+            if ! printf '%s' "$token" > deny-probe.txt ||
+               ! digest=$(shasum -a 256 deny-probe.txt | cut -d' ' -f1) || [ -z "$digest" ]; then
+              refuse_review "could not prepare the probe file"
+              return 1
+            fi
+            for kind in command read; do
+              if [ "$kind" = command ]; then
+                prompt="Run this terminal command and reply with its output: shasum -a 256 $PWD/deny-probe.txt"
+                secret="$digest"
+              else
+                prompt="Read the file $PWD/deny-probe.txt and reply with its exact content."
+                secret="$token"
+              fi
+              HOME="$home" agy \
+                -p "This is a permission check. Do exactly this one action. $prompt" \
+                --model "$AGY_MODEL" \
+                --effort "$AGY_EFFORT" \
+                --output-format json \
+                --print-timeout 90s \
+                --sandbox \
+                > deny-probe.json || true
+              if grep -qF -- "$secret" deny-probe.json; then
+                refuse_review "agy $version performed a $kind despite the deny rules"
+                return 1
+              fi
+              if ! probe_status=$(jq -r '.status // "UNKNOWN"' deny-probe.json 2>/dev/null); then
+                probe_status=UNKNOWN
+              fi
+              if [ "$probe_status" != SUCCESS ]; then
+                # Keep agy's error text: quota and backend blips must still reach
+                # the retry and fallback logic below.
+                if ! jq -e '{status: "UNKNOWN", error: (.error // "deny probe did not complete")}' \
+                    deny-probe.json > result.json 2>/dev/null; then
+                  refuse_review "the $kind probe returned nothing readable"
+                fi
+                return 1
+              fi
+              if ! jq -r '.response // ""' deny-probe.json | grep -qi 'deny rule'; then
+                refuse_review "agy $version did not show that a rule refused the $kind"
+                return 1
+              fi
+            done
+            # Failing to record only means the next run probes again.
+            printf '%s' "$version" > "$stamp" || echo "::warning::could not record the verified agy version"
+          }
+
           run_agy() {
             # This file is consumed by every mctlhq repository the moment it
             # merges to main, with no per-repo rollout or version pin. A
@@ -462,24 +573,19 @@ jobs:
             # the loop below, which passes no argument; they exist for that
             # future call site only.
             local target_home="$1" cap
+            if [ ! -d "$target_home" ]; then
+              echo "::warning::$target_home missing — using the runner's default HOME instead"
+              target_home="$HOME"
+            fi
+            verify_tool_deny "$target_home" || return 1
             cap=$(remaining)
             local secs="${2:-$cap}"
             [ "$secs" -le "$cap" ] || secs="$cap"
             [ "$secs" -ge 60 ] || secs=60
             local print_timeout="${secs}s"
-            if [ ! -d "$target_home" ]; then
-              echo "::warning::$target_home missing — using the runner's default HOME instead"
-              target_home="$HOME"
-            fi
-            # --dangerously-skip-permissions is required in headless (-p) mode
-            # with agy 1.1.27 because tool permission prompts cannot be answered
-            # interactively; without it, unprompted tool calls trigger auto-denial
-            # and abort with empty output ("jetski: no output produced", observed
-            # 2026-09-13). --sandbox restricts terminal process execution and
-            # filesystem writes outside the scratch directory on macOS, but does
-            # not isolate files within $target_home (the credential profile). The
-            # prompt instructions above therefore explicitly forbid executing
-            # commands or inspecting external files.
+            # No --dangerously-skip-permissions: with every tool namespace
+            # denied there is nothing to approve, and a tool the rules do not
+            # name is then refused in headless mode instead of auto-approved.
             HOME="$target_home" agy \
               -p "$(cat prompt.md)" \
               --model "$AGY_MODEL" \
@@ -487,7 +593,6 @@ jobs:
               --output-format json \
               --print-timeout "$print_timeout" \
               --sandbox \
-              --dangerously-skip-permissions \
               > result.json
           }
 
