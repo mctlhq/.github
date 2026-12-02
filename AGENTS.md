@@ -64,3 +64,5 @@
   seller eligibility, hosted checkout and payout research for mctlhq/.github#429,
   proposed verdict DEFER_NO_ELIGIBLE_RAIL, with a stdlib reference model in
   `docs/spikes/commercial-f1-seller-payments/`.
+- [Agent Connect: native-MCP collaboration](docs/spikes/agent-connect-native-mcp.md):
+  feasibility report for mctlhq/.github#453, proposed only; decision pending owner.
