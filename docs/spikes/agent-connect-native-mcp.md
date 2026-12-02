@@ -72,7 +72,7 @@ Deployment caveat: earlier investigator reported claude-remote replicaCount 0, P
 
 ## D4 Native-host capability matrix
 
-All official vendor pages below accessed 2026-12-02. Documentation access date is the version pin for hosted surfaces; actual installed host versions, entitlement and behavior must be captured in a separately approved pilot. No client executable was run. PASS denotes only the named documented capability, never a successful MCTL test. UNKNOWN cells refer to the listed row sources: those sources do not establish the claimed capability. D4 transport ladder references #290; new steps are unattended trigger, tool access during run, and isolation.
+All official vendor pages below accessed 2026-12-02. Documentation access date is the version pin for hosted surfaces; actual installed host versions, entitlement and behavior must be captured in a separately approved pilot. No client executable was run. PASS denotes only the named documented capability, never a successful MCTL test. UNKNOWN cells refer to the listed row sources: those sources do not establish the claimed capability. D4 transport ladder references #290; the new checks are the Matrix A columns "Trigger" and "MCP in unattended run" and the Matrix B column "Enforceable snapshot-only isolation".
 
 ### Official evidence register
 
@@ -114,7 +114,20 @@ All official vendor pages below accessed 2026-12-02. Documentation access date i
 | Codex cloud | PASS: documented cloud environment access controls; per-tool approval UNKNOWN | UNKNOWN: network, repository, environment and credential boundary | UNKNOWN | UNKNOWN: task/trigger quota | UNKNOWN / blocked |
 | ChatGPT cloud Projects / Work | PASS: task may pause for approval | UNKNOWN: connector allowlist and clean task context; Project-file limitation does not prove isolation | UNKNOWN | PASS: active tasks vary by plan (Plus 5, Pro 15 per O5); eligible hourly schedule; tool-specific quota UNKNOWN | UNKNOWN / blocked |
 
-**Verification status (independent spot-check, 2026-12-02, read-only).** Re-read against the official pages and consistent with this report: C2 and C3 (cloud triggers schedule/API/GitHub, 1-hour cloud minimum, 1-minute CLI/Desktop minimum when configured through Claude, 30-day expiry with 7 days before v2.1.330, all connectors included by default, no machine needed for cloud tasks), P1 (no routing requests through consumer plan credentials, no intermediating credentials or session tokens; hosted Claude Code requires Commercial Terms and end-user billing), O5 (Plus 5 and Pro 15 active tasks, hourly cadence on paid plans, no access to project files), Codex desktop automations existence (O2; no interval or MCP-in-unattended-run statement found). Not independently re-verified: C1, C4 (including Cowork hourly cadence), O3, O4, P2-P4, the Commercial Terms effective date, and the Codex remote MCP OAuth detail in O1 (confirmed only through a summary of the page, not verbatim).
+**Verification status (independent spot-check, 2026-12-02, read-only).** Re-read against the official pages and consistent with this report: C2 and C3 (cloud triggers schedule/API/GitHub, 1-hour cloud minimum, 1-minute CLI/Desktop minimum when configured through Claude, 30-day expiry with 7 days before v2.1.330, all connectors included by default, no machine needed for cloud tasks), P1 (no routing requests through consumer plan credentials, no intermediating credentials or session tokens; hosted Claude Code requires Commercial Terms and end-user billing), O5 (Plus 5 and Pro 15 active tasks, hourly cadence on paid plans, no access to project files), Codex desktop automations existence (O2; no interval or MCP-in-unattended-run statement found). Second pass (D4b, D5b) closed C4, O1, O2, P2, P3, P4 and the Commercial Terms date; still not independently re-verified: the OAuth and allowlist detail in C1, the cut-off parts of O3 and O4, and the SIWC subpages (Self-hosted VMs, Preview limitations).
+
+### D4b Second-pass findings (documentation only, 2026-12-02)
+
+Second read of the sources the first pass had not checked. Quotes are short; "NOT STATED" means the page is silent or the fetched text was cut off and only summarized, which is not evidence either way. No executable run.
+
+- Claude shell sandbox [DOC, verbatim]: "The sandbox covers shell commands only. Claude's file tools, MCP servers, and hooks" run outside it; local MCP servers are named, remote ones are NOT STATED. A sandbox is therefore not a snapshot-only isolation boundary for MCP tools.
+- Claude custom connectors (C4) [DOC]: Claude connects "from Anthropic's cloud infrastructure, rather than from your local device"; the server must be publicly reachable on port 443.
+- Cowork (C4) [DOC]: finest listed cadence is hourly; connected tools are usable in scheduled runs; a tool set to "Always ask" "may wait for your answer or finish without the tool", timeout NOT STATED; the page contradicts itself on whether the computer must be awake (asleep is fine, but a chosen folder needs it awake and Desktop open).
+- Codex remote MCP (O1) [DOC, verbatim, full page]: Streamable HTTP, OAuth with CIMD and DCR, `enabled_tools` and `disabled_tools` allow/deny lists, `default_tools_approval_mode` (`auto`, `prompt`, `writes`, `approve`) and per-tool overrides, set in `config.toml`; UI settings for these are NOT STATED.
+- Codex scheduled tasks (O2) [DOC, verbatim, full page]: managed on ChatGPT web and the desktop app "Scheduled" view; "Codex CLI doesn't provide the Scheduled management interface"; event triggers (Gmail, Slack, GitHub) exist on web and mobile only; "keep the machine powered on and the ChatGPT desktop app running" for project-scoped tasks; minimum interval NOT STATED; "Scheduled tasks run unattended and use your default sandbox settings", `approval_policy = "never"` when organization policy allows, and in read-only or workspace-write mode "tool calls fail" if they need network access; MCP is never mentioned, and "ChatGPT web doesn't read local Codex configuration files". Consequence: an OAuth remote MCP call in an unattended local Codex run is not established and may fail under the default sandbox; this keeps the Codex desktop cell UNKNOWN and is the concrete first thing a pilot must probe.
+- Codex memories [DOC]: local memories are off by default; `memories.disable_on_external_context` keeps chats that used MCP tool calls out of memory generation; whether scheduled runs read or write memories is NOT STATED. Ambient memory must be pinned off in any isolation test.
+- Codex permissions, sandboxing, non-interactive mode and cloud environments (O3, O4): only partly read verbatim, the rest summarized; whether read-only mode reads outside the project is NOT STATED; Codex Cloud scheduling and carry-over of local MCP/OAuth are NOT STATED. These cells stay UNKNOWN.
+- Claude Code MCP page (C1): remote HTTP is verbatim; OAuth/DCR detail and tool allowlist settings were read only through a summary, so they are not claimed.
 
 **Architecture consequence:** a promising reverse-direction candidate is Claude Code cloud scheduled tasks with one dedicated connector and a clean task. Its authenticated API trigger can start a new session without a local bridge; this is a host-specific optional trigger, not MCP semantics. Do not enroll/store trigger tokens, expose them to a model, or execute it until separate policy/security GO. Prefer native owner-configured polling first. Cloud task shell/connector access and default inclusion are concrete isolation risks. Codex desktop remains first pilot direction by owner choice, but the actual scheduled OAuth MCP behavior and machine-availability constraints remain open. For ChatGPT cloud, a separately published MCP snapshot is the supported design candidate, not arbitrary Project files/history or personal memory.
 
@@ -124,7 +137,7 @@ Official sources accessed 2026-12-02. Policy assessment is technical/product ris
 
 - P1 [Anthropic Claude Code legal/compliance](https://code.claude.com/docs/en/legal-and-compliance): native subscription sign-in is for ordinary use; third-party products cannot intermediate consumer plan credentials or route requests for their users. Hosting unmodified Claude Code has specific commercial conditions and individual authentication/billing. [Anthropic Commercial Terms](https://www.anthropic.com/legal/commercial-terms), effective 2025-06-17.
 - P2 [OpenAI individual Terms of Use](https://openai.com/policies/row-terms-of-use/), effective 2026-01-01; [Europe terms](https://openai.com/policies/eu-terms-of-use/) apply where applicable. Account sharing, resale/distribution and unauthorized automated extraction restrictions are material; native automation documentation is not a general exemption.
-- P3 [OpenAI Services Agreement](https://openai.com/policies/services-agreement/): business/API usage subject to agreement, authorized users, limits, policy and API-key restrictions. [MCP API](https://developers.openai.com/api/docs/guides/tools-connectors-mcp) documents remote MCP with OAuth where required.
+- P3 [OpenAI Services Agreement](https://openai.com/policies/services-agreement/): business/API usage subject to agreement; End User accounts, no resale or lease of Account access (s3.1), no API-key transfer (s3.3(g)), limits and policy. [MCP API](https://developers.openai.com/api/docs/guides/tools-connectors-mcp) documents remote MCP with OAuth where required.
 - P4 [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source): documents eligible plan-usage integrations and distinct auth paths; no explicit cross-principal Agent Connect permission established by this page. Existing #891 verdict remains unresolved.
 - P5 native schedules/connector docs C2–C4, O2/O5: show supported user-owned automation, not rights to commercialize another user's entitlement.
 
@@ -137,6 +150,16 @@ Official sources accessed 2026-12-02. Policy assessment is technical/product ris
 | OpenAI SIWC integration | PASS: documented eligible plan-usage auth paths only | UNKNOWN: no explicit authority to fund another user's work; FAIL within existing #891/#2278 same-principal restriction | UNKNOWN; no plan pooling | P2,P4; existing internal policy remains closed |
 | ChatGPT cloud Projects / Work on individual plan | PASS: supported scheduled tasks on eligible account | UNKNOWN: arbitrary external MCTL-triggered fresh answer | UNKNOWN; sharing a task copy does not share entitlement | P2,O5; Project files not available to scheduled tasks |
 | OpenAI API/business | PASS: API integration under applicable agreement | UNKNOWN until exact authorized-customer/end-user and data-flow contract verified | UNKNOWN for proposed commercial arrangement; distinct from BYOS | P3 |
+
+### D5b Second-pass findings (documentation only, 2026-12-02)
+
+- OpenAI consumer Terms (P2), effective 2026-01-01 [DOC, verbatim]: "You may not share your account credentials or make your account available to anyone else"; no "automatically or programmatically extract data or Output"; no circumventing rate limits.
+- OpenAI Services Agreement (P3), effective 2026-01-01 [DOC, first 40k of 50k characters verbatim]: s3.1 "Customer may not resell or lease access to its Account or any End User Account" and no sharing of login credentials between users; s3.3(g) no buying, selling or transferring API keys with a third party. The consumer terms and the Services Agreement are separate regimes.
+- Sign in with ChatGPT (P4) [DOC, overview page verbatim]: documented for "open-source and locally hosted apps"; "If you're interested in offering it in a paid or remotely hosted app, complete the interest form." The overview has no explicit rule on one person's plan funding another's work; subpages were not read. For a paid or hosted product this is an open request to OpenAI, not a permission.
+- Anthropic Commercial Terms [DOC, verbatim], effective 2025-06-17: no reselling the Services "except as expressly approved by Anthropic"; Customer may use the Services "to power products and services Customer makes available to its own customers and end users"; the terms are "not for consumer use".
+- Anthropic Claude Code legal page (P1) [DOC, verified in the first pass]: the page has no statement on scripted use of a consumer plan beyond "ordinary, individual usage", which is why those cells are UNKNOWN.
+
+Net effect: no new permission was found anywhere. The API or commercial path (each user bills their own credentials, or the product holds a commercial agreement) is documented as the supported route for a product; consumer-subscription paths remain UNKNOWN or FAIL for the Agent Connect scenario.
 
 Read of the "Automated use" column: a PASS in an OpenAI row marks a documented product feature (O2, O5), not a provider permission for this scenario, and those OpenAI pages were not independently re-verified (see D4 verification status).
 
@@ -158,7 +181,7 @@ Read of the "Automated use" column: a PASS in an OpenAI row marks a documented p
 - Loop and hop limit: max hops 1, no delegation chain.
 - Isolation requirement: the recipient Q&A context is technically limited to the
   pinned snapshot and minimal MCTL tools. A host that cannot enforce this has
-  live mode blocked (D4 step 7).
+  live mode blocked (D4 Matrix B, column "Enforceable snapshot-only isolation").
 
 ## D7 Shared Project Snapshot contract
 
@@ -244,7 +267,7 @@ A separate pilot GO is required before any execution.
 | Snapshot store, grant, inbox over WorkItems | mctl-api | #868, D6 decision | implementation GO | #868 (partial) |
 | Trusted UI for invite/grant/revoke | owner to choose (portal or mctl-telegram) | D6 | implementation GO | none known |
 | Policy gate | mctl-agents, mctl-gitops | resolve #891, #2278 | policy decision | #891, #2278 |
-| Remaining host/version and pinned implementation evidence | .github with domain owners | D1/D4/D5 documentary baseline; no live access yet; re-verify the sources listed under D4 verification status as not re-verified and obtain explicit provider-policy clarification for automated use | research GO for further audit; separate pilot GO for actual hosts | #290, #453 |
+| Remaining host/version and pinned implementation evidence | .github with domain owners | D1/D4/D4b/D5/D5b documentary baseline; no live access yet; remaining reads: C1 OAuth/allowlist detail, O3/O4 cut-off parts, SIWC subpages; ask OpenAI via the SIWC interest form and obtain explicit provider-policy clarification for automated use; first pilot probe: OAuth remote MCP call in an unattended Codex desktop run under the default sandbox | research GO for further audit; separate pilot GO for actual hosts | #290, #453 |
 | Offline fixtures and mutation tests | .github | D6 | fixture GO | none |
 | Live two-client pilot | .github plus runtimes | all above | pilot GO | none |
 | Fallback bridge research | .github | only if a concrete native gap | fallback GO | none |
