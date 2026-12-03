@@ -1,0 +1,161 @@
+# Roadmap v1.2; owner GO 2026-12-03, mctlhq/mctl-academy#634.
+# Wave 1 is A1 only (limited A2 conformance PoC); A2 follows A1.
+# Existing M0 and personal OAuth pilot work retain their original gates.
+# All starts require an explicit owner decision; graph readiness is not authorization.
+# No implementer, production deployment, OAuth grant or marketplace submission is authorized by this manifest.
+apiVersion: roadmap.mctl.ai/v1alpha1
+kind: EpicDefinition
+metadata:
+  name: academy-mcp-first
+  owner: mctl-academy
+  labels:
+    - roadmap
+spec:
+  title: Academy MCP-first learning platform
+  goal: >-
+    Learn anywhere, progress everywhere: portable native MCP Apps and a single
+    server-authoritative learning runtime shared by Web and external AI hosts,
+    with no mandatory model call per answer.
+  lifecycle: active
+  github:
+    issue:
+      repository: mctlhq/mctl-academy
+      number: 634
+    issueType: Epic
+    project:
+      priority: P0
+  phases:
+    - id: native-ui
+      title: Wave 1 — native read-only Apps and host conformance
+    - id: personal-session
+      title: Wave 2 — personal dashboard and unified session runtime
+    - id: practice
+      title: Wave 3 — interactive practice and cross-host resume
+    - id: mock-exam
+      title: Wave 4 — mock policy, exam UI and results
+    - id: extensions
+      title: Wave 5 — optional companion, portability and distribution
+  workItems:
+    - id: a1
+      phase: native-ui
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 704
+
+    - id: a2
+      phase: native-ui
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 705
+      dependsOn:
+        - a1
+
+    - id: a3
+      phase: personal-session
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 706
+      dependsOn:
+        - a2
+      externalDependsOn:
+        - repository: mctlhq/mctl-academy
+          number: 672
+        - repository: mctlhq/mctl-academy
+          number: 666
+
+    - id: a4
+      phase: personal-session
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 707
+      dependsOn:
+        - a2
+
+    - id: a5
+      phase: practice
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 708
+      dependsOn:
+        - a3
+        - a4
+
+    - id: a6
+      phase: practice
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 709
+      dependsOn:
+        - a5
+        - a4
+
+    - id: a7
+      phase: mock-exam
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 710
+      dependsOn:
+        - a6
+
+    - id: a8
+      phase: mock-exam
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 711
+      dependsOn:
+        - a7
+
+    - id: a9
+      phase: extensions
+      required: false
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 712
+      dependsOn:
+        - a8
+        - a3
+        - a6
+
+    - id: a10
+      phase: extensions
+      required: false
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 713
+      dependsOn:
+        - a8
+
+    - id: a11
+      phase: extensions
+      required: false
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 714
+      dependsOn:
+        - a8
+        - a2
+        - a3
+      externalDependsOn:
+        - repository: mctlhq/mctl-academy
+          number: 683
+  completion:
+    mode: allRequired
+  successCriteria:
+    - Public MCP retains exactly academy_catalog and academy_course with native UI and text-only fallback; direct endpoint is primary, no Portal dependency.
+    - Self-contained versioned UI resources are CSP compatible, measured against an agreed size budget, and recover state after remount.
+    - Host capability evidence is per client, version and surface; unverified support is explicitly marked.
+    - Personal MCP uses existing stable user identity, least-privilege OAuth, explicit re-consent, revocation and isolation; pilot activation and writes remain separately gated.
+    - Practice and mock share a compact server-authoritative runtime in the existing Vue/Hono modular monolith; no new backend service or mandatory inference per answer.
+    - Cross-host resume preserves exact progress and handles stale snapshots without mutation, duplicate attempts or premature answer disclosure.
+    - Full mock availability follows unique eligible per-domain question quotas; server-owned expiry is finalized lazily and atomically; no automatic Mini Mock.
+    - Measure server answer p95 against 200 ms and host end-to-end p95 against 1 s separately; no false claim of official certification.
+    - A9 through A11 are optional extensions with separate approvals; A2UI is not an MVP dependency.
+    - Independent reviews, fresh digest-bound approval, CI, merge and release gates are preserved.
