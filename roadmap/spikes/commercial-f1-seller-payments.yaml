@@ -15,6 +15,9 @@ spec:
     issue:
       repository: mctlhq/.github
       number: 429
+  epic:
+    name: commercialization-first-revenue
+    workItem: f1-seller-payments
   outcomes:
     - ADOPT_PADDLE
     - ADOPT_CREEM
