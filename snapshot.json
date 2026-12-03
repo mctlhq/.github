@@ -1604,7 +1604,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-11-03T08:14:10Z"
+      "updatedAt": "2026-12-02T17:50:39Z"
     },
     {
       "blockedBy": [],
@@ -1640,7 +1640,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-11-14T12:56:51Z"
+      "updatedAt": "2026-12-02T22:07:40Z"
     },
     {
       "blockedBy": [],
@@ -2957,7 +2957,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-11-28T00:27:22Z"
+      "updatedAt": "2026-12-02T11:18:46Z"
     },
     {
       "blockedBy": [],
@@ -2973,7 +2973,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-10-30T14:12:35Z"
+      "updatedAt": "2026-12-02T11:18:48Z"
     },
     {
       "blockedBy": [],
@@ -2989,7 +2989,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-11-01T21:36:48Z"
+      "updatedAt": "2026-12-02T11:18:50Z"
     },
     {
       "blockedBy": [],
@@ -3054,7 +3054,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-01T12:51:27Z"
+      "updatedAt": "2026-12-02T17:50:43Z"
     },
     {
       "blockedBy": [
@@ -6988,7 +6988,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-11-24T03:51:35Z"
+      "updatedAt": "2026-12-02T18:57:16Z"
     },
     {
       "blockedBy": [],
@@ -7159,7 +7159,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-02T04:39:36Z",
+    "capturedAt": "2026-12-03T05:13:25Z",
     "mode": "live-capture"
   }
 }
