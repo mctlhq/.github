@@ -1289,7 +1289,7 @@
           "repository": "mctlhq/projects-mcp"
         }
       ],
-      "updatedAt": "2026-12-01T22:30:40Z"
+      "updatedAt": "2026-12-04T01:53:21Z"
     },
     {
       "blockedBy": [],
@@ -1689,7 +1689,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-01T22:30:33Z"
+      "updatedAt": "2026-12-04T01:53:23Z"
     },
     {
       "blockedBy": [],
@@ -5558,7 +5558,7 @@
       "state": "open",
       "stateReason": "reopened",
       "subIssues": [],
-      "updatedAt": "2026-11-22T16:26:48Z"
+      "updatedAt": "2026-12-04T00:06:48Z"
     },
     {
       "blockedBy": [],
@@ -7159,7 +7159,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-03T05:13:25Z",
+    "capturedAt": "2026-12-04T06:05:28Z",
     "mode": "live-capture"
   }
 }
