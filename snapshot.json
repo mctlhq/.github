@@ -1749,6 +1749,249 @@
       "updatedAt": "2026-11-22T15:45:26Z"
     },
     {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 634,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 634,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-04T01:30:10Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 666,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 666,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T11:45:24Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 672,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 672,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-02T22:29:25Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 683,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 683,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T00:05:20Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 704,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 704,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T22:27:05Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 705,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 705,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T22:27:07Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 706,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 706,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T22:27:08Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 707,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 707,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T22:27:10Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 708,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 708,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T22:27:23Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 709,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 709,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T22:27:25Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 710,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 710,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T22:27:27Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 711,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 711,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T22:27:29Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 712,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 712,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T22:27:31Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 713,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 713,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T22:27:33Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 714,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 714,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T22:27:34Z"
+    },
+    {
       "blockedBy": [
         {
           "number": 196,
@@ -7159,7 +7402,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-04T06:05:28Z",
+    "capturedAt": "2026-12-04T08:44:11Z",
     "mode": "live-capture"
   }
 }

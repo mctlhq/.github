@@ -4,6 +4,646 @@
     {
       "apiVersion": "roadmap.mctl.ai/v1alpha1",
       "completion": {
+        "blocking": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "a7",
+          "a8"
+        ],
+        "items": [
+          {
+            "id": "a1",
+            "issue": {
+              "number": 704,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "reason": "open",
+            "required": true,
+            "status": "incomplete"
+          },
+          {
+            "id": "a10",
+            "issue": {
+              "number": 713,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "reason": "open",
+            "required": false,
+            "status": "incomplete"
+          },
+          {
+            "id": "a11",
+            "issue": {
+              "number": 714,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "reason": "open",
+            "required": false,
+            "status": "incomplete"
+          },
+          {
+            "id": "a2",
+            "issue": {
+              "number": 705,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "reason": "open",
+            "required": true,
+            "status": "incomplete"
+          },
+          {
+            "id": "a3",
+            "issue": {
+              "number": 706,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "reason": "open",
+            "required": true,
+            "status": "incomplete"
+          },
+          {
+            "id": "a4",
+            "issue": {
+              "number": 707,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "reason": "open",
+            "required": true,
+            "status": "incomplete"
+          },
+          {
+            "id": "a5",
+            "issue": {
+              "number": 708,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "reason": "open",
+            "required": true,
+            "status": "incomplete"
+          },
+          {
+            "id": "a6",
+            "issue": {
+              "number": 709,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "reason": "open",
+            "required": true,
+            "status": "incomplete"
+          },
+          {
+            "id": "a7",
+            "issue": {
+              "number": 710,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "reason": "open",
+            "required": true,
+            "status": "incomplete"
+          },
+          {
+            "id": "a8",
+            "issue": {
+              "number": 711,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "reason": "open",
+            "required": true,
+            "status": "incomplete"
+          },
+          {
+            "id": "a9",
+            "issue": {
+              "number": 712,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "reason": "open",
+            "required": false,
+            "status": "incomplete"
+          }
+        ],
+        "mode": "allRequired",
+        "required": {
+          "complete": 0,
+          "incomplete": 8,
+          "total": 8,
+          "unknown": 0
+        },
+        "status": "incomplete"
+      },
+      "diagnostics": [
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a2): blocked=mctlhq/mctl-academy#705, blocker=mctlhq/mctl-academy#704",
+          "subject": {
+            "blocked": {
+              "number": 705,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 704,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a2"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a3): blocked=mctlhq/mctl-academy#706, blocker=mctlhq/mctl-academy#666",
+          "subject": {
+            "blocked": {
+              "number": 706,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 666,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a3"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a3): blocked=mctlhq/mctl-academy#706, blocker=mctlhq/mctl-academy#672",
+          "subject": {
+            "blocked": {
+              "number": 706,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 672,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a3"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a3): blocked=mctlhq/mctl-academy#706, blocker=mctlhq/mctl-academy#705",
+          "subject": {
+            "blocked": {
+              "number": 706,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 705,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a3"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a4): blocked=mctlhq/mctl-academy#707, blocker=mctlhq/mctl-academy#705",
+          "subject": {
+            "blocked": {
+              "number": 707,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 705,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a4"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a5): blocked=mctlhq/mctl-academy#708, blocker=mctlhq/mctl-academy#706",
+          "subject": {
+            "blocked": {
+              "number": 708,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 706,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a5"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a5): blocked=mctlhq/mctl-academy#708, blocker=mctlhq/mctl-academy#707",
+          "subject": {
+            "blocked": {
+              "number": 708,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 707,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a5"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a6): blocked=mctlhq/mctl-academy#709, blocker=mctlhq/mctl-academy#707",
+          "subject": {
+            "blocked": {
+              "number": 709,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 707,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a6"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a6): blocked=mctlhq/mctl-academy#709, blocker=mctlhq/mctl-academy#708",
+          "subject": {
+            "blocked": {
+              "number": 709,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 708,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a6"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a7): blocked=mctlhq/mctl-academy#710, blocker=mctlhq/mctl-academy#709",
+          "subject": {
+            "blocked": {
+              "number": 710,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 709,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a7"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a8): blocked=mctlhq/mctl-academy#711, blocker=mctlhq/mctl-academy#710",
+          "subject": {
+            "blocked": {
+              "number": 711,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 710,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a8"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a9): blocked=mctlhq/mctl-academy#712, blocker=mctlhq/mctl-academy#706",
+          "subject": {
+            "blocked": {
+              "number": 712,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 706,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a9"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a9): blocked=mctlhq/mctl-academy#712, blocker=mctlhq/mctl-academy#709",
+          "subject": {
+            "blocked": {
+              "number": 712,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 709,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a9"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a9): blocked=mctlhq/mctl-academy#712, blocker=mctlhq/mctl-academy#711",
+          "subject": {
+            "blocked": {
+              "number": 712,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 711,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a9"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a10): blocked=mctlhq/mctl-academy#713, blocker=mctlhq/mctl-academy#711",
+          "subject": {
+            "blocked": {
+              "number": 713,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 711,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a10"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a11): blocked=mctlhq/mctl-academy#714, blocker=mctlhq/mctl-academy#683",
+          "subject": {
+            "blocked": {
+              "number": 714,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 683,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a11"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a11): blocked=mctlhq/mctl-academy#714, blocker=mctlhq/mctl-academy#705",
+          "subject": {
+            "blocked": {
+              "number": 714,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 705,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a11"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a11): blocked=mctlhq/mctl-academy#714, blocker=mctlhq/mctl-academy#706",
+          "subject": {
+            "blocked": {
+              "number": 714,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 706,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a11"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner a11): blocked=mctlhq/mctl-academy#714, blocker=mctlhq/mctl-academy#711",
+          "subject": {
+            "blocked": {
+              "number": 714,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "blocker": {
+              "number": 711,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a11"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner a1): child=mctlhq/mctl-academy#704, expectedParent=mctlhq/mctl-academy#634",
+          "subject": {
+            "child": {
+              "number": 704,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "expectedParent": {
+              "number": 634,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a1"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner a2): child=mctlhq/mctl-academy#705, expectedParent=mctlhq/mctl-academy#634",
+          "subject": {
+            "child": {
+              "number": 705,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "expectedParent": {
+              "number": 634,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a2"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner a3): child=mctlhq/mctl-academy#706, expectedParent=mctlhq/mctl-academy#634",
+          "subject": {
+            "child": {
+              "number": 706,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "expectedParent": {
+              "number": 634,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a3"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner a4): child=mctlhq/mctl-academy#707, expectedParent=mctlhq/mctl-academy#634",
+          "subject": {
+            "child": {
+              "number": 707,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "expectedParent": {
+              "number": 634,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a4"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner a5): child=mctlhq/mctl-academy#708, expectedParent=mctlhq/mctl-academy#634",
+          "subject": {
+            "child": {
+              "number": 708,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "expectedParent": {
+              "number": 634,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a5"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner a6): child=mctlhq/mctl-academy#709, expectedParent=mctlhq/mctl-academy#634",
+          "subject": {
+            "child": {
+              "number": 709,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "expectedParent": {
+              "number": 634,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a6"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner a7): child=mctlhq/mctl-academy#710, expectedParent=mctlhq/mctl-academy#634",
+          "subject": {
+            "child": {
+              "number": 710,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "expectedParent": {
+              "number": 634,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a7"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner a8): child=mctlhq/mctl-academy#711, expectedParent=mctlhq/mctl-academy#634",
+          "subject": {
+            "child": {
+              "number": 711,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "expectedParent": {
+              "number": 634,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a8"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner a9): child=mctlhq/mctl-academy#712, expectedParent=mctlhq/mctl-academy#634",
+          "subject": {
+            "child": {
+              "number": 712,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "expectedParent": {
+              "number": 634,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a9"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner a10): child=mctlhq/mctl-academy#713, expectedParent=mctlhq/mctl-academy#634",
+          "subject": {
+            "child": {
+              "number": 713,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "expectedParent": {
+              "number": 634,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a10"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner a11): child=mctlhq/mctl-academy#714, expectedParent=mctlhq/mctl-academy#634",
+          "subject": {
+            "child": {
+              "number": 714,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "expectedParent": {
+              "number": 634,
+              "repository": "mctlhq/mctl-academy"
+            },
+            "owner": "a11"
+          }
+        }
+      ],
+      "epic": {
+        "issue": {
+          "number": 634,
+          "repository": "mctlhq/mctl-academy"
+        },
+        "manifest": {
+          "path": "roadmap/epics/academy-mcp-first.yaml",
+          "sha256": "24b46b1f867f5095a65bc216a50bfc6641aa7cceddd3f8325393df9e7f0fbeda"
+        },
+        "name": "academy-mcp-first"
+      },
+      "kind": "RoadmapHealth",
+      "source": {
+        "apiBase": "https://api.github.com",
+        "capturedAt": "2026-12-04T08:44:11Z",
+        "mode": "live-capture"
+      },
+      "state": "drift",
+      "summary": {
+        "drift": 30,
+        "error": 0,
+        "info": 0
+      }
+    },
+    {
+      "apiVersion": "roadmap.mctl.ai/v1alpha1",
+      "completion": {
         "blocking": [],
         "items": [
           {
@@ -158,7 +798,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -582,7 +1222,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -652,7 +1292,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -887,7 +1527,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -1140,7 +1780,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -1481,7 +2121,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -1656,7 +2296,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -1766,7 +2406,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -1915,7 +2555,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -2188,7 +2828,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -2308,7 +2948,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -2431,7 +3071,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -3354,7 +3994,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -3434,7 +4074,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -3517,7 +4157,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -3933,7 +4573,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -4043,7 +4683,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -4143,7 +4783,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -4308,7 +4948,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -4627,7 +5267,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -4764,7 +5404,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -4940,7 +5580,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -5623,7 +6263,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -5743,7 +6383,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -5883,7 +6523,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -6358,7 +6998,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -6438,7 +7078,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -6568,7 +7208,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -7165,7 +7805,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -7335,7 +7975,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -7576,7 +8216,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-04T06:05:28Z",
+        "capturedAt": "2026-12-04T08:44:11Z",
         "mode": "live-capture"
       },
       "state": "drift",

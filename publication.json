@@ -1,21 +1,31 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "090b8ffc75b58db778cbfb38dbca5195e894ac31"
+    "revision": "d7a76bc0e3a5bc9754f0d7b3911fdd59fb65bd71"
   },
   "files": {
     "health.json": {
-      "sha256": "1170bcaa69de324da8d0647171adb3517ec07de01110fbe1fcd64b45fb0f6264"
+      "sha256": "7ab5e32f76e9ba2155b0cba927b98a5630e4737ba4a1d3e4b3a3f3ca136038e9"
     },
     "ready-set.json": {
-      "sha256": "a06c7ce05fdec11e96289c43042971f06f7146eee5af601caff454c6e7bdeb1b"
+      "sha256": "84d6a4c6cafcb46cc77c05f0250f7adb722e9cefcb5519ac6f0688428e053359"
     },
     "snapshot.json": {
-      "sha256": "15a0b3fb338bbe6647bf3ae17efa67aa209484a0afc33c999d09d4b7a202c6e4"
+      "sha256": "acc935f0af8c7e91495a2148902b821edbb593c9f23b370fb99a967f61ceeba0"
     }
   },
   "kind": "RoadmapPublication",
   "manifests": [
+    {
+      "epic": {
+        "goal": "Learn anywhere, progress everywhere: portable native MCP Apps and a single server-authoritative learning runtime shared by Web and external AI hosts, with no mandatory model call per answer.",
+        "lifecycle": "active",
+        "name": "academy-mcp-first",
+        "title": "Academy MCP-first learning platform"
+      },
+      "path": "roadmap/epics/academy-mcp-first.yaml",
+      "sha256": "24b46b1f867f5095a65bc216a50bfc6641aa7cceddd3f8325393df9e7f0fbeda"
+    },
     {
       "epic": {
         "goal": "A governed capability can declare a price, and an authenticated agent can consume it under identity, tenant authorization, policy, exact-action approval and atomic budget enforcement, with durable invocation and economic state. First milestone: Paid Capabilities with simulated credits.",
@@ -329,12 +339,12 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-04T06:05:28Z",
+    "capturedAt": "2026-12-04T08:44:11Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "090b8ffc75b58db778cbfb38dbca5195e894ac31"
+    "revision": "d7a76bc0e3a5bc9754f0d7b3911fdd59fb65bd71"
   }
 }
