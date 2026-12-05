@@ -1,4 +1,7 @@
 # Roadmap v1.2; owner GO 2026-12-03, mctlhq/mctl-academy#634.
+# v1.3 milestone split; owner approval 2026-12-05, after the decisions recorded on
+# mctlhq/mctl-academy#707 the same day: D2 no scored writes over MCP, D3 no
+# Academy question-bank payload to AI hosts without written permission.
 # Wave 1 is A1 only (limited A2 conformance PoC); A2 follows A1.
 # Existing M0 and personal OAuth pilot work retain their original gates.
 # All starts require an explicit owner decision; graph readiness is not authorization.
@@ -66,7 +69,10 @@ spec:
         - repository: mctlhq/mctl-academy
           number: 666
 
+    # Milestone: shared session domain and web adapter, including the scope and
+    # conflict-contract design. The host surface of #707 is tracked by a4-mcp.
     - id: a4
+      title: A4 shared session runtime and web adapter
       phase: personal-session
       required: true
       issue:
@@ -75,7 +81,30 @@ spec:
       dependsOn:
         - a2
 
+    # Moved from #707, not dropped. Unbound until an issue is bound by a later
+    # manifest change; an unbound item is never ready and blocks epic completion.
+    # Gates: D2 (no MCP start, submit or finish) and D3 (no Academy question-bank
+    # payload to hosts without written permission).
+    - id: a4-mcp
+      title: >-
+        A4 host surface (from #707): academy_start_session, academy_get_session,
+        academy_submit_answer, academy_finish_session and academy_session_results
+        over MCP (resume only if necessary); least-privilege read and write scopes
+        with step-up and re-consent and no pre-granted writes; stable identity,
+        revocation and deletion validated on that surface
+      owner: mctl-academy
+      phase: personal-session
+      required: true
+      dependsOn:
+        - a4
+
+    # External single-card acceptance of #708 is unchanged and stays open until a
+    # permitted question set (D3) and trusted learner confirmation (D2) exist, or
+    # the owner explicitly accepts web handoff as the product flow. A synthetic,
+    # local prototype is evidence under #708 only and does not close it. Nothing
+    # in the web resume or mock policy milestones waits for it.
     - id: a5
+      title: A5 interactive practice card, external single-card acceptance
       phase: practice
       required: true
       issue:
@@ -85,16 +114,39 @@ spec:
         - a3
         - a4
 
+    # Milestone: web resume and stale-state recovery, synthetic and local. Stale
+    # sessionVersion snapshot without mutation or answer leak, resync notice, no
+    # replay onto another question, idempotent concurrent answer and finish,
+    # retries, remount, expiry, revoke and delete, retired questions. The host
+    # round trip of #709 is tracked by a6-hosts.
     - id: a6
+      title: A6 web resume and stale-state recovery
       phase: practice
       required: true
       issue:
         repository: mctlhq/mctl-academy
         number: 709
       dependsOn:
-        - a5
         - a4
 
+    # Moved from #709, not dropped. Unbound until an issue is bound by a later
+    # manifest change. Actual host or account access keeps its separate approval.
+    - id: a6-hosts
+      title: >-
+        A6 host round trip (from #709): prove Web to ChatGPT or Claude to Web with
+        the same stable user, session and exact progress, with the stale, retry,
+        remount and revoke behaviour observed across that boundary; a synthetic
+        client does not count as a host
+      owner: mctl-academy
+      phase: practice
+      required: true
+      dependsOn:
+        - a6
+        - a4-mcp
+        - a5
+
+    # Waits for the a6 web milestone, not for host criteria. The MCP mock read
+    # shape of the A7 proposal needs a4-mcp and is delivered for the card in a8.
     - id: a7
       phase: mock-exam
       required: true
@@ -104,6 +156,9 @@ spec:
       dependsOn:
         - a6
 
+    # a5 was an indirect predecessor through a7 and a6; it is now explicit so the
+    # mock card does not overtake the practice card. The card also needs the host
+    # surface in a4-mcp, including the MCP mock read shape.
     - id: a8
       phase: mock-exam
       required: true
@@ -112,6 +167,8 @@ spec:
         number: 711
       dependsOn:
         - a7
+        - a5
+        - a4-mcp
 
     - id: a9
       phase: extensions
@@ -155,6 +212,8 @@ spec:
     - Personal MCP uses existing stable user identity, least-privilege OAuth, explicit re-consent, revocation and isolation; pilot activation and writes remain separately gated.
     - Practice and mock share a compact server-authoritative runtime in the existing Vue/Hono modular monolith; no new backend service or mandatory inference per answer.
     - Cross-host resume preserves exact progress and handles stale snapshots without mutation, duplicate attempts or premature answer disclosure.
+    - A completed web or runtime milestone never satisfies a host criterion; the MCP session surface, single-card practice, host round trip and mock card each need their own evidence, or an explicit owner decision that changes the criterion.
+    - No scored write is accepted over MCP, and no Academy question-bank payload reaches an AI host without written permission, unless the owner changes those decisions.
     - Full mock availability follows unique eligible per-domain question quotas; server-owned expiry is finalized lazily and atomically; no automatic Mini Mock.
     - Measure server answer p95 against 200 ms and host end-to-end p95 against 1 s separately; no false claim of official certification.
     - A9 through A11 are optional extensions with separate approvals; A2UI is not an MVP dependency.
