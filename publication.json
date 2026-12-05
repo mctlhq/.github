@@ -1,17 +1,17 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "c651d8e8f1fd032726302bd0af72e8c257a27a82"
+    "revision": "51b52abbfc36d9932315d2697c2475b44b748720"
   },
   "files": {
     "health.json": {
-      "sha256": "0a7a2ed7e80c600c1bbbc90122ed60c1585584266c37857a8321fed33bbef238"
+      "sha256": "29af689f1c11eb58610774905461177b06b924c460e232e83093f03b4f6618ed"
     },
     "ready-set.json": {
-      "sha256": "36861e6861b2d07e9e0a5f678e7bcfa26d7604b897e541634c8b439048624ff6"
+      "sha256": "921ac810379fb9d0ae1d9f1dee50790059f04a44b5fd5052c00ca4a6803d030e"
     },
     "snapshot.json": {
-      "sha256": "a32fb11ed509831888782bfef307047e1ecbc1805ff6568f879e679355c913ed"
+      "sha256": "7b97215a9f94043985da199f8d673abee0eb78d8c415fbe4157a5ceeb3a3c078"
     }
   },
   "kind": "RoadmapPublication",
@@ -24,7 +24,7 @@
         "title": "Academy MCP-first learning platform"
       },
       "path": "roadmap/epics/academy-mcp-first.yaml",
-      "sha256": "74fe766427acd601fdecce3220417428db7acadc85911553feb9ca616019dcaa"
+      "sha256": "ff97ba57d406b0cfb16e1d88195e37a4f40f9729f6890ba3abccbe96db54ec6c"
     },
     {
       "epic": {
@@ -339,12 +339,12 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-05T14:29:22Z",
+    "capturedAt": "2026-12-05T17:02:37Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "c651d8e8f1fd032726302bd0af72e8c257a27a82"
+    "revision": "51b52abbfc36d9932315d2697c2475b44b748720"
   }
 }

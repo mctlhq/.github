@@ -1762,7 +1762,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-05T03:40:17Z"
+      "updatedAt": "2026-12-05T16:55:33Z"
     },
     {
       "blockedBy": [],
@@ -1861,9 +1861,10 @@
         "number": 706,
         "repository": "mctlhq/mctl-academy"
       },
-      "state": "open",
+      "state": "closed",
+      "stateReason": "completed",
       "subIssues": [],
-      "updatedAt": "2026-12-05T09:10:18Z"
+      "updatedAt": "2026-12-05T16:57:36Z"
     },
     {
       "blockedBy": [],
@@ -1992,6 +1993,38 @@
       "state": "open",
       "subIssues": [],
       "updatedAt": "2026-12-03T22:27:34Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 746,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 746,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-05T16:58:12Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 747,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 747,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-05T16:58:14Z"
     },
     {
       "blockedBy": [
@@ -7404,7 +7437,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-05T14:29:22Z",
+    "capturedAt": "2026-12-05T17:02:37Z",
     "mode": "live-capture"
   }
 }
