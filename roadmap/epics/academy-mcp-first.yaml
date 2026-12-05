@@ -2,6 +2,9 @@
 # v1.3 milestone split; owner approval 2026-12-05, after the decisions recorded on
 # mctlhq/mctl-academy#707 the same day: D2 no scored writes over MCP, D3 no
 # Academy question-bank payload to AI hosts without written permission.
+# v1.4 extension split (decision X1); owner decision 2026-12-05, recorded on
+# mctlhq/mctl-academy#712, #713 and #714: the counts-only slice of A9 and the
+# first slice of A11 no longer wait for A8; their remainders and A10 still do.
 # Wave 1 is A1 only (limited A2 conformance PoC); A2 follows A1.
 # Existing M0 and personal OAuth pilot work retain their original gates.
 # All starts require an explicit owner decision; graph readiness is not authorization.
@@ -174,15 +177,34 @@ spec:
         - a5
         - a4-mcp
 
+    # Milestone (X1): the counts-only study plan, A9a (tasks 1-9 of the #712
+    # proposal; release and each flag keep their own approvals). The rest of
+    # #712 is tracked by a9-explanations.
     - id: a9
+      title: A9 counts-only study plan from recorded progress (A9a)
       phase: extensions
       required: false
       issue:
         repository: mctlhq/mctl-academy
         number: 712
       dependsOn:
-        - a8
         - a3
+
+    # Moved from #712, not dropped. Unbound until an issue is bound by a later
+    # manifest change; an unbound item is never ready. Gate: D3 (no Academy
+    # question-bank payload to hosts without written permission).
+    - id: a9-explanations
+      title: >-
+        A9 remainder (from #712): explanations and sources in AI hosts through
+        academy_session_results, only for items covered by written permission or
+        a separately approved licensed pilot set, with fresh consent for further
+        learner data
+      owner: mctl-academy
+      phase: extensions
+      required: false
+      dependsOn:
+        - a9
+        - a8
         - a6
 
     - id: a10
@@ -194,19 +216,37 @@ spec:
       dependsOn:
         - a8
 
+    # Milestone (X1): the first slice of A11, tasks 1-5 of the #714 proposal
+    # including 1a, which keeps its own GO. No new collection, submission or
+    # registration. Rows that depend on A8 stay not_run. The rest of #714 is
+    # tracked by a11-followups.
     - id: a11
+      title: A11 verified-capability guides, public pages and Tier A report (tasks 1-5)
       phase: extensions
       required: false
       issue:
         repository: mctlhq/mctl-academy
         number: 714
       dependsOn:
-        - a8
         - a2
         - a3
       externalDependsOn:
         - repository: mctlhq/mctl-academy
           number: 683
+
+    # Moved from #714, not dropped. Unbound until an issue is bound by a later
+    # manifest change. Each step keeps its own approval.
+    - id: a11-followups
+      title: >-
+        A11 remainder (from #714, tasks 6-9): the periodic aggregate counter
+        (Tier B), the session completion count, the cross-channel count only
+        after an MCP answer write exists, and any directory or registry step
+      owner: mctl-academy
+      phase: extensions
+      required: false
+      dependsOn:
+        - a11
+        - a8
   completion:
     mode: allRequired
   successCriteria:
