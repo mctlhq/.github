@@ -81,8 +81,8 @@ spec:
       dependsOn:
         - a2
 
-    # Moved from #707, not dropped. Unbound until an issue is bound by a later
-    # manifest change; an unbound item is never ready and blocks epic completion.
+    # Moved from #707, not dropped. Bound to #746 on 2026-12-05; binding does not
+    # authorize work, and the open item blocks epic completion.
     # Gates: D2 (no MCP start, submit or finish) and D3 (no Academy question-bank
     # payload to hosts without written permission).
     - id: a4-mcp
@@ -92,9 +92,11 @@ spec:
         over MCP (resume only if necessary); least-privilege read and write scopes
         with step-up and re-consent and no pre-granted writes; stable identity,
         revocation and deletion validated on that surface
-      owner: mctl-academy
       phase: personal-session
       required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 746
       dependsOn:
         - a4
 
@@ -129,17 +131,19 @@ spec:
       dependsOn:
         - a4
 
-    # Moved from #709, not dropped. Unbound until an issue is bound by a later
-    # manifest change. Actual host or account access keeps its separate approval.
+    # Moved from #709, not dropped. Bound to #747 on 2026-12-05. Actual host or
+    # account access keeps its separate approval.
     - id: a6-hosts
       title: >-
         A6 host round trip (from #709): prove Web to ChatGPT or Claude to Web with
         the same stable user, session and exact progress, with the stale, retry,
         remount and revoke behaviour observed across that boundary; a synthetic
         client does not count as a host
-      owner: mctl-academy
       phase: practice
       required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 747
       dependsOn:
         - a6
         - a4-mcp
