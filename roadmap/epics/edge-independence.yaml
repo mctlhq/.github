@@ -59,6 +59,18 @@ spec:
         repository: mctlhq/mctl-rules
         number: 7
 
+    - id: dependency-outage-class
+      title: ExternalDependencyOutage class and origin-direct coverage for the remaining public hosts
+      owner: mctl-gitops
+      phase: detect
+      required: true
+      issue:
+        repository: mctlhq/mctl-gitops
+        number: 3291
+      dependsOn:
+        - probe-classes
+        - rules-readiness
+
     - id: hairpin-audit
       title: Audit in-cluster calls through Cloudflare and move them to internal service URLs
       owner: mctl-gitops
