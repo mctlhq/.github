@@ -88,8 +88,75 @@ def extract_reviewed_markers(body: str) -> tuple[str, str] | None:
     return matches[0]
 
 
-def is_trusted_reusable_ref(entry: object, prefix: str) -> bool:
-    """Verify referenced_workflows entry uses @main or exact @<commit-sha> of prefix."""
+# Oldest `.github` main revision whose reviewer workflow is still trusted (mctlhq/.github#398
+# task 6b). Owner decision 2026-11-29: the oldest reviewer pin a consumer still runs,
+# 1a23d779 (2026-10-31, mctl-telegram); mctl-gitops' 84f51e2 (2026-11-15) descends from it.
+# Set first, enforced later: with ENFORCE_POLICY_BOUNDARY False both predicates are
+# computed and a run outside the boundary is only logged. The flip is its own PR.
+POLICY_BOUNDARY_SHA = '1a23d779df16d49205feca2f502941268347e0d4'
+# The single switch for every RefChecks in production: the controller and the publisher's
+# carry_proof construct RefChecks with the defaults, so flipping this constant is the
+# whole enforcement change. It stays False until the owner's separate GO.
+ENFORCE_POLICY_BOUNDARY = False
+TRUSTED_SOURCE_REPO = 'mctlhq/.github'
+
+
+class RefChecks:
+    """On-main and policy-boundary predicates for a pinned reusable-workflow SHA.
+
+    With enforce=False (inert) the predicates are computed and logged only, so the
+    trust decision is unchanged. With enforce=True any failed predicate, an unset
+    boundary or an unreadable compare is untrusted. Results are cached per run.
+    """
+
+    def __init__(self, api_get: Callable[[str], dict], boundary: str | None = None,
+                 enforce: bool | None = None, source_repo: str = TRUSTED_SOURCE_REPO,
+                 log: Callable[[str], None] | None = None):
+        # None reads the module constants when the object is built, not when this
+        # function was defined, so production sites always follow the constants.
+        self.api_get = api_get
+        self.boundary = POLICY_BOUNDARY_SHA if boundary is None else boundary
+        self.enforce = ENFORCE_POLICY_BOUNDARY if enforce is None else enforce
+        self.source_repo = source_repo
+        self.log = log or (lambda _msg: None)
+        self._cache: dict[tuple[str, str], bool] = {}
+
+    def _ahead_or_identical(self, base: str, head: str) -> bool:
+        ck = (base, head)
+        if ck not in self._cache:
+            try:
+                obj = self.api_get(f'repos/{self.source_repo}/compare/{base}...{head}?per_page=1')
+                ok = isinstance(obj, dict) and obj.get('status') in ('ahead', 'identical')
+            except Exception:  # any error is untrusted
+                ok = False
+            self._cache[ck] = ok
+        return self._cache[ck]
+
+    def is_on_main(self, sha: str) -> bool:
+        return self._cmp(sha, 'main')
+
+    def _cmp(self, base: str, head: str) -> bool:
+        return self._ahead_or_identical(base, head)
+
+    def meets_policy_boundary(self, sha: str) -> bool:
+        if not self.boundary or not SHA.fullmatch(self.boundary):
+            return False
+        return self._cmp(self.boundary, sha)
+
+
+def is_trusted_reusable_ref(entry: object, prefix: str, checks: 'RefChecks | None' = None) -> bool:
+    """Verify referenced_workflows entry uses @main or exact @<commit-sha> of prefix.
+
+    Both forms are judged by the commit the run actually executed, `entry['sha']`:
+    for a SHA pin that is the pin itself, for `@main` it is the commit GitHub
+    resolved main to when the run started. That commit must be on main and at or
+    after the policy boundary, so a run that resolved `@main` before the boundary
+    (an obsolete reviewer) is treated like an obsolete pin. Both predicates are
+    enforced only when checks.enforce is set (inert otherwise: computed and logged).
+
+    A missing or malformed `sha` is untrusted in every mode: a run whose executed
+    reviewer commit cannot be named cannot be placed against main or the boundary.
+    """
     if not isinstance(entry, dict):
         return False
     path = entry.get('path')
@@ -99,7 +166,18 @@ def is_trusted_reusable_ref(entry: object, prefix: str) -> bool:
     if not path.startswith(prefix):
         return False
     ref = path[len(prefix):]
-    return ref == 'main' or ref == sha
+    if ref != 'main' and ref != sha:
+        return False
+    if checks is None:
+        return True
+    on_main = checks.is_on_main(sha)
+    in_policy = checks.meets_policy_boundary(sha)
+    if not (on_main and in_policy):
+        checks.log(f'reviewer ref @{ref} resolved={sha}: on_main={on_main} '
+                   f'meets_policy_boundary={in_policy} enforced={checks.enforce}')
+        if checks.enforce:
+            return False
+    return True
 
 
 def verify_run_caller_trust(
@@ -111,6 +189,7 @@ def verify_run_caller_trust(
     merge_base_sha: str,
     allowlisted_paths: tuple[str, ...] | None = None,
     require_unchanged_blob: bool = True,
+    ref_checks: 'RefChecks | None' = None,
 ) -> tuple[bool, str]:
     """Check run.path, referenced_workflows, and unchanged caller workflow blob vs merge_base / default_branch."""
     if allowlisted_paths is None:
@@ -127,7 +206,7 @@ def verify_run_caller_trust(
     refs = detail.get('referenced_workflows')
     if not isinstance(refs, list):
         raise TrustError('referenced_workflows missing or malformed')
-    trusted_ref = any(is_trusted_reusable_ref(r, TRUSTED_CLAUDE_REUSABLE) for r in refs)
+    trusted_ref = any(is_trusted_reusable_ref(r, TRUSTED_CLAUDE_REUSABLE, ref_checks) for r in refs)
     if not trusted_ref:
         return False, 'referenced_workflows lacks trusted claude-review.yml'
     if not require_unchanged_blob:
@@ -251,6 +330,7 @@ def verify_claude_pass(
     live_diff_digest: str,
     matching_claude_runs: list[dict],
     compute_digest_fn: Callable[[str, str, str], str],
+    ref_checks: 'RefChecks | None' = None,
 ) -> tuple[bool, str, str]:
     """Verify an unedited, trusted claude[bot] APPROVED verdict matching current subject.
 
@@ -310,7 +390,8 @@ def verify_claude_pass(
         return False, 'no completed claude-review workflow run matches PR/head', ''
     for run in sorted(completed, key=lambda r: int(r.get('id', 0)), reverse=True):
         ok, _ = verify_run_caller_trust(
-            api_get, repo, run, default_branch, head_sha, merge_base_sha, require_unchanged_blob=True
+            api_get, repo, run, default_branch, head_sha, merge_base_sha, require_unchanged_blob=True,
+            ref_checks=ref_checks,
         )
         if ok:
             return True, 'ok', valid_base

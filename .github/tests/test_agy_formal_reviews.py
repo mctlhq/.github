@@ -619,6 +619,42 @@ class CarryTests(unittest.TestCase):
                     self.assertIn('complete agy review', check['output']['summary'])
                 self.assertFalse(any(m == 'POST' and p.endswith('/reviews') for m, p, _ in api.calls))
 
+    def test_carry_judges_a_main_reviewer_ref_by_its_resolved_commit(self):
+        """carry_proof's Claude path runs through the same reviewer-ref check. The
+        fixture's claude-review run referenced the reviewer as `@main`, resolved to
+        'e'*40. Inert (today): carried as before. With enforcement on and that commit
+        older than the boundary, or with its compare unreadable, the Claude verdict
+        does not count, and with no agy verdict on the head nothing is carried."""
+        resolved, boundary = 'e' * 40, 'd' * 40
+        prepared, _ = self.run_prepare(carry_fake(via_claude=True))
+        self.assertIsNone(prepared)
+
+        def statuses(on_main, from_boundary):
+            def mutate(api):
+                if on_main:
+                    api.compare[(resolved, 'main')] = {'status': on_main}
+                if from_boundary:
+                    api.compare[(boundary, resolved)] = {'status': from_boundary}
+            return mutate
+        cases = {
+            'in policy': (statuses('ahead', 'ahead'), True),
+            'older than the boundary': (statuses('ahead', 'behind'), False),
+            'not on main': (statuses('diverged', 'ahead'), False),
+            'compare unreadable': (statuses(None, None), False),
+        }
+        for name, (mutate, carried) in cases.items():
+            with self.subTest(name):
+                api = carry_fake(via_claude=True); mutate(api)
+                with patch.object(review_trust, 'ENFORCE_POLICY_BOUNDARY', True), \
+                        patch.object(review_trust, 'POLICY_BOUNDARY_SHA', boundary), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    prepared, _ = self.run_prepare(api)
+                if carried:
+                    self.assertIsNone(prepared)
+                    self.assertEqual(api.checks[0]['conclusion'], 'success')
+                else:
+                    self.assert_model_runs(api, prepared)
+
     def test_order_of_listed_files_does_not_matter(self):
         api = carry_fake(); api.compare[(BASE, QHEAD)]['files'].reverse()
         self.assertIsNone(self.run_prepare(api)[0])
