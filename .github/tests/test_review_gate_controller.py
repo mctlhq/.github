@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / '.github/scripts'
@@ -617,7 +618,7 @@ class ControllerMutationTests(unittest.TestCase):
                 'test_t5_non_transient_no_verdict_fails_without_fallback_and_self_edit_uses_trusted_agy',
             ),
             (
-                "try:\n            trusted, reason = review_trust.verify_run_caller_trust(\n                lambda p: api('GET', p), repo, run, default_branch, head_sha, merge_base_sha,\n                require_unchanged_blob=True,\n            )\n        except review_trust.TrustError as exc:\n            raise Unknown(str(exc)) from None\n        if not trusted:\n            return OUTCOME_OTHER, 'untrusted Claude transient run: ' + reason",
+                "try:\n            trusted, reason = review_trust.verify_run_caller_trust(\n                lambda p: api('GET', p), repo, run, default_branch, head_sha, merge_base_sha,\n                require_unchanged_blob=True, ref_checks=REF_CHECKS,\n            )\n        except review_trust.TrustError as exc:\n            raise Unknown(str(exc)) from None\n        if not trusted:\n            return OUTCOME_OTHER, 'untrusted Claude transient run: ' + reason",
                 "trusted = True",
                 'test_t4_timeout_or_startup_failure_triggers_agy_only_with_unmodified_caller_blob',
             ),
@@ -676,6 +677,159 @@ class ControllerMutationTests(unittest.TestCase):
                 green = unittest.TestResult()
                 ControllerAcceptanceTests(test_name).run(green)
                 self.assertTrue(green.wasSuccessful(), str(green.errors + green.failures))
+
+
+class PinnedCallerAndRefTrustTests(unittest.TestCase):
+    def test_t4_green_run_without_classifier_steps_is_no_verdict_other(self):
+        gh = FakeGitHub()
+        gh.add_claude_run(120, conclusion='success', steps=[])
+        rc, m = run_controller(gh)
+        self.assertEqual(rc, 0)
+        self.assertEqual(m['decisions'][0]['outcome'], 'NO_VERDICT_OTHER')
+        self.assertEqual(m['decisions'][0]['action'], 'fail_check')
+        self.assertIn('caller pinned before outcome classifier', m['decisions'][0]['reason'])
+        self.assertEqual(gh.dispatches, [])
+
+    @staticmethod
+    def _entry(sha):
+        return {'path': review_trust.TRUSTED_AGY_REUSABLE + sha, 'sha': sha}
+
+    @staticmethod
+    def _api(status_by_pair):
+        def get(path):
+            pair = path.split('/compare/', 1)[1].split('?')[0]
+            if pair not in status_by_pair:
+                raise RuntimeError('compare unreadable')
+            return {'status': status_by_pair[pair]}
+        return get
+
+    @staticmethod
+    def _main_entry(resolved_sha):
+        """A run that referenced the reviewer as `@main`; GitHub records the commit it resolved to."""
+        return {'path': review_trust.TRUSTED_AGY_REUSABLE + 'main', 'sha': resolved_sha}
+
+    def test_t6_t16_on_main_and_boundary_predicates(self):
+        """Same verdicts for a SHA pin and for `@main`, which is judged by its resolved commit."""
+        sha, boundary = '3' * 40, '4' * 40
+        ok = self._api({f'{sha}...main': 'ahead', f'{boundary}...{sha}': 'ahead'})
+        cases = {
+            'ok': (ok, boundary, True),
+            'unmerged branch sha': (self._api({f'{sha}...main': 'diverged', f'{boundary}...{sha}': 'ahead'}), boundary, False),
+            'older than boundary': (self._api({f'{sha}...main': 'ahead', f'{boundary}...{sha}': 'behind'}), boundary, False),
+            'unset boundary': (ok, '', False),
+            'compare error': (self._api({}), boundary, False),
+        }
+        for form, entry in (('pin', self._entry(sha)), ('@main', self._main_entry(sha))):
+            for name, (api, bnd, trusted) in cases.items():
+                with self.subTest(form=form, case=name):
+                    enforced = review_trust.RefChecks(api, boundary=bnd, enforce=True)
+                    self.assertEqual(
+                        review_trust.is_trusted_reusable_ref(entry, review_trust.TRUSTED_AGY_REUSABLE, enforced),
+                        trusted)
+                    logged = []
+                    inert = review_trust.RefChecks(api, boundary=bnd, enforce=False, log=logged.append)
+                    self.assertTrue(
+                        review_trust.is_trusted_reusable_ref(entry, review_trust.TRUSTED_AGY_REUSABLE, inert))
+                    self.assertEqual(bool(logged), not trusted)
+                    if logged:
+                        self.assertIn(f'resolved={sha}', logged[0])
+
+    def test_main_ref_resolved_before_the_boundary_is_untrusted_when_enforced(self):
+        """The case agy raised on #440: a run that resolved `@main` to a pre-boundary
+        commit ran an obsolete reviewer and must not count, although its ref says main."""
+        old, boundary = '5' * 40, '6' * 40
+        api = self._api({f'{old}...main': 'ahead', f'{boundary}...{old}': 'behind'})
+        checks = review_trust.RefChecks(api, boundary=boundary, enforce=True)
+        self.assertFalse(review_trust.is_trusted_reusable_ref(
+            self._main_entry(old), review_trust.TRUSTED_AGY_REUSABLE, checks))
+
+    def test_unknown_executed_sha_is_untrusted_in_every_mode(self):
+        """Fail closed: without a readable executed commit there is nothing to place
+        against main or the boundary, so neither form is trusted, enforced or not."""
+        api = self._api({})
+        bad = (None, '', 'main', 'E' * 40, '3' * 39, '3' * 41, 7, ['3' * 40])
+        for enforce in (False, True):
+            for value in bad:
+                for form, path in (('pin', review_trust.TRUSTED_AGY_REUSABLE + '3' * 40),
+                                   ('@main', review_trust.TRUSTED_AGY_REUSABLE + 'main')):
+                    with self.subTest(enforce=enforce, sha=value, form=form):
+                        entry = {'path': path}
+                        if value is not None:
+                            entry['sha'] = value
+                        checks = review_trust.RefChecks(api, boundary='4' * 40, enforce=enforce)
+                        self.assertFalse(review_trust.is_trusted_reusable_ref(
+                            entry, review_trust.TRUSTED_AGY_REUSABLE, checks))
+                        self.assertFalse(review_trust.is_trusted_reusable_ref(
+                            entry, review_trust.TRUSTED_AGY_REUSABLE))
+
+    def test_enforcement_is_off_and_the_boundary_is_the_owner_pin(self):
+        """Pins this stage: the boundary is the owner's revision and enforcement is still
+        off. The PR that turns enforcement on changes this test on purpose."""
+        boundary = '1a23d779df16d49205feca2f502941268347e0d4'
+        self.assertIs(review_trust.ENFORCE_POLICY_BOUNDARY, False)
+        self.assertEqual(review_trust.POLICY_BOUNDARY_SHA, boundary)
+        self.assertRegex(review_trust.POLICY_BOUNDARY_SHA, r'^[0-9a-f]{40}$')
+        checks = review_trust.RefChecks(lambda _p: {})
+        self.assertIs(checks.enforce, False)
+        self.assertEqual(checks.boundary, boundary)
+
+    def test_refchecks_defaults_follow_the_module_constants(self):
+        """Production builds RefChecks with the defaults, so they must read the
+        constants at construction; a default frozen at import would ignore the flip."""
+        boundary = '4' * 40
+        with patch.object(review_trust, 'ENFORCE_POLICY_BOUNDARY', True), \
+                patch.object(review_trust, 'POLICY_BOUNDARY_SHA', boundary):
+            checks = review_trust.RefChecks(lambda _p: {})
+        self.assertIs(checks.enforce, True)
+        self.assertEqual(checks.boundary, boundary)
+
+    def test_no_production_refchecks_overrides_the_switch(self):
+        """One switch for every site: a production RefChecks(...) that passed
+        enforce= or boundary= itself would escape the constant, on or off."""
+        import ast
+        seen = 0
+        for path in sorted(SCRIPTS.glob('*.py')):
+            tree = ast.parse(path.read_text(encoding='utf-8'))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                fn = node.func
+                name = fn.attr if isinstance(fn, ast.Attribute) else getattr(fn, 'id', None)
+                if name != 'RefChecks':
+                    continue
+                seen += 1
+                kws = {k.arg for k in node.keywords}
+                self.assertFalse(kws & {'enforce', 'boundary'},
+                                 f'{path.name}:{node.lineno} RefChecks overrides {kws & {"enforce", "boundary"}}')
+                self.assertLessEqual(len(node.args), 1, f'{path.name}:{node.lineno} passes boundary positionally')
+        self.assertGreaterEqual(seen, 2)
+
+    def test_every_trust_call_site_passes_ref_checks(self):
+        """ref_checks defaults to None, which silently skips the on-main and
+        policy-boundary checks. Every production caller must pass it, or that
+        caller would keep trusting an off-main SHA pin once enforce is on."""
+        import ast
+        names = {'verify_claude_pass', 'verify_run_caller_trust'}
+        seen = 0
+        for path in sorted(SCRIPTS.glob('*.py')):
+            tree = ast.parse(path.read_text(encoding='utf-8'))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                fn = node.func
+                name = fn.attr if isinstance(fn, ast.Attribute) else getattr(fn, 'id', None)
+                if name not in names:
+                    continue
+                seen += 1
+                kws = {k.arg for k in node.keywords}
+                self.assertIn('ref_checks', kws, f'{path.name}:{node.lineno} calls {name} without ref_checks')
+        self.assertGreaterEqual(seen, 6)
+
+    def test_main_ref_and_no_checks_unchanged(self):
+        sha = '3' * 40
+        e = {'path': review_trust.TRUSTED_AGY_REUSABLE + 'main', 'sha': sha}
+        self.assertTrue(review_trust.is_trusted_reusable_ref(e, review_trust.TRUSTED_AGY_REUSABLE))
+        self.assertTrue(review_trust.is_trusted_reusable_ref(self._entry(sha), review_trust.TRUSTED_AGY_REUSABLE))
 
 
 if __name__ == '__main__':

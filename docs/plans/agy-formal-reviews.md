@@ -1,6 +1,6 @@
 # Agy formal GitHub reviews
 
-Status: implementation prepared; NOT LIVE. No reviewer App credentials or branch
+Status: implementation prepared; NOT LIVE. Controller hardening (#398 tasks 2, 3, 6) is in code and inert until activation; tasks 12-14 (pilot, enforcement) are DEFERRED until Agy review capacity is restored and the owner records a separate decision. No reviewer App credentials or branch
 protection changes have been provisioned by this change.
 
 ## Goal and trust boundary
@@ -212,3 +212,30 @@ on `workflow_dispatch`) from `mctlhq/.github` `main` using environment
   `claude[bot]` `PASS` verdicts (as well as active unedited `mctl-agy-reviewer[bot]`
   approvals) without re-running Antigravity. This Phase 1 architecture supersedes
   the always-on per-PR draft (#348).
+
+### Hardening notes (#398)
+
+- Pinned reviewer SHAs (`referenced_workflows` entries that are not `@main`) are
+  checked with `review_trust.RefChecks`: the SHA must be on `.github` main
+  (`compare/<sha>...main` is `ahead` or `identical`) and at or after the policy
+  boundary (`compare/<boundary>...<sha>`). Any compare error is untrusted. The
+  boundary constant `review_trust.POLICY_BOUNDARY_SHA` is unset and enforcement is
+  off: the predicates are computed and logged only, so today's trust decision is
+  unchanged. The owner names the boundary and switches enforcement on in a
+  separate reviewed PR (task 6b).
+- A green Claude run whose review job has no `Classify outcome:` steps (a caller
+  pinned before the classifier, mctlhq/mctl-gitops#3023) is `NO_VERDICT_OTHER`
+  with reason `caller pinned before outcome classifier (<sha>)`: no dispatch, the
+  check fails.
+- Merge-queue dispatch with `check_name=independent-review` relies on the existing
+  `ALLOWED_CHECKS` and carry proof; the head-bound `agy-formal-review` behaviour
+  (mctlhq/.github#351) is unchanged.
+
+### Evidence matrix (2026-11-27)
+
+Not collected by this change. Per-repository observations (publisher App 5732062
+installation, required checks and integration IDs, review requirement, merge
+queue, variables, caller pins `84f51e2` and `1a23d779`) need live API reads that
+this implementation could not perform: `unknown (not read; requires owner-level
+API access)`. Related: mctlhq/.github#287, #351, #348, #400, #415,
+mctlhq/mctl-gitops#3023, mctlhq/mctl-telegram#1485 and #1481.

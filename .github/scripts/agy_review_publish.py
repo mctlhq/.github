@@ -435,6 +435,10 @@ class Publisher:
                     live_diff_digest=live_digest,
                     matching_claude_runs=matching_runs,
                     compute_digest_fn=self._compute_digest,
+                    ref_checks=review_trust.RefChecks(
+                        lambda path: self.run_api('GET', path),
+                        log=lambda m: print(m, file=sys.stderr),
+                    ),
                 )
             else:
                 claude_ok, rev_base = False, ''

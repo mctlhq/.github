@@ -21,7 +21,7 @@ on:
         type: string
         default: ''
       check_name:
-        description: Target check context (agy-formal-review or independent-review)
+        description: Target check context (agy-formal-review or independent-review; a merge-queue dispatch for independent-review carries a trusted Claude PASS, see docs/plans/agy-formal-reviews.md)
         type: string
         default: 'agy-formal-review'
       gate_mode:
