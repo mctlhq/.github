@@ -1,0 +1,115 @@
+# Filed 2026-12-06 after mctl-gitops#3144 established the root cause of the
+# recurring probe degradation: at peak load Cloudflare's Traffic Manager moves
+# Free-plan traffic from FRA to distant data centers, and the origin leg from
+# there takes seconds. The main victim was the cluster itself, because
+# in-cluster services call their own public hostnames. A paid plan makes
+# steering rarer but does not remove that dependency, so the owner review of
+# 2026-12-06 (GO WITH AMENDMENTS) turned the fix into a platform invariant:
+# the internal data and control plane must not depend on the public ingress
+# without an explicit, justified exception. Paid options (Cloudflare Pro, Argo
+# Smart Routing) are deferred and Cloudflare Tunnel is parked; they are not
+# work items here. Remaining impact on external users is measured with the
+# #3144 Cloudflare query once the required items land.
+apiVersion: roadmap.mctl.ai/v1alpha1
+kind: EpicDefinition
+metadata:
+  name: edge-independence
+  owner: mctl-gitops
+  labels:
+    - roadmap
+spec:
+  title: MCTL Edge Independence
+  goal: >-
+    Internal service-to-service calls stop depending on the public ingress
+    (Cloudflare, Hetzner LB, Traefik) unless an exception is justified and
+    listed, while Cloudflare stays the external protective perimeter and
+    origin mTLS is unchanged. Monitoring tells edge degradation, public access
+    outages, service outages and external dependency outages apart, and CI
+    keeps new public-hostname dependencies from coming back.
+  lifecycle: active
+  github:
+    issue:
+      repository: mctlhq/.github
+      number: 462
+  phases:
+    - id: detect
+      title: "P0: split internal and external probes, fix readiness"
+    - id: internal-routing
+      title: "P1: audit in-cluster calls through Cloudflare and move them to internal service discovery"
+    - id: identity
+      title: "P1: server-side OIDC calls inside the cluster, issuer unchanged"
+    - id: prove
+      title: "P1: prove resilience to a Cloudflare outage and guard it in CI"
+  workItems:
+    - id: probe-classes
+      title: Separate internal and external probes, classify edge degradation apart from outages
+      owner: mctl-gitops
+      phase: detect
+      required: true
+      issue:
+        repository: mctlhq/mctl-gitops
+        number: 3280
+
+    - id: rules-readiness
+      title: mctl-rules readiness without a live R2 call, with explicit degradation
+      owner: mctl-rules
+      phase: detect
+      required: true
+      issue:
+        repository: mctlhq/mctl-rules
+        number: 7
+
+    - id: hairpin-audit
+      title: Audit in-cluster calls through Cloudflare and move them to internal service URLs
+      owner: mctl-gitops
+      phase: internal-routing
+      required: true
+      issue:
+        repository: mctlhq/mctl-gitops
+        number: 3279
+
+    - id: oidc-internal
+      title: Route server-side OIDC calls inside the cluster without changing the issuer
+      owner: mctl-gitops
+      phase: identity
+      required: true
+      issue:
+        repository: mctlhq/mctl-gitops
+        number: 3282
+      dependsOn:
+        - hairpin-audit
+
+    - id: public-dependency-guard
+      title: CI rejects new in-cluster dependencies on public MCTL hostnames
+      owner: mctl-gitops
+      phase: prove
+      required: true
+      issue:
+        repository: mctlhq/mctl-gitops
+        number: 3284
+      dependsOn:
+        - hairpin-audit
+
+    - id: edge-outage-proof
+      title: Prove internal paths survive a Cloudflare outage
+      owner: mctl-gitops
+      phase: prove
+      required: true
+      issue:
+        repository: mctlhq/mctl-gitops
+        number: 3283
+      dependsOn:
+        - hairpin-audit
+        - oidc-internal
+        - probe-classes
+
+  completion:
+    mode: allRequired
+  successCriteria:
+    - 100% of the identified in-cluster service-to-service calls that do not need the public perimeter bypass Cloudflare; every remaining one is on the allowlist with a reason.
+    - A simulated Cloudflare outage (contained test first; production only with a separate owner approval) does not break the platform's internal operation.
+    - A temporary R2 outage does not take out of rotation any service that can keep serving.
+    - OAuth and MCP integrations pass regression tests, and the OIDC issuer stays https://auth.mctl.ai.
+    - Origin mTLS and the external protective perimeter are unchanged.
+    - Monitoring names the failure domain (edge degradation, public access outage, service outage, external dependency outage or unknown), and a real outage for external users still alerts.
+    - CI rejects new unjustified dependencies on public MCTL addresses, proven by a deliberate mutation turning it red.
