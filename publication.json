@@ -1,17 +1,17 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "d19130bd05eaa26626ecca20cbc2b806443221d1"
+    "revision": "c776fdb79f142d9367d34642600d2e19b84c4140"
   },
   "files": {
     "health.json": {
-      "sha256": "d5a5fc809b8368cc64ac096844bd863be47ab392b07df738754eb3f160ab8ca2"
+      "sha256": "96faededfac0b7f3fe6593e30a14f10b391937255698116a223e7a868abdcd44"
     },
     "ready-set.json": {
-      "sha256": "cadce7362560f7a6d7bdcca532484674cecdb116446fa4a49bb8fa8cd66354de"
+      "sha256": "33fb56facf877725b75d1d629b348d8729aec8d84328b17a0eeb5f7811c09fe9"
     },
     "snapshot.json": {
-      "sha256": "2f4d530b93223f5a2717b7e980c6f8beface31db0fcc8b6bcba78868b139cee8"
+      "sha256": "dea50b50954705a727e45a297ec0e5e6974fa88f39a22d835e0b82f818ef5c68"
     }
   },
   "kind": "RoadmapPublication",
@@ -178,6 +178,16 @@
     },
     {
       "epic": {
+        "goal": "Internal service-to-service calls stop depending on the public ingress (Cloudflare, Hetzner LB, Traefik) unless an exception is justified and listed, while Cloudflare stays the external protective perimeter and origin mTLS is unchanged. Monitoring tells edge degradation, public access outages, service outages and external dependency outages apart, and CI keeps new public-hostname dependencies from coming back.",
+        "lifecycle": "active",
+        "name": "edge-independence",
+        "title": "MCTL Edge Independence"
+      },
+      "path": "roadmap/epics/edge-independence.yaml",
+      "sha256": "f41986e52fbcd71d5d21f702fef8f9c39152a0ff804119dd710d3ae546a00583"
+    },
+    {
+      "epic": {
         "goal": "Provide an enterprise MCP entry point where Cloudflare supplies the outer access and portal layer while mctl remains authoritative for identity, authorization, consent, durable execution and audit evidence.",
         "lifecycle": "paused",
         "name": "enterprise-mcp",
@@ -339,12 +349,12 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-06T04:01:14Z",
+    "capturedAt": "2026-12-06T11:04:56Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "d19130bd05eaa26626ecca20cbc2b806443221d1"
+    "revision": "c776fdb79f142d9367d34642600d2e19b84c4140"
   }
 }

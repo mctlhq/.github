@@ -1753,6 +1753,22 @@
       "found": true,
       "parent": null,
       "requested": {
+        "number": 462,
+        "repository": "mctlhq/.github"
+      },
+      "resolved": {
+        "number": 462,
+        "repository": "mctlhq/.github"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T10:46:24Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
         "number": 634,
         "repository": "mctlhq/mctl-academy"
       },
@@ -1880,7 +1896,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-06T02:50:48Z"
+      "updatedAt": "2026-12-06T08:53:14Z"
     },
     {
       "blockedBy": [],
@@ -5586,9 +5602,10 @@
         "number": 2544,
         "repository": "mctlhq/mctl-gitops"
       },
-      "state": "open",
+      "state": "closed",
+      "stateReason": "not_planned",
       "subIssues": [],
-      "updatedAt": "2026-11-09T13:31:23Z"
+      "updatedAt": "2026-12-06T08:44:35Z"
     },
     {
       "blockedBy": [],
@@ -5648,6 +5665,86 @@
       "updatedAt": "2026-11-22T15:45:47Z"
     },
     {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 3279,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "resolved": {
+        "number": 3279,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T10:46:50Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 3280,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "resolved": {
+        "number": 3280,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T10:46:51Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 3282,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "resolved": {
+        "number": 3282,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T10:46:54Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 3283,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "resolved": {
+        "number": 3283,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T10:46:55Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 3284,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "resolved": {
+        "number": 3284,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T10:46:57Z"
+    },
+    {
       "blockedBy": [
         {
           "number": 350,
@@ -5703,6 +5800,22 @@
       "stateReason": "completed",
       "subIssues": [],
       "updatedAt": "2026-10-04T11:51:32Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 7,
+        "repository": "mctlhq/mctl-rules"
+      },
+      "resolved": {
+        "number": 7,
+        "repository": "mctlhq/mctl-rules"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T10:46:53Z"
     },
     {
       "blockedBy": [],
@@ -7437,7 +7550,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-06T04:01:14Z",
+    "capturedAt": "2026-12-06T11:04:56Z",
     "mode": "live-capture"
   }
 }
