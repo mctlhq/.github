@@ -12,51 +12,51 @@
   <table>
     <tr>
       <td width="33%" align="center">
-        <img src="https://api.iconify.design/lucide:refresh-cw.svg?color=%2300f5ff" width="32" height="32" /><br><br>
+        <img src="assets/icons/refresh-cw.svg" width="32" height="32" alt="" /><br><br>
         <strong>GitOps Engine</strong><br>
         Auditable infrastructure changes via ArgoCD and Argo Workflows.
       </td>
       <td width="33%" align="center">
-        <img src="https://api.iconify.design/lucide:shield-check.svg?color=%2300f5ff" width="32" height="32" /><br><br>
+        <img src="assets/icons/shield-check.svg" width="32" height="32" alt="" /><br><br>
         <strong>Secrets Vault</strong><br>
         Enterprise-grade security and secret management with HashiCorp Vault.
       </td>
       <td width="33%" align="center">
-        <img src="https://api.iconify.design/lucide:users.svg?color=%2300f5ff" width="32" height="32" /><br><br>
+        <img src="assets/icons/users.svg" width="32" height="32" alt="" /><br><br>
         <strong>Team Isolation</strong><br>
         Secure multi-tenancy and RBAC for modern engineering teams.
       </td>
     </tr>
     <tr>
       <td width="33%" align="center">
-        <img src="https://api.iconify.design/lucide:layout-dashboard.svg?color=%2300f5ff" width="32" height="32" /><br><br>
+        <img src="assets/icons/layout-dashboard.svg" width="32" height="32" alt="" /><br><br>
         <strong>Service Catalog</strong><br>
         Self-service onboarding and scaffolding via Backstage portal.
       </td>
       <td width="33%" align="center">
-        <img src="https://api.iconify.design/lucide:terminal.svg?color=%2300f5ff" width="32" height="32" /><br><br>
+        <img src="assets/icons/terminal.svg" width="32" height="32" alt="" /><br><br>
         <strong>AI Management</strong><br>
         60+ MCP tools and platform skills — manage infrastructure in natural language from any AI assistant.
       </td>
       <td width="33%" align="center">
-        <img src="https://api.iconify.design/lucide:database.svg?color=%2300f5ff" width="32" height="32" /><br><br>
+        <img src="assets/icons/database.svg" width="32" height="32" alt="" /><br><br>
         <strong>Automated Provisioning</strong><br>
         Automatic PostgreSQL and cloud resource lifecycle management.
       </td>
     </tr>
     <tr>
       <td width="33%" align="center">
-        <img src="https://api.iconify.design/lucide:activity.svg?color=%2300f5ff" width="32" height="32" /><br><br>
+        <img src="assets/icons/activity.svg" width="32" height="32" alt="" /><br><br>
         <strong>Integrated Monitoring</strong><br>
         Full-stack observability with VictoriaMetrics, Grafana, and Loki.
       </td>
       <td width="33%" align="center">
-        <img src="https://api.iconify.design/lucide:lock.svg?color=%2300f5ff" width="32" height="32" /><br><br>
+        <img src="assets/icons/lock.svg" width="32" height="32" alt="" /><br><br>
         <strong>Network Security</strong><br>
         Automated TLS, Ingress, and strict zero-trust network policies.
       </td>
       <td width="33%" align="center">
-        <img src="https://api.iconify.design/lucide:server.svg?color=%2300f5ff" width="32" height="32" /><br><br>
+        <img src="assets/icons/server.svg" width="32" height="32" alt="" /><br><br>
         <strong>Cost Control</strong><br>
         Optimized for Hetzner Cloud and K3s with efficient resource usage.
       </td>
@@ -68,12 +68,12 @@
   <table>
     <tr>
       <td width="50%" align="center">
-        <img src="https://api.iconify.design/lucide:sparkles.svg?color=%2300f5ff" width="32" height="32" /><br><br>
+        <img src="assets/icons/sparkles.svg" width="32" height="32" alt="" /><br><br>
         <strong>Self-Healing Agent</strong><br>
         mctl-agent diagnoses cluster incidents with AI and proposes remediation Pull Requests.
       </td>
       <td width="50%" align="center">
-        <img src="https://api.iconify.design/lucide:bot.svg?color=%2300f5ff" width="32" height="32" /><br><br>
+        <img src="assets/icons/bot.svg" width="32" height="32" alt="" /><br><br>
         <strong>Proposal Agents</strong><br>
         mctl-agents investigate issues, draft proposals, implement them, and shepherd PRs through review to merge.
       </td>
