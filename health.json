@@ -742,7 +742,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -909,7 +909,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -1333,7 +1333,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -1403,7 +1403,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -1638,7 +1638,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -1891,7 +1891,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -2232,7 +2232,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -2407,7 +2407,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -2517,7 +2517,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -2666,7 +2666,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -2939,7 +2939,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -3059,7 +3059,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -3182,7 +3182,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -4105,7 +4105,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -4185,7 +4185,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -4268,7 +4268,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -4282,14 +4282,25 @@
       "apiVersion": "roadmap.mctl.ai/v1alpha1",
       "completion": {
         "blocking": [
+          "dependency-outage-class",
           "edge-outage-proof",
           "hairpin-audit",
           "oidc-internal",
           "probe-classes",
           "public-dependency-guard",
-          "rules-readiness"
+          "source-runtime-defaults"
         ],
         "items": [
+          {
+            "id": "dependency-outage-class",
+            "issue": {
+              "number": 3291,
+              "repository": "mctlhq/mctl-gitops"
+            },
+            "reason": "open",
+            "required": true,
+            "status": "incomplete"
+          },
           {
             "id": "edge-outage-proof",
             "issue": {
@@ -4346,6 +4357,16 @@
               "number": 7,
               "repository": "mctlhq/mctl-rules"
             },
+            "reason": "closed",
+            "required": true,
+            "status": "complete"
+          },
+          {
+            "id": "source-runtime-defaults",
+            "issue": {
+              "number": 465,
+              "repository": "mctlhq/.github"
+            },
             "reason": "open",
             "required": true,
             "status": "incomplete"
@@ -4353,9 +4374,9 @@
         ],
         "mode": "allRequired",
         "required": {
-          "complete": 0,
-          "incomplete": 6,
-          "total": 6,
+          "complete": 1,
+          "incomplete": 7,
+          "total": 8,
           "unknown": 0
         },
         "status": "incomplete"
@@ -4442,6 +4463,54 @@
           }
         },
         {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner dependency-outage-class): blocked=mctlhq/mctl-gitops#3291, blocker=mctlhq/mctl-gitops#3280",
+          "subject": {
+            "blocked": {
+              "number": 3291,
+              "repository": "mctlhq/mctl-gitops"
+            },
+            "blocker": {
+              "number": 3280,
+              "repository": "mctlhq/mctl-gitops"
+            },
+            "owner": "dependency-outage-class"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner dependency-outage-class): blocked=mctlhq/mctl-gitops#3291, blocker=mctlhq/mctl-rules#7",
+          "subject": {
+            "blocked": {
+              "number": 3291,
+              "repository": "mctlhq/mctl-gitops"
+            },
+            "blocker": {
+              "number": 7,
+              "repository": "mctlhq/mctl-rules"
+            },
+            "owner": "dependency-outage-class"
+          }
+        },
+        {
+          "code": "DependencyMissing",
+          "level": "drift",
+          "message": "DependencyMissing (owner source-runtime-defaults): blocked=mctlhq/.github#465, blocker=mctlhq/mctl-gitops#3284",
+          "subject": {
+            "blocked": {
+              "number": 465,
+              "repository": "mctlhq/.github"
+            },
+            "blocker": {
+              "number": 3284,
+              "repository": "mctlhq/mctl-gitops"
+            },
+            "owner": "source-runtime-defaults"
+          }
+        },
+        {
           "code": "HierarchyMissingParent",
           "level": "drift",
           "message": "HierarchyMissingParent (owner hairpin-audit): child=mctlhq/mctl-gitops#3279, expectedParent=mctlhq/.github#462",
@@ -4524,6 +4593,38 @@
         {
           "code": "HierarchyMissingParent",
           "level": "drift",
+          "message": "HierarchyMissingParent (owner dependency-outage-class): child=mctlhq/mctl-gitops#3291, expectedParent=mctlhq/.github#462",
+          "subject": {
+            "child": {
+              "number": 3291,
+              "repository": "mctlhq/mctl-gitops"
+            },
+            "expectedParent": {
+              "number": 462,
+              "repository": "mctlhq/.github"
+            },
+            "owner": "dependency-outage-class"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
+          "message": "HierarchyMissingParent (owner source-runtime-defaults): child=mctlhq/.github#465, expectedParent=mctlhq/.github#462",
+          "subject": {
+            "child": {
+              "number": 465,
+              "repository": "mctlhq/.github"
+            },
+            "expectedParent": {
+              "number": 462,
+              "repository": "mctlhq/.github"
+            },
+            "owner": "source-runtime-defaults"
+          }
+        },
+        {
+          "code": "HierarchyMissingParent",
+          "level": "drift",
           "message": "HierarchyMissingParent (owner rules-readiness): child=mctlhq/mctl-rules#7, expectedParent=mctlhq/.github#462",
           "subject": {
             "child": {
@@ -4545,19 +4646,19 @@
         },
         "manifest": {
           "path": "roadmap/epics/edge-independence.yaml",
-          "sha256": "f41986e52fbcd71d5d21f702fef8f9c39152a0ff804119dd710d3ae546a00583"
+          "sha256": "05f99e85a823daff7723303baae1823a8e79f7c4e4ce2412b9e1d219b12a012f"
         },
         "name": "edge-independence"
       },
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
       "summary": {
-        "drift": 11,
+        "drift": 16,
         "error": 0,
         "info": 0
       }
@@ -4968,7 +5069,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -5078,7 +5179,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -5178,7 +5279,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -5343,7 +5444,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -5662,7 +5763,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -5799,7 +5900,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -5975,7 +6076,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -6658,7 +6759,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -6778,7 +6879,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -6918,7 +7019,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -7393,7 +7494,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -7473,7 +7574,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -7603,7 +7704,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -8200,7 +8301,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",
@@ -8370,7 +8471,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "healthy",
@@ -8611,7 +8712,7 @@
       "kind": "RoadmapHealth",
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-06T13:08:13Z",
+        "capturedAt": "2026-12-06T18:35:08Z",
         "mode": "live-capture"
       },
       "state": "drift",

@@ -1,17 +1,17 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "32d48e23ee99b92ab4a84e1458bf23bcecbad9e5"
+    "revision": "2e078a499e3daa8babd0ceaed1d6332112759e30"
   },
   "files": {
     "health.json": {
-      "sha256": "ecbca77cba8f645b2b92189e0bcfd62f07b01aef200810d9ea99a2a2e433b2c2"
+      "sha256": "8ac3fd31a2e868d1368ad20689dd19433a663919b9cbd86cb2a8a6b0d09be55a"
     },
     "ready-set.json": {
-      "sha256": "d19bd105179a171ac3fc0c4f76917bb640c37d975c125e60467cd5ea45469e4e"
+      "sha256": "6c0ae2e573493b5e12633e358c73f1970c21062c9d3a92c25720bcd9db8ca4a0"
     },
     "snapshot.json": {
-      "sha256": "f40cf19e7751c6580e8d332d67c3dc63cb7e20738bee8b595182a5130886b569"
+      "sha256": "82b99c5b06c6d1c1a00821b037d34f4899744b81bbf2df37441f72481f708c1d"
     }
   },
   "kind": "RoadmapPublication",
@@ -184,7 +184,7 @@
         "title": "MCTL Edge Independence"
       },
       "path": "roadmap/epics/edge-independence.yaml",
-      "sha256": "f41986e52fbcd71d5d21f702fef8f9c39152a0ff804119dd710d3ae546a00583"
+      "sha256": "05f99e85a823daff7723303baae1823a8e79f7c4e4ce2412b9e1d219b12a012f"
     },
     {
       "epic": {
@@ -349,12 +349,12 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-06T13:08:13Z",
+    "capturedAt": "2026-12-06T18:35:08Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "32d48e23ee99b92ab4a84e1458bf23bcecbad9e5"
+    "revision": "2e078a499e3daa8babd0ceaed1d6332112759e30"
   }
 }
