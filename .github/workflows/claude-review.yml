@@ -1237,11 +1237,18 @@ jobs:
           # satisfied by the alternative review path, never by this check.
           exit 0
 
+      # --permission-mode default keeps --allowedTools a strict list. Since
+      # claude-code-action v1.0.273 a session starts in auto mode, where a
+      # safety review may allow tool calls no rule covers and a prompt run may
+      # edit workspace files; the action keeps the old mode only while some
+      # inputs (allowed_bots among them) are set, and a caller can pass an
+      # empty allowed-bots. Both steps set it, so the reviewer's tools do not
+      # depend on that input.
       - name: Claude review
         id: review
         if: steps.dedup.outputs.already_reviewed != 'true' && steps.prerun-staleness.outputs.stale != 'true' && steps.classify.outputs.skip != 'true' && steps.selfedit.outputs.blocked != 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@16f9f71ab9c490faf367f94dd294897edc25be33 # v1.0.261 (CLI 2.1.310)
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296 (Agent SDK 0.3.337)
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed_bots: ${{ inputs.allowed-bots }}
@@ -1256,7 +1263,7 @@ jobs:
           # are concrete by the time this string is built, so the allowlist
           # exposes only the two commit-bound review endpoints plus read-only
           # local git diff. No tool can read mutable PR diff/view data.
-          claude_args: '--model ${{ steps.classify.outputs.model }} --allowedTools "Bash(git diff:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number || github.event.issue.number }}/comments:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number || github.event.issue.number }}/reviews:*)"'
+          claude_args: '--model ${{ steps.classify.outputs.model }} --permission-mode default --allowedTools "Bash(git diff:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number || github.event.issue.number }}/comments:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number || github.event.issue.number }}/reviews:*)"'
 
       - name: Check primary review actually succeeded
         # The action can report GH Actions outcome=success while the
@@ -1329,13 +1336,13 @@ jobs:
         id: review2
         if: steps.review-check.outputs.failed == 'true' && steps.token-check.outputs.has_fallback == 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@16f9f71ab9c490faf367f94dd294897edc25be33 # v1.0.261 (CLI 2.1.310)
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296 (Agent SDK 0.3.337)
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_2 }}
           allowed_bots: ${{ inputs.allowed-bots }}
           track_progress: true
           prompt: ${{ env.REVIEW_PROMPT }}
-          claude_args: '--model ${{ steps.classify.outputs.model }} --allowedTools "Bash(git diff:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number || github.event.issue.number }}/comments:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number || github.event.issue.number }}/reviews:*)"'
+          claude_args: '--model ${{ steps.classify.outputs.model }} --permission-mode default --allowedTools "Bash(git diff:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number || github.event.issue.number }}/comments:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number || github.event.issue.number }}/reviews:*)"'
 
       # The fallback re-runs the model: a new session and a second real
       # charge, so a second record with retry_attempt 1 — not a duplicate.
