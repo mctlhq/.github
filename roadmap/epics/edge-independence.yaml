@@ -102,6 +102,17 @@ spec:
       dependsOn:
         - hairpin-audit
 
+    - id: source-runtime-defaults
+      title: CI for public MCTL URLs in application code, runtime fallback defaults and external chart defaults
+      owner: mctl-gitops
+      phase: prove
+      required: true
+      issue:
+        repository: mctlhq/.github
+        number: 465
+      dependsOn:
+        - public-dependency-guard
+
     - id: edge-outage-proof
       title: Prove internal paths survive a Cloudflare outage
       owner: mctl-gitops
