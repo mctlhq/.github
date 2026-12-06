@@ -1762,7 +1762,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-06T10:46:24Z"
+      "updatedAt": "2026-12-06T11:30:15Z"
     },
     {
       "blockedBy": [],
@@ -1896,7 +1896,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-06T08:53:14Z"
+      "updatedAt": "2026-12-06T13:04:37Z"
     },
     {
       "blockedBy": [],
@@ -1912,7 +1912,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-03T22:27:23Z"
+      "updatedAt": "2026-12-06T11:30:34Z"
     },
     {
       "blockedBy": [],
@@ -1928,7 +1928,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-05T09:17:43Z"
+      "updatedAt": "2026-12-06T11:58:02Z"
     },
     {
       "blockedBy": [],
@@ -1944,7 +1944,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-03T22:27:27Z"
+      "updatedAt": "2026-12-06T11:30:35Z"
     },
     {
       "blockedBy": [],
@@ -1960,7 +1960,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-03T22:27:29Z"
+      "updatedAt": "2026-12-06T12:00:22Z"
     },
     {
       "blockedBy": [],
@@ -5678,7 +5678,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-06T10:46:50Z"
+      "updatedAt": "2026-12-06T13:03:23Z"
     },
     {
       "blockedBy": [],
@@ -5694,7 +5694,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-06T10:46:51Z"
+      "updatedAt": "2026-12-06T12:30:20Z"
     },
     {
       "blockedBy": [],
@@ -5710,7 +5710,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-06T10:46:54Z"
+      "updatedAt": "2026-12-06T13:09:04Z"
     },
     {
       "blockedBy": [],
@@ -5726,7 +5726,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-06T10:46:55Z"
+      "updatedAt": "2026-12-06T12:07:22Z"
     },
     {
       "blockedBy": [],
@@ -5742,7 +5742,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-06T10:46:57Z"
+      "updatedAt": "2026-12-06T12:59:54Z"
     },
     {
       "blockedBy": [
@@ -5815,7 +5815,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-06T10:46:53Z"
+      "updatedAt": "2026-12-06T12:19:25Z"
     },
     {
       "blockedBy": [],
@@ -7550,7 +7550,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-06T11:04:56Z",
+    "capturedAt": "2026-12-06T13:08:13Z",
     "mode": "live-capture"
   }
 }
