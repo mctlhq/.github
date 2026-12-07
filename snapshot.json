@@ -1762,7 +1762,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-07T00:22:39Z"
+      "updatedAt": "2026-12-07T13:53:48Z"
     },
     {
       "blockedBy": [],
@@ -1910,9 +1910,10 @@
         "number": 707,
         "repository": "mctlhq/mctl-academy"
       },
-      "state": "open",
+      "state": "closed",
+      "stateReason": "completed",
       "subIssues": [],
-      "updatedAt": "2026-12-06T17:44:21Z"
+      "updatedAt": "2026-12-07T11:44:43Z"
     },
     {
       "blockedBy": [],
@@ -7583,7 +7584,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-07T03:36:02Z",
+    "capturedAt": "2026-12-07T15:41:24Z",
     "mode": "live-capture"
   }
 }
