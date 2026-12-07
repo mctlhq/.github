@@ -5,6 +5,7 @@
 # v1.4 extension split (decision X1); owner decision 2026-12-05, recorded on
 # mctlhq/mctl-academy#712, #713 and #714: the counts-only slice of A9 and the
 # first slice of A11 no longer wait for A8; their remainders and A10 still do.
+# v1.5 a8a split; owner decision 2026-12-07 on mctlhq/mctl-academy#711.
 # Wave 1 is A1 only (limited A2 conformance PoC); A2 follows A1.
 # Existing M0 and personal OAuth pilot work retain their original gates.
 # All starts require an explicit owner decision; graph readiness is not authorization.
@@ -176,6 +177,26 @@ spec:
         - a7
         - a5
         - a4-mcp
+
+    # v1.5 (owner decision 2026-12-07, recorded on mctlhq/mctl-academy#711): the
+    # test-only part of #711 (PR2 of its proposal: pinned view 2.0.0, shared
+    # weakest-domain function, local harness) no longer waits for the whole of
+    # a5 and a4-mcp. Its gate is A5a merged (#809, #810) plus, for the harness,
+    # A7 PR1 merged, checked on GitHub at each start; the local A5a evidence was
+    # accepted for A8-D1 and every commercial-host row stays NOT_RUN. D2 is
+    # unchanged. The MCP read shape, a deployed card, MCP writes and any host
+    # pilot stay in a8 with its dependencies. Unbound until an issue is bound by
+    # a later manifest change; an unbound item is never ready.
+    - id: a8a
+      title: >-
+        A8a mock card: test-only view 2.0.0, shared weakest-domain function and
+        local harness (PR2 of the #711 proposal); nothing registered in
+        production
+      owner: mctl-academy
+      phase: mock-exam
+      required: false
+      dependsOn:
+        - a6
 
     # Milestone (X1): the counts-only study plan, A9a (tasks 1-9 of the #712
     # proposal; release and each flag keep their own approvals). The rest of
