@@ -10,7 +10,7 @@
         },
         "manifest": {
           "path": "roadmap/epics/academy-mcp-first.yaml",
-          "sha256": "44fea3e4fd0cfa381e85c8d30b827eb39af355b31c028953024ab5f21d16adf1"
+          "sha256": "808024634524195e756054ff756967603f93c1c751f5378a51e06a02d0c8dab4"
         },
         "name": "academy-mcp-first"
       },
@@ -332,6 +332,21 @@
         {
           "blockers": [],
           "completion": {
+            "reason": "unbound",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "a6"
+          ],
+          "externalDependsOn": [],
+          "id": "a8a",
+          "phase": "mock-exam",
+          "required": false,
+          "state": "unknown"
+        },
+        {
+          "blockers": [],
+          "completion": {
             "reason": "open",
             "status": "incomplete"
           },
@@ -376,7 +391,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -384,7 +399,7 @@
           "blocked": 4,
           "complete": 4,
           "ready": 5,
-          "unknown": 2
+          "unknown": 3
         },
         "required": {
           "blocked": 3,
@@ -621,7 +636,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -870,7 +885,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -962,7 +977,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -1137,7 +1152,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -1440,7 +1455,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -1643,7 +1658,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -1829,7 +1844,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -2000,7 +2015,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -2153,7 +2168,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -2431,7 +2446,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -2593,7 +2608,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -2724,7 +2739,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -3196,7 +3211,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -3305,7 +3320,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -3374,7 +3389,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -3610,7 +3625,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -3940,7 +3955,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -4134,7 +4149,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -4289,7 +4304,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -4438,7 +4453,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -4875,7 +4890,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -5079,7 +5094,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -5277,7 +5292,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -5617,7 +5632,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -5810,7 +5825,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -6066,7 +6081,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -6317,7 +6332,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -6431,7 +6446,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -6639,7 +6654,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -6953,7 +6968,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -7254,7 +7269,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -7395,7 +7410,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-07T15:41:24Z",
+        "capturedAt": "2026-12-07T18:14:06Z",
         "mode": "live-capture"
       },
       "summary": {
