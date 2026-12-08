@@ -1244,8 +1244,8 @@ jobs:
       # a new one (mctl-lab-bot, 2026-12-08) must not need a change in each
       # repository, and the allow list is policy, so it lives in the reusable
       # workflow on the default branch rather than only in caller files that a
-      # pull request can edit. The caller's list is kept as it is (including a
-      # `*`), trimmed and de-duplicated; an empty caller list leaves just the
+      # pull request can edit. The caller's list is kept as it is, trimmed and
+      # de-duplicated, and a caller `*` is passed through alone; an empty caller list leaves just the
       # platform bots.
       - name: Resolve allowed bots
         id: bots
@@ -1253,10 +1253,20 @@ jobs:
           CALLER_BOTS: ${{ inputs.allowed-bots }}
           PLATFORM_BOTS: mctl-lab-bot
         run: |
+          # The action honours `*` only when it is the whole string, so a
+          # caller entry `*` is passed through alone: appending to it would
+          # turn it into a literal entry and block every other bot.
+          if printf '%s' "$CALLER_BOTS" | tr ',' '\n' \
+              | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -qx '\*'; then
+            echo "list=*" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # De-duplicate on the key the action compares (lower case, no
+          # trailing [bot]) and keep the first spelling.
           merged=$(printf '%s,%s' "$CALLER_BOTS" "$PLATFORM_BOTS" \
             | tr ',' '\n' \
             | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
-            | awk 'NF && !seen[$0]++' \
+            | awk 'NF { k = tolower($0); sub(/\[bot\]$/, "", k); if (!seen[k]++) print }' \
             | paste -sd, -)
           echo "list=$merged" >> "$GITHUB_OUTPUT"
 

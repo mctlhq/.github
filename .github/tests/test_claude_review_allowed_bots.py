@@ -51,8 +51,17 @@ class AllowedBots(unittest.TestCase):
         got = resolve("github-actions, mctl-lab-bot ,dependabot")
         self.assertEqual(got, ["github-actions", "mctl-lab-bot", "dependabot"])
 
-    def test_a_wildcard_from_the_caller_is_kept(self):
-        self.assertEqual(resolve("*"), ["*", "mctl-lab-bot"])
+    def test_a_wildcard_from_the_caller_is_passed_through_alone(self):
+        # The action honours `*` only as the whole string; `*,x` is a literal entry.
+        self.assertEqual(resolve("*"), ["*"])
+        self.assertEqual(resolve(" * , github-actions"), ["*"])
+        self.assertEqual(resolve("github-actions,*"), ["*"])
+
+    def test_a_star_inside_a_name_is_not_a_wildcard(self):
+        self.assertEqual(resolve("foo*"), ["foo*", "mctl-lab-bot"])
+
+    def test_duplicates_are_matched_the_way_the_action_compares_names(self):
+        self.assertEqual(resolve("MCTL-Lab-Bot[bot],dependabot"), ["MCTL-Lab-Bot[bot]", "dependabot"])
 
     def test_both_review_steps_read_the_resolved_list_not_the_raw_input(self):
         reviews = [s for s in STEPS if str(s.get("uses", "")).startswith("anthropics/claude-code-action")]
