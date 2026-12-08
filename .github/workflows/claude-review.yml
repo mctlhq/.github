@@ -1257,7 +1257,7 @@ jobs:
           # caller entry `*` is passed through alone: appending to it would
           # turn it into a literal entry and block every other bot.
           if printf '%s' "$CALLER_BOTS" | tr ',' '\n' \
-              | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -qx '\*'; then
+              | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -x '\*' >/dev/null; then
             echo "list=*" >> "$GITHUB_OUTPUT"
             exit 0
           fi
