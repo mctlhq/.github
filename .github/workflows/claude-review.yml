@@ -149,6 +149,9 @@ on:
           Comma-separated bot actors whose pushes may still be reviewed.
           Without an entry the action hard-fails with "Workflow initiated by
           non-human actor" on synchronize events from the mctl-agents pipeline.
+          The platform's own bots (the `Resolve allowed bots` step, currently
+          mctl-lab-bot) are always added to this list, so a caller never has
+          to name them.
         type: string
         default: mctl-claude-remote,github-actions,dependabot
       conventions:
@@ -1237,6 +1240,26 @@ jobs:
           # satisfied by the alternative review path, never by this check.
           exit 0
 
+      # The bots of this platform are named here once, not in every caller:
+      # a new one (mctl-lab-bot, 2026-12-08) must not need a change in each
+      # repository, and the allow list is policy, so it lives in the reusable
+      # workflow on the default branch rather than only in caller files that a
+      # pull request can edit. The caller's list is kept as it is (including a
+      # `*`), trimmed and de-duplicated; an empty caller list leaves just the
+      # platform bots.
+      - name: Resolve allowed bots
+        id: bots
+        env:
+          CALLER_BOTS: ${{ inputs.allowed-bots }}
+          PLATFORM_BOTS: mctl-lab-bot
+        run: |
+          merged=$(printf '%s,%s' "$CALLER_BOTS" "$PLATFORM_BOTS" \
+            | tr ',' '\n' \
+            | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
+            | awk 'NF && !seen[$0]++' \
+            | paste -sd, -)
+          echo "list=$merged" >> "$GITHUB_OUTPUT"
+
       # --permission-mode default keeps --allowedTools a strict list. Since
       # claude-code-action v1.0.273 a session starts in auto mode, where a
       # safety review may allow tool calls no rule covers and a prompt run may
@@ -1251,7 +1274,7 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296 (Agent SDK 0.3.337)
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          allowed_bots: ${{ inputs.allowed-bots }}
+          allowed_bots: ${{ steps.bots.outputs.list }}
           track_progress: true
           prompt: ${{ env.REVIEW_PROMPT }}
           # Bash(gh api:*) would be too broad here — a Codex finding caught
@@ -1339,7 +1362,7 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296 (Agent SDK 0.3.337)
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_2 }}
-          allowed_bots: ${{ inputs.allowed-bots }}
+          allowed_bots: ${{ steps.bots.outputs.list }}
           track_progress: true
           prompt: ${{ env.REVIEW_PROMPT }}
           claude_args: '--model ${{ steps.classify.outputs.model }} --permission-mode default --allowedTools "Bash(git diff:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number || github.event.issue.number }}/comments:*),Bash(gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number || github.event.issue.number }}/reviews:*)"'
