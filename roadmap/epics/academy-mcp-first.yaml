@@ -6,6 +6,7 @@
 # mctlhq/mctl-academy#712, #713 and #714: the counts-only slice of A9 and the
 # first slice of A11 no longer wait for A8; their remainders and A10 still do.
 # v1.5 a8a split; owner decision 2026-12-07 on mctlhq/mctl-academy#711.
+# v1.6 a5 waits for a4-mcp; owner decision 2026-12-09 on mctlhq/mctl-academy#746.
 # Wave 1 is A1 only (limited A2 conformance PoC); A2 follows A1.
 # Existing M0 and personal OAuth pilot work retain their original gates.
 # All starts require an explicit owner decision; graph readiness is not authorization.
@@ -109,6 +110,10 @@ spec:
     # the owner explicitly accepts web handoff as the product flow. A synthetic,
     # local prototype is evidence under #708 only and does not close it. Nothing
     # in the web resume or mock policy milestones waits for it.
+    # v1.6 (owner decision 2026-12-09, recorded on mctlhq/mctl-academy#746,
+    # decision O5): a5 also waits for a4-mcp, because the external card needs the
+    # #746 session tools, scopes and pilot gates. The decision is in principle and
+    # authorizes no work, scope, flag or host pilot.
     - id: a5
       title: A5 interactive practice card, external single-card acceptance
       phase: practice
@@ -119,6 +124,7 @@ spec:
       dependsOn:
         - a3
         - a4
+        - a4-mcp
 
     # Milestone: web resume and stale-state recovery, synthetic and local. Stale
     # sessionVersion snapshot without mutation or answer leak, resync notice, no
