@@ -92,7 +92,8 @@ spec:
     # Gates: D2 (no MCP start, submit or finish) and D3 (no Academy question-bank
     # payload to hosts without written permission). For #746, once the owner's GO
     # is given, the pilot runs under D2-P and D3-P, and a4-mcp is done per the
-    # #746 proposal's tasks.md (pilot acceptance closes #746).
+    # #746 proposal's tasks.md (pilot acceptance closes #746); for the pilot, the
+    # title's deletion item is covered by that proposal's T8.
     - id: a4-mcp
       title: >-
         A4 host surface (from #707): academy_start_session, academy_get_session,
