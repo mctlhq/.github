@@ -6,6 +6,8 @@
 # mctlhq/mctl-academy#712, #713 and #714: the counts-only slice of A9 and the
 # first slice of A11 no longer wait for A8; their remainders and A10 still do.
 # v1.5 a8a split; owner decision 2026-12-07 on mctlhq/mctl-academy#711.
+# v1.6 a5 waits for a4-mcp; owner decision 2026-12-09 (O5) on mctlhq/mctl-academy#746.
+# The edge merges with or after the owner's GO on the #746 proposal, never before.
 # Wave 1 is A1 only (limited A2 conformance PoC); A2 follows A1.
 # Existing M0 and personal OAuth pilot work retain their original gates.
 # All starts require an explicit owner decision; graph readiness is not authorization.
@@ -88,7 +90,10 @@ spec:
     # Moved from #707, not dropped. Bound to #746 on 2026-12-05; binding does not
     # authorize work, and the open item blocks epic completion.
     # Gates: D2 (no MCP start, submit or finish) and D3 (no Academy question-bank
-    # payload to hosts without written permission).
+    # payload to hosts without written permission). For #746, once the owner's GO
+    # is given, the pilot runs under D2-P and D3-P, and a4-mcp is done per the
+    # #746 proposal's tasks.md (pilot acceptance closes #746); for the pilot, the
+    # title's deletion item is covered by that proposal's T8.
     - id: a4-mcp
       title: >-
         A4 host surface (from #707): academy_start_session, academy_get_session,
@@ -119,6 +124,7 @@ spec:
       dependsOn:
         - a3
         - a4
+        - a4-mcp
 
     # Milestone: web resume and stale-state recovery, synthetic and local. Stale
     # sessionVersion snapshot without mutation or answer leak, resync notice, no
