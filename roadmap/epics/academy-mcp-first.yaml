@@ -113,7 +113,10 @@ spec:
     # v1.6 (owner decision 2026-12-09, recorded on mctlhq/mctl-academy#746,
     # decision O5): a5 also waits for a4-mcp, because the external card needs the
     # #746 session tools, scopes and pilot gates. The decision is in principle and
-    # authorizes no work, scope, flag or host pilot.
+    # authorizes no work, scope, flag or host pilot. No cycle: the #746 host
+    # acceptance runs as its own phases R and W under #746, so a4-mcp can be
+    # done after phase W without A5-D5; A5-D5 is a5 work and starts only after
+    # a4-mcp closes.
     - id: a5
       title: A5 interactive practice card, external single-card acceptance
       phase: practice
