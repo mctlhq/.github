@@ -527,7 +527,7 @@
           "repository": "mctlhq/mctl-gitops"
         }
       ],
-      "updatedAt": "2026-10-04T19:32:11Z"
+      "updatedAt": "2026-12-09T00:02:29Z"
     },
     {
       "blockedBy": [],
@@ -1689,7 +1689,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-06T23:59:22Z"
+      "updatedAt": "2026-12-09T00:02:11Z"
     },
     {
       "blockedBy": [],
@@ -1959,9 +1959,10 @@
         "number": 710,
         "repository": "mctlhq/mctl-academy"
       },
-      "state": "open",
+      "state": "closed",
+      "stateReason": "completed",
       "subIssues": [],
-      "updatedAt": "2026-12-06T11:30:35Z"
+      "updatedAt": "2026-12-08T21:53:23Z"
     },
     {
       "blockedBy": [],
@@ -1977,7 +1978,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-08T00:38:45Z"
+      "updatedAt": "2026-12-08T22:28:39Z"
     },
     {
       "blockedBy": [],
@@ -7584,7 +7585,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-08T16:52:03Z",
+    "capturedAt": "2026-12-09T02:44:17Z",
     "mode": "live-capture"
   }
 }
