@@ -90,7 +90,9 @@ spec:
     # Moved from #707, not dropped. Bound to #746 on 2026-12-05; binding does not
     # authorize work, and the open item blocks epic completion.
     # Gates: D2 (no MCP start, submit or finish) and D3 (no Academy question-bank
-    # payload to hosts without written permission).
+    # payload to hosts without written permission). For #746, once the owner's GO
+    # is given, the pilot runs under D2-P and D3-P, and a4-mcp is done per the
+    # #746 proposal's tasks.md (pilot acceptance closes #746).
     - id: a4-mcp
       title: >-
         A4 host surface (from #707): academy_start_session, academy_get_session,
