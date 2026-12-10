@@ -1,17 +1,17 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "5fea6c74a3319d0ae0468476dcd465a1c9a42035"
+    "revision": "5ceeb8094b371a877e2420e83538f94efc798b3e"
   },
   "files": {
     "health.json": {
-      "sha256": "01456cc106a00848c3158c1f8007f38c9297729d54e28740862d249749e68dd2"
+      "sha256": "08db2d6a11599eeaa33a85eb92e2bf927efee8d38ea16f87755f10d7ef542e06"
     },
     "ready-set.json": {
-      "sha256": "6d24655e6e53afe31ec81bd6f877ebec812a0fa8d972c83df30d6e651ac24335"
+      "sha256": "c89f7721c966f2d53d685226917352d2f9e3ac4f0c05cb08a891d4da0e17b4d5"
     },
     "snapshot.json": {
-      "sha256": "28b54210ff7888188e5c75ab884ad697b8259c61430158d5ce6fa68de7249601"
+      "sha256": "b27d3d2fca79ebd74d794570f21a6877495bf4d23e5f1d992b1f90f8bfa9befb"
     }
   },
   "kind": "RoadmapPublication",
@@ -344,17 +344,17 @@
         "title": "Federated Web Platform Contracts \u2014 header, accessibility, asset integrity and CSP"
       },
       "path": "roadmap/epics/web-platform-contracts.yaml",
-      "sha256": "e4177652b94a781c49ead111aaa4da6286491b8fce6d7f51377df22372d937c2"
+      "sha256": "512a7b5d6a62afdddf7e30b9e20da99a0210e3ab10f2baf7fa910805e430ad1f"
     }
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-10T06:57:02Z",
+    "capturedAt": "2026-12-10T22:20:53Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "5fea6c74a3319d0ae0468476dcd465a1c9a42035"
+    "revision": "5ceeb8094b371a877e2420e83538f94efc798b3e"
   }
 }

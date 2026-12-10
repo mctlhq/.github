@@ -1206,9 +1206,17 @@
         {
           "number": 182,
           "repository": "mctlhq/.github"
+        },
+        {
+          "number": 1980,
+          "repository": "mctlhq/mctl-gitops"
+        },
+        {
+          "number": 717,
+          "repository": "mctlhq/mctl-agents"
         }
       ],
-      "updatedAt": "2026-11-22T00:25:17Z"
+      "updatedAt": "2026-12-10T22:13:37Z"
     },
     {
       "blockedBy": [],
@@ -2042,7 +2050,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-10T04:32:01Z"
+      "updatedAt": "2026-12-10T11:56:49Z"
     },
     {
       "blockedBy": [],
@@ -5480,7 +5488,10 @@
     {
       "blockedBy": [],
       "found": true,
-      "parent": null,
+      "parent": {
+        "number": 181,
+        "repository": "mctlhq/.github"
+      },
       "requested": {
         "number": 1980,
         "repository": "mctlhq/mctl-gitops"
@@ -5607,23 +5618,6 @@
       "stateReason": "completed",
       "subIssues": [],
       "updatedAt": "2026-11-03T19:05:30Z"
-    },
-    {
-      "blockedBy": [],
-      "found": true,
-      "parent": null,
-      "requested": {
-        "number": 2544,
-        "repository": "mctlhq/mctl-gitops"
-      },
-      "resolved": {
-        "number": 2544,
-        "repository": "mctlhq/mctl-gitops"
-      },
-      "state": "closed",
-      "stateReason": "not_planned",
-      "subIssues": [],
-      "updatedAt": "2026-12-06T08:44:35Z"
     },
     {
       "blockedBy": [],
@@ -5777,6 +5771,22 @@
       "state": "open",
       "subIssues": [],
       "updatedAt": "2026-12-06T13:05:27Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 3312,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "resolved": {
+        "number": 3312,
+        "repository": "mctlhq/mctl-gitops"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T18:45:56Z"
     },
     {
       "blockedBy": [
@@ -7170,10 +7180,10 @@
         "number": 1157,
         "repository": "mctlhq/mctl-telegram"
       },
-      "state": "open",
-      "stateReason": "reopened",
+      "state": "closed",
+      "stateReason": "completed",
       "subIssues": [],
-      "updatedAt": "2026-11-07T09:00:20Z"
+      "updatedAt": "2026-12-10T22:26:26Z"
     },
     {
       "blockedBy": [],
@@ -7189,7 +7199,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-11-07T02:25:16Z"
+      "updatedAt": "2026-12-10T22:26:22Z"
     },
     {
       "blockedBy": [],
@@ -7205,7 +7215,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-11-07T01:28:48Z"
+      "updatedAt": "2026-12-10T22:26:23Z"
     },
     {
       "blockedBy": [],
@@ -7585,7 +7595,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-10T06:57:02Z",
+    "capturedAt": "2026-12-10T22:20:53Z",
     "mode": "live-capture"
   }
 }
