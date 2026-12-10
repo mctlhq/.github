@@ -1,17 +1,17 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "5ceeb8094b371a877e2420e83538f94efc798b3e"
+    "revision": "148a51d69d51ce50221adaf1ed1c664c71a26c4e"
   },
   "files": {
     "health.json": {
-      "sha256": "08db2d6a11599eeaa33a85eb92e2bf927efee8d38ea16f87755f10d7ef542e06"
+      "sha256": "491bdc3222f3f76f0fe1d86149d702a543aa9ec49c99b5215988c84d32d8e63d"
     },
     "ready-set.json": {
-      "sha256": "c89f7721c966f2d53d685226917352d2f9e3ac4f0c05cb08a891d4da0e17b4d5"
+      "sha256": "9f6ed1628d63c0f2548e0e38fca4dbe31cfb269da567921817210b2804af054f"
     },
     "snapshot.json": {
-      "sha256": "b27d3d2fca79ebd74d794570f21a6877495bf4d23e5f1d992b1f90f8bfa9befb"
+      "sha256": "70d07291e45e52a885a224109a163bab43ff01c1c6f552ed6d8e5a3099f67f4a"
     }
   },
   "kind": "RoadmapPublication",
@@ -289,12 +289,12 @@
     {
       "epic": {
         "goal": "Close the tool-surface, coverage and multi-account gaps found in the 2026-11-07 Chatroost comparison without giving up what differentiates tg.mctl.ai: server-side gates, read-only default, audit and per-chat control. Measure the onboarding funnel before changing it further.",
-        "lifecycle": "active",
+        "lifecycle": "completed",
         "name": "telegram-competitor-gap",
         "title": "Telegram competitor gap on governed terms"
       },
       "path": "roadmap/epics/telegram-competitor-gap.yaml",
-      "sha256": "601fc25c94426631e04c4c4893e74caa84393cb6b4d09a38e2a41e955099a9d9"
+      "sha256": "8252e5080abd9d24f1bffd1638edf4d754f0b43bde5c308351ffde8df6ea6519"
     },
     {
       "epic": {
@@ -349,12 +349,12 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-10T22:20:53Z",
+    "capturedAt": "2026-12-10T22:46:53Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "5ceeb8094b371a877e2420e83538f94efc798b3e"
+    "revision": "148a51d69d51ce50221adaf1ed1c664c71a26c4e"
   }
 }
