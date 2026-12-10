@@ -1,0 +1,27 @@
+name: Codex PR review
+
+# Caller for this repository's own pull requests. The standard caller path,
+# .github/workflows/codex-review.yml, is the reusable definition itself here,
+# so the caller lives in this file instead (same split as pr-review.yml ->
+# claude-review.yml).
+#
+# pull_request_target + @main: both this file and the reviewer come from the
+# default branch, so a pull request that edits codex-review.yml is reviewed by
+# the copy already on main, not by the version it proposes.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: codex-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  codex-review:
+    uses: mctlhq/.github/.github/workflows/codex-review.yml@main
+    permissions:
+      contents: read
+      pull-requests: write
