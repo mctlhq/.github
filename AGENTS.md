@@ -4,6 +4,12 @@
 - A commit without the trailer counts as `unknown`, never as human. Older commits stay `unknown`; history is not rewritten.
 - The trailer is self-declared. It records what the tool stated, so it is not a security or approval signal, and neither is the `agent:<name>` PR label derived from it by `.github/workflows/agent-trailer.yml` (mctlhq/.github#316).
 
+# PR reviewers
+
+- Two automated reviewers: Claude (`claude-review.yml`, called via `pr-review.yml` here) and Codex (`codex-review.yml`, called via `codex-pr-review.yml` here and a `codex-review.yml` caller on `pull_request_target` in each repository). The check `codex-review / review` is required in every repository that calls Codex, except mctl-gitops, whose merge queue cannot run it.
+- agy was retired on 2026-12-10. Its reusable reviewer, caller, canary, formal-review publisher, dispatch and independent-review gate controller were removed on 2026-12-11. The formal-review publisher and gate controller never went live (no App-bound check was ever produced). Before the removal, on 2026-12-11: no non-archived mctlhq repository had an agy caller workflow; an org-wide code search found references to `agy-review.yml@` and `agy-formal-dispatch` only in this repository's own removed files; and no branch protection or ruleset required `agy-formal-review` or `independent-review`. Every former agy caller now calls Codex.
+- Codex sees only the diff plus the base branch's AGENTS.md/CLAUDE.md, not other repositories. It cannot verify cross-repository claims itself, so record the evidence for such changes here or in the diff.
+
 # Active plans
 
 - [Agent Commerce](docs/plans/agent-commerce.md): capability commerce foundation,
