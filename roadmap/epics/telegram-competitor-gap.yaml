@@ -12,7 +12,7 @@ spec:
     2026-11-07 Chatroost comparison without giving up what differentiates
     tg.mctl.ai: server-side gates, read-only default, audit and per-chat
     control. Measure the onboarding funnel before changing it further.
-  lifecycle: active
+  lifecycle: completed
   github:
     issue:
       repository: mctlhq/mctl-telegram
