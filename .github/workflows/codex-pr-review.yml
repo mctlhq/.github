@@ -15,10 +15,6 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: codex-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   codex-review:
     uses: mctlhq/.github/.github/workflows/codex-review.yml@main

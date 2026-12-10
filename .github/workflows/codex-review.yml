@@ -17,9 +17,6 @@ name: Codex PR review (reusable)
 #     pull_request_target:
 #       types: [opened, reopened, synchronize, ready_for_review]
 #   permissions: {}
-#   concurrency:
-#     group: codex-review-${{ github.event.pull_request.number }}
-#     cancel-in-progress: true
 #   jobs:
 #     codex-review:
 #       uses: mctlhq/.github/.github/workflows/codex-review.yml@main
@@ -31,6 +28,10 @@ name: Codex PR review (reusable)
 #           Focus on: ...
 #
 # The check context is `codex-review / review`.
+#
+# Do not add workflow-level `concurrency` to a caller: it governs the whole run
+# and would override the job-level group below, which already cancels a stale
+# review of the same pull request (one shared quota, so stale runs are waste).
 #
 # Why pull_request_target is required: on `pull_request` the caller file is
 # read from the pull request head, so a pull request could rewrite
@@ -85,6 +86,9 @@ jobs:
     if: github.event.pull_request.draft == false
     runs-on: [self-hosted, codex-reviewer]
     timeout-minutes: 25
+    concurrency:
+      group: codex-review-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     permissions:
       contents: read
       pull-requests: write
