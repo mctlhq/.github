@@ -17,10 +17,11 @@ REVIEW = yaml.safe_load((ROOT / '.github/workflows/codex-review.yml').read_text(
 PROBE = CANARY['jobs']['probe']['steps'][0]['run'].replace('sleep 30', 'sleep 0')
 REPORT = CANARY['jobs']['report']['steps'][0]['run']
 WATCHDOG = CANARY['jobs']['watchdog']['steps'][0]['run']
+WATCHDOG_ALERT = CANARY['jobs']['watchdog-alert']['steps'][0]['run']
 GATE = REVIEW['jobs']['review']['steps'][0]['run']
 PROBE_ENV = CANARY['jobs']['probe']['env']
 
-PARSE_START = '# Publish only well-formed findings about changed files, cut short.'
+PARSE_START = '# Normalise once into a file. set -e fails the step if review.md'
 
 
 def parse_block(script):
@@ -34,7 +35,7 @@ def parse_block(script):
 
 def prompt_block(script):
     lines = script.splitlines()
-    start = next(i for i, line in enumerate(lines) if line.strip().endswith("<<'PROMPT'"))
+    start = next(i for i, line in enumerate(lines) if "<<'PROMPT'" in line)
     end = lines.index('PROMPT', start + 1)
     return lines[start + 1:end]
 
@@ -74,8 +75,18 @@ class Parity(unittest.TestCase):
         self.assertFalse(any('uses' in step for step in probe['steps']))
 
     def test_report_acts_after_the_watchdog(self):
-        self.assertEqual(sorted(CANARY['jobs']['report']['needs']), ['probe', 'watchdog'])
-        self.assertIn('always()', CANARY['jobs']['report']['if'])
+        jobs = CANARY['jobs']
+        self.assertEqual(sorted(jobs['report']['needs']), ['probe', 'watchdog', 'watchdog-alert'])
+        self.assertIn('always()', jobs['report']['if'])
+
+    def test_issue_jobs_share_one_concurrency_group(self):
+        jobs = CANARY['jobs']
+        for name in ('report', 'watchdog-alert'):
+            with self.subTest(job=name):
+                self.assertEqual(jobs[name]['concurrency'],
+                                 {'group': 'codex-canary-issue', 'cancel-in-progress': False})
+                self.assertEqual(jobs[name]['permissions'], {'issues': 'write'})
+        self.assertEqual(jobs['watchdog']['permissions'], {'actions': 'read'})
 
     def test_planted_bug_is_an_inverted_auth_check(self):
         self.assertIn('-    if user.id != resource.owner_id and not user.is_admin:', PROBE)
@@ -117,6 +128,8 @@ case "$mode:$kind" in
                     yes 'filler line of review prose that is long enough' | head -n 4000
                     echo 'CODEX_VERDICT: PASS'; } > "$out" ;;
   hang:*) sleep 5 ;;
+  nooutput:*) exit 0 ;;
+  unreadable:*) printf 'CODEX_VERDICT: PASS\n' > "$out"; chmod 000 "$out" ;;
   *) printf 'CODEX_VERDICT: PASS\n' > "$out" ;;
 esac
 '''
@@ -135,16 +148,17 @@ def outputs(text):
 
 
 class Probe(unittest.TestCase):
-    def run_probe(self, mode, timeout='30', broken_mktemp=False, **extra):
+    def run_probe(self, mode, timeout='30', broken_mktemp=False, broken_cat=False, **extra):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'bin').mkdir()
             codex = root / 'bin/codex'
             codex.write_text(FAKE_CODEX.replace('@MODE@', mode).replace('@COUNTER@', str(root / 'calls')))
             codex.chmod(0o755)
-            if broken_mktemp:
-                (root / 'bin/mktemp').write_text('#!/bin/sh\nexit 1\n')
-                (root / 'bin/mktemp').chmod(0o755)
+            for name, broken in (('mktemp', broken_mktemp), ('cat', broken_cat)):
+                if broken:
+                    (root / 'bin' / name).write_text('#!/bin/sh\nexit 1\n')
+                    (root / 'bin' / name).chmod(0o755)
             out = root / 'out'
             out.write_text('')
             env = dict(PROBE_ENV, HOME=str(root), PATH=f'{root}/bin:/usr/bin:/bin:/usr/sbin:/sbin',
@@ -195,14 +209,28 @@ class Probe(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0)
         self.assertEqual(self.last_stray, [])
 
-    def test_oversized_answer_is_not_parsed(self):
-        out, _ = self.run_probe('bigloose')
-        self.assertEqual(out['state'], 'unreadable-output', out)
+    def test_failed_fixture_write_is_unknown_not_a_review(self):
+        out, calls = self.run_probe('good', broken_cat=True)
+        self.assertEqual(out['state'], 'unknown', out)
+        self.assertIn('bug.diff', out['detail'])
+        self.assertEqual(calls, 0)
 
-    def test_p1_line_the_parser_misses_is_still_caught(self):
-        # Past the pipe buffer the shared parser's `| grep -q` scan can lose
-        # the loose P1 line to SIGPIPE and say PASS; the direct re-read must not.
-        out, _ = self.run_probe('bigloose', MAX_REVIEW_BYTES='100000000')
+    def test_exit_zero_without_answer_file_is_no_output(self):
+        out, _ = self.run_probe('nooutput')
+        self.assertEqual(out['state'], 'no-output', out)
+
+    def test_unreadable_answer_is_unknown_not_no_verdict(self):
+        # The shared parser relies on set -e to stop on a failed read; the
+        # canary must run it with -e on, or the read failure looks like an
+        # empty answer.
+        out, _ = self.run_probe('unreadable')
+        self.assertEqual(out['state'], 'unknown', out)
+        self.assertIn('could not read', out['detail'])
+
+    def test_large_answer_with_loose_p1_is_not_a_pass(self):
+        # Past the pipe buffer the old `| grep -q` scan lost the loose P1 line
+        # to SIGPIPE and said PASS (fixed in codex-review.yml by #484).
+        out, _ = self.run_probe('bigloose')
         self.assertEqual(out['state'], 'mismatch', out)
         self.assertTrue(out['detail'].startswith('clean: '), out['detail'])
 
@@ -237,11 +265,13 @@ class Alerts(unittest.TestCase):
                     'RUN_URL': 'https://example.invalid/run', 'OPEN': '', 'LIST_FAILS': '0',
                     'PROBE_RESULT': 'success', 'VERSION': '9.9.9', 'DETAIL': 'd',
                     'WATCHDOG_MINUTES': '0', 'POLL_SECONDS': '0', 'JOBS': 'queued/'}
+            base['GITHUB_OUTPUT'] = str(root / 'ghout')
             base.update(env)
             done = subprocess.run(['bash', '--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script],
                                   cwd=root, env=base, capture_output=True, text=True, timeout=60)
             log = (root / 'log').read_text() if (root / 'log').exists() else ''
             self._last_out = done.stdout + done.stderr
+            self._last_ghout = (root / 'ghout').read_text() if (root / 'ghout').exists() else ''
             return done.returncode, log
 
     def test_report_ok_closes_an_open_issue(self):
@@ -280,35 +310,45 @@ class Alerts(unittest.TestCase):
         self.assertNotIn('issue create', log)
 
     def test_watchdog_quiet_once_the_probe_started(self):
-        for status in ('in_progress/mini-1', 'completed/mini-1'):
+        for status in ('in_progress/mini-1', 'in_progress/', 'completed/mini-1'):
             with self.subTest(status=status):
                 rc, log = self.run_script(WATCHDOG, JOBS=status)
                 self.assertEqual(rc, 0)
+                self.assertIn('offline=false', self._last_ghout)
                 self.assertNotIn('issue', log)
 
     def test_watchdog_does_not_count_a_runnerless_end_as_pickup(self):
         rc, log = self.run_script(WATCHDOG, JOBS='completed/')
         self.assertEqual(rc, 0)
-        self.assertIn('without a runner', log + self._last_out)
-        self.assertNotIn('issue', log)
+        self.assertIn('without a runner', self._last_out)
+        self.assertNotIn('picked up', self._last_out)
 
-    def test_watchdog_alerts_on_a_queued_probe(self):
+    def test_watchdog_flags_a_queued_probe_without_touching_issues(self):
         rc, log = self.run_script(WATCHDOG, JOBS='queued/')
-        self.assertEqual(rc, 1)
-        self.assertIn('issue create', log)
-
-    def test_watchdog_failed_issue_listing_opens_nothing(self):
-        rc, log = self.run_script(WATCHDOG, JOBS='queued/', LIST_FAILS='1')
-        self.assertNotEqual(rc, 0)
-        self.assertNotIn('issue create', log)
+        self.assertEqual(rc, 0)
+        self.assertIn('offline=true', self._last_ghout)
+        self.assertIn('status=queued/', self._last_ghout)
+        self.assertNotIn('issue', log)
 
     def test_watchdog_unread_status_is_not_offline(self):
         for jobs in ('fail', 'absent'):
             with self.subTest(jobs=jobs):
                 rc, log = self.run_script(WATCHDOG, JOBS=jobs)
                 self.assertEqual(rc, 1)
-                self.assertNotIn('issue', log)
+                self.assertNotIn('offline=true', self._last_ghout)
 
+    def test_offline_alert_opens_or_comments(self):
+        rc, log = self.run_script(WATCHDOG_ALERT, STATUS='queued/')
+        self.assertEqual(rc, 1)
+        self.assertIn('issue create', log)
+        rc, log = self.run_script(WATCHDOG_ALERT, STATUS='queued/', OPEN='9 7')
+        self.assertEqual(rc, 1)
+        self.assertIn('issue comment 7', log)
+
+    def test_offline_alert_failed_listing_opens_nothing(self):
+        rc, log = self.run_script(WATCHDOG_ALERT, STATUS='queued/', LIST_FAILS='1')
+        self.assertNotEqual(rc, 0)
+        self.assertNotIn('issue create', log)
 
 if __name__ == '__main__':
     unittest.main()
