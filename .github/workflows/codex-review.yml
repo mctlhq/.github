@@ -207,7 +207,10 @@ jobs:
           cannot see (other repositories, GitHub or host settings, runtime
           state) or only on a hypothetical malformed answer from a trusted
           source is at most P3, worded as "needs verification". Wording of
-          prose or documentation is at most P3.
+          prose or documentation is at most P3. This cap never applies to an
+          error path visible in the changed code itself: code that turns a
+          failed, partial or malformed read into an empty, zero or clean
+          result is judged from the code, as P1 or P2 when it matters.
           Write each finding on one line, exactly as "- P1 <file>: <problem>",
           with P1 (must fix), P2 (should fix) or P3 (nit), and <file> the path
           as it appears in the diff.
@@ -244,7 +247,7 @@ jobs:
             read_lines=$((read_lines + 1))
             if [[ "$line" =~ ^-\ (P[123])\ ([^[:space:]:]+):\ (.+)$ ]]; then
               sev="${BASH_REMATCH[1]}"; file="${BASH_REMATCH[2]}"; text="${BASH_REMATCH[3]}"
-              in_pr=0; grep -Fxq -- "$file" files.txt || in_pr=$?
+              in_pr=0; grep -Fx -- "$file" files.txt > /dev/null || in_pr=$?
               if [ "$in_pr" -gt 1 ]; then
                 echo "::error::Could not read the changed-file list"; exit 1
               fi
