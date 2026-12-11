@@ -244,7 +244,11 @@ jobs:
             read_lines=$((read_lines + 1))
             if [[ "$line" =~ ^-\ (P[123])\ ([^[:space:]:]+):\ (.+)$ ]]; then
               sev="${BASH_REMATCH[1]}"; file="${BASH_REMATCH[2]}"; text="${BASH_REMATCH[3]}"
-              if ! grep -Fxq -- "$file" files.txt; then
+              in_pr=0; grep -Fxq -- "$file" files.txt || in_pr=$?
+              if [ "$in_pr" -gt 1 ]; then
+                echo "::error::Could not read the changed-file list"; exit 1
+              fi
+              if [ "$in_pr" -eq 1 ]; then
                 printf -- '- **%s** (finding on a path outside this PR; text withheld)\n' "$sev" >> findings.md
                 continue
               fi
