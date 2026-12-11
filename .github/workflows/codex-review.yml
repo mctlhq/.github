@@ -224,6 +224,12 @@ jobs:
             --output-last-message review.md - < prompt.txt > codex.log 2>&1 \
             || { echo "::error::Codex failed; see the runner's own logs."; exit 1; }
 
+          # Normalise once into a file. set -e fails the step if review.md
+          # cannot be read; never scan it through a pipe into `grep -q`,
+          # where an early grep exit kills the writer with SIGPIPE and, under
+          # pipefail, a found P1/P2 line reads as "none" (fail-open).
+          tr -d '\r' < review.md > review.txt
+
           # Publish only well-formed findings about changed files, cut short.
           : > findings.md
           while IFS= read -r line; do
@@ -236,12 +242,15 @@ jobs:
               text="$(printf '%s' "$text" | tr -cd '[:alnum:][:space:].,;:()/_`#'"'"'-' | cut -c1-240)"
               printf -- '- **%s** `%s`: %s\n' "$sev" "$file" "$text" >> findings.md
             fi
-          done < <(tr -d '\r' < review.md)
+          done < review.txt
 
-          verdict="$(tr -d '\r' < review.md | grep -E '^CODEX_VERDICT: (PASS|FAIL)$' | tail -n 1 || true)"
+          # grep exit codes: 0 = match, 1 = no match, >1 = read error (FAIL).
+          verdict_rc=0
+          verdict="$(grep -E '^CODEX_VERDICT: (PASS|FAIL)$' review.txt | tail -n 1)" || verdict_rc=$?
+          p12_rc=0; grep -Eq '^[-*] +\**P[12]\b' review.txt || p12_rc=$?
+          pub_rc=0; grep -q '^- \*\*P[12]\*\*' findings.md || pub_rc=$?
           # Decide on every P1/P2 line Codex wrote, published or not.
-          if tr -d '\r' < review.md | grep -Eq '^[-*] +\**P[12]\b' \
-             || grep -q '^- \*\*P[12]\*\*' findings.md \
+          if [ "$verdict_rc" -gt 1 ] || [ "$p12_rc" -ne 1 ] || [ "$pub_rc" -ne 1 ] \
              || [ "$verdict" != "CODEX_VERDICT: PASS" ]; then
             result="FAIL"
           else
