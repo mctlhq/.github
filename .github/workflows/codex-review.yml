@@ -232,7 +232,9 @@ jobs:
 
           # Publish only well-formed findings about changed files, cut short.
           : > findings.md
-          while IFS= read -r line; do
+          read_lines=0
+          while IFS= read -r line || [ -n "$line" ]; do
+            read_lines=$((read_lines + 1))
             if [[ "$line" =~ ^-\ (P[123])\ ([^[:space:]:]+):\ (.+)$ ]]; then
               sev="${BASH_REMATCH[1]}"; file="${BASH_REMATCH[2]}"; text="${BASH_REMATCH[3]}"
               if ! grep -Fxq -- "$file" files.txt; then
@@ -243,10 +245,19 @@ jobs:
               printf -- '- **%s** `%s`: %s\n' "$sev" "$file" "$text" >> findings.md
             fi
           done < review.txt
+          # `read` reports an I/O error the same way as EOF: count the lines
+          # independently and fail the step on a short read, so partial
+          # findings are never published.
+          total_lines="$(grep -c '' review.txt)" || [ "$?" -eq 1 ]
+          if [ "$read_lines" -ne "${total_lines:-0}" ]; then
+            echo "::error::Read ${read_lines} of ${total_lines:-0} lines of the Codex output"; exit 1
+          fi
 
           # grep exit codes: 0 = match, 1 = no match, >1 = read error (FAIL).
+          # The verdict is the last non-empty line, exactly; an earlier
+          # verdict line followed by anything else is no verdict.
           verdict_rc=0
-          verdict="$(grep -E '^CODEX_VERDICT: (PASS|FAIL)$' review.txt | tail -n 1)" || verdict_rc=$?
+          verdict="$(grep -v '^[[:space:]]*$' review.txt | tail -n 1)" || verdict_rc=$?
           p12_rc=0; grep -Eq '^[-*] +\**P[12]\b' review.txt || p12_rc=$?
           pub_rc=0; grep -q '^- \*\*P[12]\*\*' findings.md || pub_rc=$?
           # Decide on every P1/P2 line Codex wrote, published or not.
