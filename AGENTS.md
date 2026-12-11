@@ -4,15 +4,21 @@
 - A commit without the trailer counts as `unknown`, never as human. Older commits stay `unknown`; history is not rewritten.
 - The trailer is self-declared. It records what the tool stated, so it is not a security or approval signal, and neither is the `agent:<name>` PR label derived from it by `.github/workflows/agent-trailer.yml` (mctlhq/.github#316).
 
+# PR reviewers
+
+- Two automated reviewers: Claude (`claude-review.yml`, called via `pr-review.yml` here) and Codex (`codex-review.yml`, called via `codex-pr-review.yml` here and a `codex-review.yml` caller on `pull_request_target` in each repository). The check `codex-review / review` is required in every repository that calls Codex, except mctl-gitops, whose merge queue cannot run it.
+- agy was retired on 2026-12-10 and its reusable reviewer, caller, canary, formal-review publisher, dispatch and independent-review gate controller were removed on 2026-12-11. The formal reviews did run: `agy-formal-dispatch.yml` recorded 964 runs, the last on 2026-11-30. The gate controller ran 37 times, with 1 success; since `AGY_REVIEW_GATE_ENABLED` was unset its scheduled runs were skipped. Evidence checked on 2026-12-11 before the removal:
+  - Callers on default branches. No non-archived mctlhq repository has an agy workflow file on its default branch (contents API). The org-wide code searches for `agy-review.yml`, `agy-formal-review.yml` and `agy-formal-dispatch` find workflow references only in this repository's own files, which are removed here. The remaining workflow-registry entries `mctl-claude-remote` `agy-probe.yml` and `mctl-gitops` `agy-formal-token-check.yml` point at files that are already deleted (404 on main).
+  - Callers on other branches and open PRs. Every former agy caller was disabled with `gh workflow disable` on 2026-12-10 and then replaced on main by a Codex caller. A stale caller on an old branch or open PR can still run on `pull_request`. After this removal it can no longer resolve the deleted reusable workflow, so it fails. No branch rule requires its check (see below), so that failure blocks nothing. The only open PR that edits an agy caller, mctl-agents#1205, is superseded by mctl-agents#1209.
+  - Required checks. In the 22 repositories whose rules could be read, none requires a context containing `agy`, `formal` or `independent`. The other 3 (mctl-support, projects-mcp, mctl-rules) are private repositories of a free-plan organization. GitHub answers 403 "Upgrade to GitHub Pro or make this repository public to enable this feature" for both their rulesets and their classic protection. That is GitHub stating the feature is unavailable on those repositories, so no rule there can require a check. None of their workflows calls agy.
+  - Every former agy caller now calls Codex.
+- Codex sees only the diff plus the base branch's AGENTS.md/CLAUDE.md, not other repositories. It cannot verify cross-repository claims itself, so record the evidence for such changes here or in the diff.
+
 # Active plans
 
 - [Agent Commerce](docs/plans/agent-commerce.md): capability commerce foundation,
   live audit and acceptance rationale (root mctlhq/.github#173). The dependency
   graph is owned by `roadmap/epics/agent-commerce.yaml`, not by the plan.
-
-- [Agy formal reviews](docs/plans/agy-formal-reviews.md): isolated reviewer App,
-  exact-head approval publisher, central independent-review fallback controller (#398),
-  pilot activation and acceptance checklist.
 
 # Spike issue creation rules
 
