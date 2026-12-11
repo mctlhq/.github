@@ -81,7 +81,8 @@ spec:
       required: true
       title: >-
         Recovery evidence report, without an unattended run: replay and fault fixture
-        results, measured technical wait, measured human wait and cost per verified
+        results, including DevLoop refusing an independent review made for an older PR
+        head, measured technical wait, measured human wait and cost per verified
         outcome, each against a stated limit
       owner: mctl-agents
       dependsOn:
