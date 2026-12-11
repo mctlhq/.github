@@ -79,8 +79,10 @@ spec:
     - id: recovery-evidence
       phase: pilot
       required: true
-      title: Evidence of safe recovery and bounded autonomy from replay and fault fixtures,
-        without an unattended run
+      title: >-
+        Recovery evidence report, without an unattended run: replay and fault fixture
+        results, measured technical wait, measured human wait and cost per verified
+        outcome, each against a stated limit
       owner: mctl-agents
       dependsOn:
         - bounded-merge-wait
