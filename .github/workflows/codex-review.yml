@@ -201,6 +201,13 @@ jobs:
           "Could not observe" must never be treated as "observed absent": a
           failed or partial read reported as empty, zero, clean or not found is
           a bug.
+          Severity: use P1 or P2 only for a defect you can show from the diff
+          and the repository rules, naming the changed code and the concrete
+          input or state that breaks it. A concern that depends on facts you
+          cannot see (other repositories, GitHub or host settings, runtime
+          state) or only on a hypothetical malformed answer from a trusted
+          source is at most P3, worded as "needs verification". Wording of
+          prose or documentation is at most P3.
           Write each finding on one line, exactly as "- P1 <file>: <problem>",
           with P1 (must fix), P2 (should fix) or P3 (nit), and <file> the path
           as it appears in the diff.
