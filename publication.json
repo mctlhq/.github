@@ -1,17 +1,17 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "14e2775e4d1fda0aadd05babcb46549e74233abb"
+    "revision": "1ae806e0b248796a946c07fac823fa8c7ddf0bae"
   },
   "files": {
     "health.json": {
-      "sha256": "d10dcc6a7be4c62f9656edc4aee17902bb4cf2cd0ad616d3d6ac4362580cc210"
+      "sha256": "baf008bfa3d8bccf9e93d003d1f95b9890054803f90718af972ee1f683724db5"
     },
     "ready-set.json": {
-      "sha256": "f0b65c9484cd4ba910a18889df186226e585073f1e3dc1f8c59ab8185611fa3c"
+      "sha256": "3e1ac46071b055aa00822e3b975b4c3615df5b6c56ce5e72e4695eda1ea9caef"
     },
     "snapshot.json": {
-      "sha256": "5d7c7847d88830b60344015815e6d199ebef97cd7339d1e8d8bf4f97c1355f7f"
+      "sha256": "15b71141f3dca8eb7c108c23408976769d4a7033521d8df7604e45c534df6e19"
     }
   },
   "kind": "RoadmapPublication",
@@ -228,6 +228,16 @@
     },
     {
       "epic": {
+        "goal": "Make existing DevLoop durable, event-driven, scope-bound and independently reviewed; produce the evidence an owner needs to decide on a bounded unattended pilot.",
+        "lifecycle": "proposed",
+        "name": "long-running-autonomous-execution",
+        "title": "Long-running Autonomous Execution"
+      },
+      "path": "roadmap/epics/long-running-autonomous-execution.yaml",
+      "sha256": "2256aed5cfb816aa241ade9a529da32a9fa8b31f47cd515fc25147edc36fa4eb"
+    },
+    {
+      "epic": {
         "goal": "Replace the user-blind Cloudflare MCP Portal at mcp.mctl.ai with an mctl-owned gateway that decides per principal and per tenant which downstream MCP servers and tools a caller can see and call, while every downstream keeps its own authorization.",
         "lifecycle": "paused",
         "name": "mcp-gateway",
@@ -349,12 +359,12 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-11T16:32:03Z",
+    "capturedAt": "2026-12-11T22:00:00Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "14e2775e4d1fda0aadd05babcb46549e74233abb"
+    "revision": "1ae806e0b248796a946c07fac823fa8c7ddf0bae"
   }
 }

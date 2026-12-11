@@ -1761,6 +1761,22 @@
       "found": true,
       "parent": null,
       "requested": {
+        "number": 437,
+        "repository": "mctlhq/.github"
+      },
+      "resolved": {
+        "number": 437,
+        "repository": "mctlhq/.github"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-04T01:48:06Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
         "number": 462,
         "repository": "mctlhq/.github"
       },
@@ -1770,7 +1786,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-07T13:53:48Z"
+      "updatedAt": "2026-12-11T19:35:19Z"
     },
     {
       "blockedBy": [],
@@ -2050,7 +2066,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-10T11:56:49Z"
+      "updatedAt": "2026-12-11T21:20:57Z"
     },
     {
       "blockedBy": [],
@@ -3365,6 +3381,22 @@
       "found": true,
       "parent": null,
       "requested": {
+        "number": 957,
+        "repository": "mctlhq/mctl-agents"
+      },
+      "resolved": {
+        "number": 957,
+        "repository": "mctlhq/mctl-agents"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-11-29T01:20:54Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
         "number": 986,
         "repository": "mctlhq/mctl-agents"
       },
@@ -3375,6 +3407,92 @@
       "state": "open",
       "subIssues": [],
       "updatedAt": "2026-12-02T17:50:43Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1132,
+        "repository": "mctlhq/mctl-agents"
+      },
+      "resolved": {
+        "number": 1132,
+        "repository": "mctlhq/mctl-agents"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-11-29T01:20:43Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1150,
+        "repository": "mctlhq/mctl-agents"
+      },
+      "resolved": {
+        "number": 1150,
+        "repository": "mctlhq/mctl-agents"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-01T09:09:43Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1151,
+        "repository": "mctlhq/mctl-agents"
+      },
+      "resolved": {
+        "number": 1151,
+        "repository": "mctlhq/mctl-agents"
+      },
+      "state": "open",
+      "subIssues": [
+        {
+          "number": 1170,
+          "repository": "mctlhq/mctl-agents"
+        }
+      ],
+      "updatedAt": "2026-12-01T10:35:10Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1153,
+        "repository": "mctlhq/mctl-agents"
+      },
+      "resolved": {
+        "number": 1153,
+        "repository": "mctlhq/mctl-agents"
+      },
+      "state": "open",
+      "subIssues": [
+        {
+          "number": 1160,
+          "repository": "mctlhq/mctl-agents"
+        },
+        {
+          "number": 1166,
+          "repository": "mctlhq/mctl-agents"
+        },
+        {
+          "number": 1167,
+          "repository": "mctlhq/mctl-agents"
+        },
+        {
+          "number": 1168,
+          "repository": "mctlhq/mctl-agents"
+        }
+      ],
+      "updatedAt": "2026-12-10T20:05:56Z"
     },
     {
       "blockedBy": [
@@ -5752,9 +5870,10 @@
         "number": 3284,
         "repository": "mctlhq/mctl-gitops"
       },
-      "state": "open",
+      "state": "closed",
+      "stateReason": "completed",
       "subIssues": [],
-      "updatedAt": "2026-12-06T18:23:29Z"
+      "updatedAt": "2026-12-11T19:35:18Z"
     },
     {
       "blockedBy": [],
@@ -7598,7 +7717,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-11T16:32:03Z",
+    "capturedAt": "2026-12-11T22:00:00Z",
     "mode": "live-capture"
   }
 }
