@@ -83,10 +83,13 @@ spec:
         Recovery evidence report, without an unattended run. It maps every success
         criterion of this epic to a named fixture or measurement with its result. The
         item closes only when every one of them passed within its stated limit; missing,
-        failed and over the limit all keep it open. It includes a worker restart during
-        a running DevLoop that resumes without repeating a completed step, an event wake
-        racing the fallback timer, a review made for an older PR head, technical wait,
-        human wait and cost per verified outcome
+        failed and over the limit all keep it open. The limits for technical wait, human
+        wait and cost per verified outcome are written into this manifest and approved
+        by the owner before the first measurement, and change only the same way. It
+        includes a worker restart during a running DevLoop that resumes without
+        repeating a completed step, a crash after an external side effect but before
+        its completion is recorded, which must not repeat that side effect, an event
+        wake racing the fallback timer and a review made for an older PR head
       owner: mctl-agents
       dependsOn:
         - bounded-merge-wait
