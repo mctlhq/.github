@@ -81,11 +81,12 @@ spec:
       required: true
       title: >-
         Recovery evidence report, without an unattended run. It maps every success
-        criterion of this epic to a named fixture or measurement with its result; a
-        criterion without one is reported as not shown and keeps this item open. It
-        includes an event wake racing the fallback timer, a review made for an older PR
-        head, technical wait, human wait and cost per verified outcome, each against a
-        stated limit
+        criterion of this epic to a named fixture or measurement with its result. The
+        item closes only when every one of them passed within its stated limit; missing,
+        failed and over the limit all keep it open. It includes a worker restart during
+        a running DevLoop that resumes without repeating a completed step, an event wake
+        racing the fallback timer, a review made for an older PR head, technical wait,
+        human wait and cost per verified outcome
       owner: mctl-agents
       dependsOn:
         - bounded-merge-wait
