@@ -80,10 +80,12 @@ spec:
       phase: pilot
       required: true
       title: >-
-        Recovery evidence report, without an unattended run: replay and fault fixture
-        results, including DevLoop refusing an independent review made for an older PR
-        head, measured technical wait, measured human wait and cost per verified
-        outcome, each against a stated limit
+        Recovery evidence report, without an unattended run. It maps every success
+        criterion of this epic to a named fixture or measurement with its result; a
+        criterion without one is reported as not shown and keeps this item open. It
+        includes an event wake racing the fallback timer, a review made for an older PR
+        head, technical wait, human wait and cost per verified outcome, each against a
+        stated limit
       owner: mctl-agents
       dependsOn:
         - bounded-merge-wait
