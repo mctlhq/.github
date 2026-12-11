@@ -224,9 +224,17 @@ jobs:
             --output-last-message review.md - < prompt.txt > codex.log 2>&1 \
             || { echo "::error::Codex failed; see the runner's own logs."; exit 1; }
 
+          # Normalise once into a file. set -e fails the step if review.md
+          # cannot be read; never scan it through a pipe into `grep -q`,
+          # where an early grep exit kills the writer with SIGPIPE and, under
+          # pipefail, a found P1/P2 line reads as "none" (fail-open).
+          tr -d '\r' < review.md > review.txt
+
           # Publish only well-formed findings about changed files, cut short.
           : > findings.md
-          while IFS= read -r line; do
+          read_lines=0
+          while IFS= read -r line || [ -n "$line" ]; do
+            read_lines=$((read_lines + 1))
             if [[ "$line" =~ ^-\ (P[123])\ ([^[:space:]:]+):\ (.+)$ ]]; then
               sev="${BASH_REMATCH[1]}"; file="${BASH_REMATCH[2]}"; text="${BASH_REMATCH[3]}"
               if ! grep -Fxq -- "$file" files.txt; then
@@ -236,12 +244,24 @@ jobs:
               text="$(printf '%s' "$text" | tr -cd '[:alnum:][:space:].,;:()/_`#'"'"'-' | cut -c1-240)"
               printf -- '- **%s** `%s`: %s\n' "$sev" "$file" "$text" >> findings.md
             fi
-          done < <(tr -d '\r' < review.md)
+          done < review.txt
+          # `read` reports an I/O error the same way as EOF: count the lines
+          # independently and fail the step on a short read, so partial
+          # findings are never published.
+          total_lines="$(grep -c '' review.txt)" || [ "$?" -eq 1 ]
+          if [ "$read_lines" -ne "${total_lines:-0}" ]; then
+            echo "::error::Read ${read_lines} of ${total_lines:-0} lines of the Codex output"; exit 1
+          fi
 
-          verdict="$(tr -d '\r' < review.md | grep -E '^CODEX_VERDICT: (PASS|FAIL)$' | tail -n 1 || true)"
+          # grep exit codes: 0 = match, 1 = no match, >1 = read error (FAIL).
+          # The verdict is the last non-empty line, exactly; an earlier
+          # verdict line followed by anything else is no verdict.
+          verdict_rc=0
+          verdict="$(grep -v '^[[:space:]]*$' review.txt | tail -n 1)" || verdict_rc=$?
+          p12_rc=0; grep -Eq '^[-*] +\**P[12]\b' review.txt || p12_rc=$?
+          pub_rc=0; grep -q '^- \*\*P[12]\*\*' findings.md || pub_rc=$?
           # Decide on every P1/P2 line Codex wrote, published or not.
-          if tr -d '\r' < review.md | grep -Eq '^[-*] +\**P[12]\b' \
-             || grep -q '^- \*\*P[12]\*\*' findings.md \
+          if [ "$verdict_rc" -gt 1 ] || [ "$p12_rc" -ne 1 ] || [ "$pub_rc" -ne 1 ] \
              || [ "$verdict" != "CODEX_VERDICT: PASS" ]; then
             result="FAIL"
           else
