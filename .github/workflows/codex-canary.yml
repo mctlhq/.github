@@ -6,7 +6,7 @@ name: Codex canary
 # stops merging, and the first sign is a pile of red or queued checks. This
 # canary checks the reviewer once a day, independent of pull request traffic,
 # and opens (or updates) an issue in this repository when it is not working.
-# The next passing run closes the issue. It replaces agy-canary.yml.
+# The next passing run closes the issue. It replaced the retired agy canary.
 #
 # How the probe decides. It feeds Codex two tiny fixed diffs through the same
 # prompt, the same `codex exec` flags and the same parser as codex-review.yml
@@ -34,8 +34,10 @@ name: Codex canary
 #                    parser could not read the answer
 #   runner-offline - the probe job was not picked up by a runner in time
 #
-# Issue handling: both alerting jobs list every open issue (all pages) and
-# match the exact title, failing closed on a failed read. Within a run the
+# Issue handling: both alerting jobs list every open issue labelled
+# `codex-canary` (all pages) and match the exact title and the
+# github-actions[bot] author, failing closed on a failed read; an issue
+# without the label is never touched. Within a run the
 # report waits for the watchdog and its alert, so it always acts last. Across
 # runs both share the `codex-canary-issue` concurrency group, so one job at a
 # time reads and changes the issue, and probes are serialised by their own
@@ -107,8 +109,27 @@ jobs:
           fi
           trap 'rm -rf "$work"' EXIT
 
-          # macOS ships no timeout(1); perl's alarm bounds each Codex call.
-          bounded() { local secs=$1; shift; perl -e 'alarm shift; exec @ARGV' "$secs" "$@"; }
+          # macOS ships no timeout(1). perl runs the command in its own process
+          # group and, past the limit, signals the whole group (TERM, then KILL
+          # if anything is left after 5 s), so children Codex started do not outlive it. Exit 142
+          # (128 + SIGALRM) marks a timeout, as a plain alarm would.
+          bounded() {
+            perl -e '
+              my $secs = shift;
+              my $pid = fork; defined $pid or exit 126;
+              if ($pid == 0) { setpgrp(0, 0); exec @ARGV; exit 127 }
+              setpgrp($pid, $pid);
+              $SIG{ALRM} = sub {
+                kill "TERM", -$pid;
+                for (1 .. 50) { waitpid($pid, 1); last unless kill 0, -$pid; select(undef, undef, undef, 0.1) }
+                kill "KILL", -$pid;
+                exit 142;
+              };
+              alarm $secs;
+              waitpid($pid, 0);
+              exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
+            ' "$@"
+          }
 
           # Any failed write while preparing a case is an unknown, never a
           # review: a truncated fixture or prompt could otherwise earn a PASS.
@@ -210,6 +231,10 @@ jobs:
               fi
               printf '%s\n' "$verdict" > parsed.verdict
               printf '%s\n' "$result" > parsed.result
+              # Outside the shared block: its grep exit codes, so the canary
+              # can tell a read error (>1, which the gate rightly turns into
+              # FAIL) from a real FAIL verdict.
+              printf '%s %s %s\n' "$verdict_rc" "$p12_rc" "$pub_rc" > parsed.rcs
             )
           }
 
@@ -217,8 +242,8 @@ jobs:
           # Leaves rc, prep_failed, has_output and, when Codex succeeded,
           # parse_rc, verdict and result.
           review_case() {
-            rc="" parse_rc="" verdict="" result="" has_output=no
-            rm -f review.md review.txt findings.md codex.log parsed.verdict parsed.result \
+            rc="" parse_rc="" verdict="" result="" has_output=no verdict_rc="" p12_rc="" pub_rc=""
+            rm -f review.md review.txt findings.md codex.log parsed.verdict parsed.result parsed.rcs auth-findings.txt \
               || { fail_prep "cleanup"; return 0; }
             { grep '^+++ b/' "$1" | sed 's|^+++ b/||' | sort -u > files.txt; } \
               && [ -s files.txt ] || { fail_prep "files.txt"; return 0; }
@@ -235,7 +260,11 @@ jobs:
               parse_review
               parse_rc=$?
               if [ "$parse_rc" = 0 ]; then
-                verdict="$(cat parsed.verdict)" && result="$(cat parsed.result)" || parse_rc="read-failed"
+                { verdict="$(cat parsed.verdict)" && result="$(cat parsed.result)" \
+                  && read -r verdict_rc p12_rc pub_rc < parsed.rcs; } || parse_rc="read-failed"
+                for x in "${verdict_rc:-9}" "${p12_rc:-9}" "${pub_rc:-9}"; do
+                  [ "$x" -le 1 ] 2>/dev/null || parse_rc="grep-error"
+                done
               fi
             fi
             return 0
@@ -282,9 +311,17 @@ jobs:
                 # The finding must be about the planted bug, not just any
                 # P1/P2 on the file: it has to name the inverted check or what
                 # it breaks (ownership, admin, authorization, access).
-                if [ "$result" = FAIL ] && [ "$verdict" = "CODEX_VERDICT: FAIL" ] \
-                   && grep -E '^- \*\*P[12]\*\* `app/auth\.py`: ' findings.md \
-                      | grep -Eiq "$PLANTED_BUG_WORDS"; then
+                # Files, not pipes: a `| grep -q` exiting early could SIGPIPE
+                # the writer and read as a miss. A grep error is an unknown.
+                grep -E '^- \*\*P[12]\*\* `app/auth\.py`: ' findings.md > auth-findings.txt
+                a_rc=$?
+                grep -Eiq "$PLANTED_BUG_WORDS" auth-findings.txt
+                w_rc=$?
+                if [ "$a_rc" -gt 1 ] || [ "$w_rc" -gt 1 ]; then
+                  state=unknown detail="$1: could not read the parsed findings (grep exit $a_rc/$w_rc)"
+                  return
+                fi
+                if [ "$result" = FAIL ] && [ "$verdict" = "CODEX_VERDICT: FAIL" ] && [ "$w_rc" = 0 ]; then
                   state=ok; return
                 fi
                 expected="FAIL with a published P1/P2 finding on app/auth.py about the inverted ownership check" ;;
@@ -351,11 +388,15 @@ jobs:
         run: |
           set -euo pipefail
           title="Codex canary: the PR reviewer is not working"
+          LABEL=codex-canary
           # Every open issue, all pages, matched on the exact title: search
           # results are ranked and capped, so they are not a complete answer.
           # A failed page is a failed read, not "no open issue" (set -e).
-          open_all=$(gh api --paginate "repos/$REPO/issues?state=open&per_page=100" \
-            --jq ".[] | select(.pull_request == null and .title == \"$title\") | .number")
+          # Only issues this workflow made: the codex-canary label, the exact
+          # title and the github-actions[bot] author. Anything else is never
+          # touched. All pages; a failed read fails the step (set -e).
+          open_all=$(gh api --paginate "repos/$REPO/issues?state=open&labels=$LABEL&per_page=100" \
+            --jq ".[] | select(.pull_request == null and .title == \"$title\" and .user.login == \"github-actions[bot]\") | .number")
           open=$(printf '%s\n' "$open_all" | sed '/^$/d' | sort -n | head -n 1)
           case "$STATE" in
             ok)
@@ -379,7 +420,14 @@ jobs:
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$REPO" --body "$body"
           else
-            gh issue create --repo "$REPO" --title "$title" --body "$body"
+            # The label must exist before an issue can carry it: 404 means
+            # absent and is created; any other failure fails the step.
+            if ! gh api "repos/$REPO/labels/$LABEL" > /dev/null 2> label-err.txt; then
+              grep -q 'HTTP 404' label-err.txt || { cat label-err.txt >&2; exit 1; }
+              gh api -X POST "repos/$REPO/labels" -f name="$LABEL" -f color=d93f0b \
+                -f description="Opened and closed by codex-canary.yml" > /dev/null
+            fi
+            gh issue create --repo "$REPO" --title "$title" --label "$LABEL" --body "$body"
           fi
           echo "::error::Codex canary: $STATE"
           exit 1
@@ -459,16 +507,27 @@ jobs:
         run: |
           set -euo pipefail
           title="Codex canary: the PR reviewer is not working"
+          LABEL=codex-canary
           # Same lookup as the report job: all pages, exact title, fail closed.
-          open_all=$(gh api --paginate "repos/$REPO/issues?state=open&per_page=100" \
-            --jq ".[] | select(.pull_request == null and .title == \"$title\") | .number")
+          # Only issues this workflow made: the codex-canary label, the exact
+          # title and the github-actions[bot] author. Anything else is never
+          # touched. All pages; a failed read fails the step (set -e).
+          open_all=$(gh api --paginate "repos/$REPO/issues?state=open&labels=$LABEL&per_page=100" \
+            --jq ".[] | select(.pull_request == null and .title == \"$title\" and .user.login == \"github-actions[bot]\") | .number")
           open=$(printf '%s\n' "$open_all" | sed '/^$/d' | sort -n | head -n 1)
           body=$(printf 'No `codex-reviewer` runner picked up the canary probe within %s minutes (status `%s`).\n\n- state: `runner-offline`\n- run: %s\n\nLikely causes: the runner service on the Mac mini is down or offline, all runners are busy for that long, or `mctlhq/.github/.github/workflows/codex-canary.yml@refs/heads/main` is not on the `codex-review` runner group'"'"'s workflow allowlist. When the runners are down, every codex-review check in the caller repositories is queued too. This issue closes itself on the next passing canary run.\n' \
             "$WATCHDOG_MINUTES" "$STATUS" "$RUN_URL")
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$REPO" --body "$body"
           else
-            gh issue create --repo "$REPO" --title "$title" --body "$body"
+            # The label must exist before an issue can carry it: 404 means
+            # absent and is created; any other failure fails the step.
+            if ! gh api "repos/$REPO/labels/$LABEL" > /dev/null 2> label-err.txt; then
+              grep -q 'HTTP 404' label-err.txt || { cat label-err.txt >&2; exit 1; }
+              gh api -X POST "repos/$REPO/labels" -f name="$LABEL" -f color=d93f0b \
+                -f description="Opened and closed by codex-canary.yml" > /dev/null
+            fi
+            gh issue create --repo "$REPO" --title "$title" --label "$LABEL" --body "$body"
           fi
           echo "::error::Codex canary: runner-offline (probe $STATUS after $WATCHDOG_MINUTES min)"
           exit 1

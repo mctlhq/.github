@@ -3,10 +3,12 @@
 The probe, report and watchdog programs are read straight out of the workflow
 file. `codex` and `gh` are stand-ins, so nothing here talks to Codex or GitHub.
 """
+import os
 from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
 import unittest
 
 import yaml
@@ -127,12 +129,32 @@ case "$mode:$kind" in
   bigloose:clean) { echo '- **P1** app/greeting.py: loose-format finding'
                     yes 'filler line of review prose that is long enough' | head -n 4000
                     echo 'CODEX_VERDICT: PASS'; } > "$out" ;;
-  hang:*) sleep 5 ;;
+  hang:*) sleep 30 & echo $! > "@PIDFILE@"; wait ;;
+  manybug:bug) { printf 'Risky.\n'
+                 i=0; while [ $i -lt 1500 ]; do
+                   echo "- P1 app/auth.py: inverted owner check lets anyone delete resources, case $i"; i=$((i + 1))
+                 done; printf 'CODEX_VERDICT: FAIL\n'; } > "$out" ;;
   nooutput:*) exit 0 ;;
   unreadable:*) printf 'CODEX_VERDICT: PASS\n' > "$out"; chmod 000 "$out" ;;
   *) printf 'CODEX_VERDICT: PASS\n' > "$out" ;;
 esac
 '''
+
+
+BROKEN_GREP = r'''#!/bin/sh
+for a in "$@"; do
+  case "$a" in *'P[12]\b'*) exit 2 ;; esac
+done
+exec /usr/bin/grep "$@"
+'''
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
 
 
 def outputs(text):
@@ -148,17 +170,22 @@ def outputs(text):
 
 
 class Probe(unittest.TestCase):
-    def run_probe(self, mode, timeout='30', broken_mktemp=False, broken_cat=False, **extra):
+    def run_probe(self, mode, timeout='30', broken_mktemp=False, broken_cat=False, broken_grep=False, **extra):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'bin').mkdir()
             codex = root / 'bin/codex'
-            codex.write_text(FAKE_CODEX.replace('@MODE@', mode).replace('@COUNTER@', str(root / 'calls')))
+            codex.write_text(FAKE_CODEX.replace('@MODE@', mode).replace('@COUNTER@', str(root / 'calls'))
+                             .replace('@PIDFILE@', str(root / 'hang.pid')))
             codex.chmod(0o755)
             for name, broken in (('mktemp', broken_mktemp), ('cat', broken_cat)):
                 if broken:
                     (root / 'bin' / name).write_text('#!/bin/sh\nexit 1\n')
                     (root / 'bin' / name).chmod(0o755)
+            if broken_grep:
+                # A read error (exit 2) on the shared parser's P1/P2 scan only.
+                (root / 'bin/grep').write_text(BROKEN_GREP)
+                (root / 'bin/grep').chmod(0o755)
             out = root / 'out'
             out.write_text('')
             env = dict(PROBE_ENV, HOME=str(root), PATH=f'{root}/bin:/usr/bin:/bin:/usr/sbin:/sbin',
@@ -170,6 +197,7 @@ class Probe(unittest.TestCase):
                 return done, None
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             calls = int((root / 'calls').read_text()) if (root / 'calls').exists() else 0
+            self.hang_pid = int((root / 'hang.pid').read_text()) if (root / 'hang.pid').exists() else None
             return outputs(out.read_text()), calls
 
     def test_working_reviewer_is_ok(self):
@@ -192,9 +220,26 @@ class Probe(unittest.TestCase):
                 self.assertNotIn('usage limit', out['detail'])
                 self.assertNotIn('logged in', out['detail'])
 
-    def test_hang_is_a_timeout(self):
+    def test_hang_is_a_timeout_and_kills_the_process_group(self):
         out, _ = self.run_probe('hang', timeout='1')
         self.assertEqual(out['state'], 'codex-timeout')
+        self.assertIsNotNone(self.hang_pid)
+        for _ in range(20):
+            if not alive(self.hang_pid):
+                break
+            time.sleep(0.1)
+        self.assertFalse(alive(self.hang_pid), 'a child of the timed-out codex is still running')
+
+    def test_many_matching_findings_are_ok(self):
+        # A `grep | grep -q` here could SIGPIPE the writer and read as a miss.
+        out, _ = self.run_probe('manybug')
+        self.assertEqual(out['state'], 'ok', out)
+
+    def test_parser_grep_error_is_unknown_not_an_expected_fail(self):
+        out, _ = self.run_probe('good', broken_grep=True)
+        self.assertEqual(out['state'], 'unknown', out)
+        self.assertTrue(out['detail'].startswith('bug: '), out['detail'])
+        self.assertIn('grep-error', out['detail'])
 
     def test_missing_or_drifted_verdict_is_no_verdict(self):
         for mode in ('noverdict', 'bold'):
@@ -245,8 +290,15 @@ class Probe(unittest.TestCase):
 
 FAKE_GH = r'''#!/bin/sh
 echo "$*" >> "@LOG@"
-case "$1 $2" in
-  "api --paginate") [ "$LIST_FAILS" = 1 ] && exit 1; [ -n "$OPEN" ] && printf '%s\n' $OPEN ;;
+case "$*" in
+  "api --paginate "*) [ "$LIST_FAILS" = 1 ] && exit 1; [ -n "$OPEN" ] && printf '%s\n' $OPEN ;;
+  "api repos/"*"/labels/"*)
+    case "$LABEL_STATE" in
+      exists) exit 0 ;;
+      missing) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
+      *) echo "gh: Server Error (HTTP 500)" >&2; exit 1 ;;
+    esac ;;
+  "api -X POST "*) exit 0 ;;
   "api repos/"*) [ "$JOBS" = fail ] && exit 1; echo "$JOBS" ;;
 esac
 exit 0
@@ -264,7 +316,7 @@ class Alerts(unittest.TestCase):
             base = {'PATH': f'{root}/bin:/usr/bin:/bin', 'REPO': 'mctlhq/.github', 'RUN_ID': '1',
                     'RUN_URL': 'https://example.invalid/run', 'OPEN': '', 'LIST_FAILS': '0',
                     'PROBE_RESULT': 'success', 'VERSION': '9.9.9', 'DETAIL': 'd',
-                    'WATCHDOG_MINUTES': '0', 'POLL_SECONDS': '0', 'JOBS': 'queued/'}
+                    'WATCHDOG_MINUTES': '0', 'POLL_SECONDS': '0', 'JOBS': 'queued/', 'LABEL_STATE': 'exists'}
             base['GITHUB_OUTPUT'] = str(root / 'ghout')
             base.update(env)
             done = subprocess.run(['bash', '--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script],
@@ -273,6 +325,30 @@ class Alerts(unittest.TestCase):
             self._last_out = done.stdout + done.stderr
             self._last_ghout = (root / 'ghout').read_text() if (root / 'ghout').exists() else ''
             return done.returncode, log
+
+    def test_issues_are_found_and_made_by_label(self):
+        for script in (REPORT, WATCHDOG_ALERT):
+            with self.subTest(script=script[:40]):
+                rc, log = self.run_script(script, STATE='mismatch', STATUS='queued/')
+                self.assertEqual(rc, 1)
+                self.assertIn('labels=codex-canary', log)
+                self.assertIn('github-actions[bot]', script)
+                self.assertIn('issue create --repo mctlhq/.github --title', log)
+                self.assertIn('--label codex-canary', log)
+                self.assertNotIn('-X POST', log)
+
+    def test_missing_label_is_created_first(self):
+        rc, log = self.run_script(REPORT, STATE='mismatch', LABEL_STATE='missing')
+        self.assertEqual(rc, 1)
+        self.assertLess(log.index('-X POST'), log.index('issue create'))
+
+    def test_unreadable_label_opens_nothing(self):
+        for script in (REPORT, WATCHDOG_ALERT):
+            with self.subTest(script=script[:40]):
+                rc, log = self.run_script(script, STATE='mismatch', STATUS='queued/', LABEL_STATE='error')
+                self.assertNotEqual(rc, 0)
+                self.assertNotIn('issue create', log)
+                self.assertNotIn('-X POST', log)
 
     def test_report_ok_closes_an_open_issue(self):
         rc, log = self.run_script(REPORT, STATE='ok', OPEN='7')
