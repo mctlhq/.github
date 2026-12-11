@@ -181,6 +181,12 @@ jobs:
           error path visible in the changed code itself: code that turns a
           failed, partial or malformed read into an empty, zero or clean
           result is judged from the code, as P1 or P2 when it matters.
+          For P1 or P2 the breaking input must be able to reach the changed
+          code: name how it gets there. Input that can only arrive after the
+          platform's own HTTP client, parser or transport has failed to enforce
+          its protocol (conflicting or malformed headers, a body that
+          contradicts its framing) is at most P3, unless the changed code
+          itself is what accepts it in place of that check.
           Write each finding on one line, exactly as "- P1 <file>: <problem>",
           with P1 (must fix), P2 (should fix) or P3 (nit), and <file> the path
           as it appears in the diff.
