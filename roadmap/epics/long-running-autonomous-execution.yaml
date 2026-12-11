@@ -1,5 +1,8 @@
 # Coordination issue: mctlhq/.github#437. Proposed only: this manifest approves
-# no execution, rollout or pilot. The pilot waits for pilot-owner-go.
+# no execution, rollout or pilot. The unattended pilot is deliberately not a work
+# item: this schema cannot check who gave a GO or for which limits, so a closed
+# item could look like an approval. The pilot needs its own approved proposal with
+# digest-bound limits, and joins this manifest in a later PR that links it.
 apiVersion: roadmap.mctl.ai/v1alpha1
 kind: EpicDefinition
 metadata:
@@ -10,7 +13,7 @@ metadata:
 spec:
   title: Long-running Autonomous Execution
   goal: Make existing DevLoop durable, event-driven, scope-bound and independently reviewed;
-    demonstrate bounded unattended execution without bypassing human authority.
+    produce the evidence an owner needs to decide on a bounded unattended pilot.
   lifecycle: proposed
   github:
     issue:
@@ -25,7 +28,7 @@ spec:
     - id: events
       title: Event-driven execution and recovery
     - id: pilot
-      title: Evidence and separately gated pilot
+      title: Evidence for the separately gated pilot
   workItems:
     - id: bounded-merge-wait
       phase: stability
@@ -103,22 +106,6 @@ spec:
           number: 429
         - repository: mctlhq/mctl-agents
           number: 1007
-    - id: pilot-owner-go
-      phase: pilot
-      required: true
-      title: 'Owner decision on the unattended pilot: limits, budget, stop conditions and
-        a recorded GO; only the owner completes this item'
-      owner: mctlhq/.github
-      dependsOn:
-        - recovery-evidence
-    - id: unattended-pilot
-      phase: pilot
-      required: true
-      title: Bounded 6-8 hour unattended pilot within the limits of the recorded owner GO
-      owner: mctl-agents
-      dependsOn:
-        - recovery-evidence
-        - pilot-owner-go
   completion:
     mode: allRequired
   successCriteria:
@@ -128,5 +115,4 @@ spec:
       gates.
     - 'Reuse independent review epic #281 and its worker #986; no second review authority
       or automatic human approval.'
-    - Measure technical versus human wait, cost per verified outcome and unattended pilot
-      evidence under explicit limits.
+    - Measure technical versus human wait, cost per verified outcome under explicit limits.
