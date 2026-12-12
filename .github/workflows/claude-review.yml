@@ -1507,15 +1507,29 @@ jobs:
           # an API refusal costs nothing. The match is on the last result
           # entry's message only, not on the whole transcript, which also
           # carries the review prompt. Anything unreadable stays unknown.
+          # The CLI names the window it ran out of ("You've hit your 5-hour
+          # limit · resets 3:10am (UTC)", "weekly limit"), so the limit match
+          # takes an optional window word between "your" and "limit"
+          # (mctl-gitops run 48695697019 was labelled non-quota without it).
+          # "your" stays required: a bare "12-hour limit" is also how a step
+          # timeout reads, and that is not a quota block.
+          # Both result and error are read: `//` keeps an empty result and
+          # would hide a limit message carried only in error. The message is
+          # every non-blank string inside either field (error may be an
+          # object or a list); a result entry with none says nothing, so it
+          # stays unknown.
           shape=unknown
           if [ -f "$OUT" ]; then
             shape=$(jq -r '
               if type != "array" then "unknown"
               else ([.[] | select(.type == "result")] | last) as $r
+                | ([$r.result?, $r.error?] | [.. | strings
+                    | select(gsub("[[:space:]]"; "") != "")]) as $msgs
                 | if $r == null then "unknown"
                   elif (($r.total_cost_usd | type) == "number" and $r.total_cost_usd > 0) then "billed"
-                  elif (($r.result // $r.error // "") | tostring
-                        | test("hit your limit|usage limit|rate.?limit|overloaded|insufficient.*quota|credit balance|out of.*usage"; "i")) then "limit"
+                  elif ($msgs | length) == 0 then "unknown"
+                  elif ($msgs | join("\n")
+                        | test("(hit|reached) your ([0-9]+[- ]hour |weekly |daily |session )?limit|usage limit|rate.?limit|overloaded|insufficient.*quota|credit balance|out of.*usage"; "i")) then "limit"
                   else "other" end
               end' "$OUT" 2>/dev/null || echo unknown)
           fi
