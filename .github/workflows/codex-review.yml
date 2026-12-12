@@ -289,11 +289,20 @@ jobs:
             # Only our own verdict marker says which head a comment is for.
             # Here-strings, not pipes: under pipefail an early-exiting reader
             # (grep -q, head) would SIGPIPE the writer and fake a failure.
-            if ! grep -Eq "^<!-- VERDICT: [A-Z]+ head=$HEAD_SHA( |-->)" <<<"$prev"; then
+            # grep: 0 = marker for this head, 1 = none, >1 = could not tell.
+            same=0
+            grep -Eq "^<!-- VERDICT: [A-Z]+ head=$HEAD_SHA( |-->)" <<<"$prev" || same=$?
+            if [ "$same" -gt 1 ]; then
+              prev_state=unavailable
+            elif [ "$same" -eq 1 ]; then
               # grep exits 1 on no match (no findings); anything worse, or a
               # failed write, makes the findings unavailable, not empty.
               rc=0
-              grep -E '^- \*\*P[123]\*\* `' <<<"$prev" > previous.all || rc=$?
+              rm -f previous.all || rc=2
+              [ "$rc" -le 1 ] && { grep -E '^- \*\*P[123]\*\* `' <<<"$prev" > previous.all || rc=$?; }
+              # A redirect that could not open its file also exits 1; the file
+              # we just removed must exist again for "no match" to be believed.
+              if [ "$rc" -le 1 ] && [ ! -f previous.all ]; then rc=2; fi
               if [ "$rc" -le 1 ]; then
                 head -n 20 previous.all > previous.md || rc=2
               fi
