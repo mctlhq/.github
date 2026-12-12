@@ -1515,16 +1515,19 @@ jobs:
           # timeout reads, and that is not a quota block.
           # Both result and error are read: `//` keeps an empty result and
           # would hide a limit message carried only in error. A result entry
-          # with neither field says nothing, so it stays unknown.
+          # with no non-blank message in either field says nothing, so it
+          # stays unknown.
           shape=unknown
           if [ -f "$OUT" ]; then
             shape=$(jq -r '
               if type != "array" then "unknown"
               else ([.[] | select(.type == "result")] | last) as $r
+                | ([$r.result?, $r.error?] | map(select(. != null) | tostring
+                    | select(gsub("[[:space:]]"; "") != ""))) as $msgs
                 | if $r == null then "unknown"
                   elif (($r.total_cost_usd | type) == "number" and $r.total_cost_usd > 0) then "billed"
-                  elif ([$r.result, $r.error] | map(select(. != null)) | length) == 0 then "unknown"
-                  elif ([$r.result, $r.error] | map(select(. != null) | tostring) | join("\n")
+                  elif ($msgs | length) == 0 then "unknown"
+                  elif ($msgs | join("\n")
                         | test("(hit|reached) your ([0-9]+[- ]hour |weekly |daily |session )?limit|usage limit|rate.?limit|overloaded|insufficient.*quota|credit balance|out of.*usage"; "i")) then "limit"
                   else "other" end
               end' "$OUT" 2>/dev/null || echo unknown)

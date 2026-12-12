@@ -247,13 +247,22 @@ class ClassifyTest(unittest.TestCase):
                 self.assertEqual("NO_VERDICT_TRANSIENT", self.sb.outputs().get("outcome"))
 
     def test_result_entry_without_any_message_stays_unknown(self) -> None:
-        doc = result(text="", cost=0)
-        del doc[-1]["result"]
-        self.sb.write("primary", doc)
-        proc = self.sb.classify(has_fallback=False)
-        self.assertEqual(1, proc.returncode)
-        self.assertEqual("NO_VERDICT_OTHER", self.sb.outputs().get("outcome"))
-        self.assertIn("could not be read", self.sb.comment())
+        for label, fields in (
+            ("no fields", {}),
+            ("empty result", {"result": ""}),
+            ("blank result and error", {"result": "  \n", "error": ""}),
+            ("null error", {"result": "", "error": None}),
+        ):
+            with self.subTest(label):
+                doc = result(text="", cost=0)
+                del doc[-1]["result"]
+                doc[-1].update(fields)
+                self.sb.write("primary", doc)
+                self.sb.log.unlink(missing_ok=True)
+                proc = self.sb.classify(has_fallback=False)
+                self.assertEqual(1, proc.returncode)
+                self.assertEqual("NO_VERDICT_OTHER", self.sb.outputs().get("outcome"))
+                self.assertIn("could not be read", self.sb.comment())
 
     def test_unobserved_final_attempt_is_unknown_never_a_limit(self) -> None:
         # Fallback ran but wrote nothing; the primary's limit must not leak in.
