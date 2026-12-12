@@ -33,6 +33,8 @@ if args[:2] == ['pr', 'comment']:
     sys.exit(0)
 if '/comments' in joined and '--jq' in args:
     jq = args[args.index('--jq') + 1]
+    if os.environ.get('FAKE_LIST_FAIL') and '@tsv' not in jq:
+        sys.stderr.write('HTTP 502\n'); sys.exit(1)
     if '@tsv' in jq:
         if os.environ.get('FAKE_COMMENTS_FAIL'):
             sys.stderr.write('HTTP 502\n'); sys.exit(1)
@@ -61,7 +63,7 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
             for name, body in (('gh', FAKE_GH), ('codex', FAKE_CODEX)):
@@ -85,32 +87,36 @@ class Override(unittest.TestCase):
             })
             if comments_fail:
                 env['FAKE_COMMENTS_FAIL'] = '1'
+            if list_fail:
+                env['FAKE_LIST_FAIL'] = '1'
             proc = subprocess.run(['bash', '-c', GATE], env=env, capture_output=True, text=True, timeout=60)
             calls = log.read_text()
             return proc, (comment.read_text() if comment.exists() else ''), calls
 
     def test_owner_comment_naming_this_head_passes_without_codex(self):
-        proc, comment, calls = self.run_gate(f'mashkovd\t/codex-override {HEAD} loop past three rounds\n')
+        proc, comment, calls = self.run_gate(f'mashkovd\thttps://github.com/mctlhq/example/pull/7#c1\t/codex-override {HEAD} loop past three rounds\n')
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn('VERDICT: OVERRIDE head=' + HEAD + ' by=mashkovd', comment)
         self.assertNotIn('/files', calls)
+        self.assertIn('Override comment: https://github.com/mctlhq/example/pull/7#c1', comment)
+        self.assertIn('Reason: loop past three rounds', comment)
 
     def test_bare_command_without_reason_passes(self):
-        proc, _, _ = self.run_gate(f'mashkovd\t/codex-override {HEAD}\n')
+        proc, _, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n')
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_someone_else_cannot_override(self):
-        proc, comment, _ = self.run_gate(f'mctl-agents\t/codex-override {HEAD}\n')
+        proc, comment, _ = self.run_gate(f'mctl-agents\tU\t/codex-override {HEAD}\n')
         self.assertEqual(proc.returncode, 1)
         self.assertIn('VERDICT: FAIL', comment)
 
     def test_another_head_is_not_overridden(self):
-        proc, comment, _ = self.run_gate(f'mashkovd\t/codex-override {OTHER}\n')
+        proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {OTHER}\n')
         self.assertEqual(proc.returncode, 1)
         self.assertIn('VERDICT: FAIL', comment)
 
     def test_command_not_on_the_first_line_or_abbreviated_does_not_count(self):
-        for row in (f'mashkovd\tplease /codex-override {HEAD}\n', f'mashkovd\t/codex-override {HEAD[:12]}\n'):
+        for row in (f'mashkovd\tU\tplease /codex-override {HEAD}\n', f'mashkovd\tU\t/codex-override {HEAD[:12]}\n'):
             with self.subTest(row=row):
                 proc, comment, _ = self.run_gate(row)
                 self.assertEqual(proc.returncode, 1)
@@ -123,9 +129,14 @@ class Override(unittest.TestCase):
         self.assertIn('VERDICT: FAIL', comment)
 
     def test_moved_head_fails_even_with_an_override(self):
-        proc, comment, _ = self.run_gate(f'mashkovd\t/codex-override {HEAD}\n', now_head=OTHER)
+        proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n', now_head=OTHER)
         self.assertEqual(proc.returncode, 1)
         self.assertNotIn('OVERRIDE', comment)
+
+    def test_override_does_not_land_when_the_old_verdict_cannot_be_replaced(self):
+        proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n', list_fail=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn('re-run to apply the override', proc.stdout)
 
     def test_filter_reads_only_unedited_comments_by_people(self):
         self.assertIn('.user.type == "User" and .created_at == .updated_at', GATE)
