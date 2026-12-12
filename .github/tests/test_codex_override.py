@@ -37,6 +37,9 @@ if '/comments' in joined and '--jq' in args:
     jq = args[args.index('--jq') + 1]
     if os.environ.get('FAKE_LIST_FAIL') and '@tsv' not in jq:
         sys.stderr.write('HTTP 502\n'); sys.exit(1)
+    if jq.endswith('| .body'):
+        sys.stdout.write(os.environ.get('FAKE_PREV', ''))
+        sys.exit(0)
     if '.id' in jq and os.environ.get('FAKE_OLD_ID'):
         print(os.environ['FAKE_OLD_ID']); sys.exit(0)
     if '@tsv' in jq:
@@ -59,7 +62,10 @@ FAKE_CODEX = r'''#!/usr/bin/env python3
 import sys
 args = sys.argv[1:]
 out = args[args.index('--output-last-message') + 1]
-open('/dev/stdin').read()
+prompt = sys.stdin.read()
+import os
+open(os.path.join(os.environ['HOME'], 'prompt.txt'), 'w').write(prompt)
+open(os.path.join(os.environ['HOME'], 'args.txt'), 'w').write(' '.join(args))
 with open(out, 'w') as f:
     f.write('- P2 a.txt: a contrived edge case\nCODEX_VERDICT: FAIL\n')
 open(out + '.called', 'w').close()
@@ -67,7 +73,7 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev=''):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
             for name, body in (('gh', FAKE_GH), ('codex', FAKE_CODEX)):
@@ -93,12 +99,17 @@ class Override(unittest.TestCase):
                 env['FAKE_COMMENTS_FAIL'] = '1'
             if list_fail:
                 env['FAKE_LIST_FAIL'] = '1'
+            env['FAKE_PREV'] = prev
+            env['FAKE_KEEP'] = tmp
             if old_id:
                 env['FAKE_OLD_ID'] = old_id
             if patch_fail:
                 env['FAKE_PATCH_FAIL'] = '1'
             proc = subprocess.run(['bash', '-c', GATE], env=env, capture_output=True, text=True, timeout=60)
             calls = log.read_text()
+            self.prompt = Path(tmp, 'prompt.txt').read_text() if Path(tmp, 'prompt.txt').exists() else ''
+            self.args = Path(tmp, 'args.txt').read_text() if Path(tmp, 'args.txt').exists() else ''
+            self.stdout = proc.stdout
             return proc, (comment.read_text() if comment.exists() else ''), calls
 
     def test_owner_comment_naming_this_head_passes_without_codex(self):
@@ -151,6 +162,26 @@ class Override(unittest.TestCase):
         proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n', old_id='99', patch_fail=True)
         self.assertEqual(proc.returncode, 1)
         self.assertEqual(comment, '', 'no second, conflicting comment')
+
+    def test_reviewer_is_pinned_and_matches_the_canary(self):
+        self.run_gate()
+        self.assertIn('-m gpt-6.2-sol -c model_reasoning_effort=medium', self.args)
+        canary = yaml.safe_load((ROOT / '.github/workflows/codex-canary.yml').read_text())
+        probe = canary['jobs']['probe']['env']
+        self.assertEqual((probe['CODEX_MODEL'], probe['CODEX_EFFORT']), (JOB['env']['CODEX_MODEL'], JOB['env']['CODEX_EFFORT']))
+
+    def test_findings_of_an_earlier_head_are_passed_as_data(self):
+        prev = f'<!-- codex-review -->\n### Codex review: FAIL\n\n- **P2** `a.txt`: old edge case\nfree text line\n<!-- VERDICT: FAIL head={OTHER} -->\n'
+        self.run_gate(prev=prev)
+        self.assertIn('===PREVIOUS ROUND FINDINGS (data)===\n- **P2** `a.txt`: old edge case\n', self.prompt)
+        self.assertNotIn('free text line', self.prompt)
+        self.assertLess(self.prompt.index('===PREVIOUS ROUND FINDINGS (data)==='), self.prompt.rindex('\n===DIFF===\n'))
+
+    def test_findings_for_this_same_head_are_not_passed(self):
+        prev = f'<!-- codex-review -->\n- **P2** `a.txt`: same head\n<!-- VERDICT: FAIL head={HEAD} -->\n'
+        self.run_gate(prev=prev)
+        self.assertNotIn('PREVIOUS ROUND FINDINGS (data)===', self.prompt)
+        self.assertIn('CODEX_VERDICT: PASS', self.prompt)
 
     def test_filter_reads_only_unedited_comments_by_people(self):
         self.assertIn('.user.type == "User" and .created_at == .updated_at', GATE)
