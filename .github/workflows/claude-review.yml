@@ -1507,6 +1507,10 @@ jobs:
           # an API refusal costs nothing. The match is on the last result
           # entry's message only, not on the whole transcript, which also
           # carries the review prompt. Anything unreadable stays unknown.
+          # The CLI names the window it ran out of ("You've hit your 5-hour
+          # limit · resets 3:10am (UTC)", "weekly limit"), so the limit match
+          # takes an optional window word between "your" and "limit"
+          # (mctl-gitops run 48695697019 was labelled non-quota without it).
           shape=unknown
           if [ -f "$OUT" ]; then
             shape=$(jq -r '
@@ -1515,7 +1519,7 @@ jobs:
                 | if $r == null then "unknown"
                   elif (($r.total_cost_usd | type) == "number" and $r.total_cost_usd > 0) then "billed"
                   elif (($r.result // $r.error // "") | tostring
-                        | test("hit your limit|usage limit|rate.?limit|overloaded|insufficient.*quota|credit balance|out of.*usage"; "i")) then "limit"
+                        | test("hit your ([0-9]+[- ]hour |weekly |daily |session )?limit|([0-9]+[- ]hour|weekly|daily) (usage )?limit|usage limit|rate.?limit|overloaded|insufficient.*quota|credit balance|out of.*usage"; "i")) then "limit"
                   else "other" end
               end' "$OUT" 2>/dev/null || echo unknown)
           fi

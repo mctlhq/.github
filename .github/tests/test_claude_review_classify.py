@@ -195,6 +195,50 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual("NO_VERDICT_OTHER", self.sb.outputs().get("outcome"))
         self.assertIn("non-quota", self.sb.comment())
 
+    # mctl-gitops run 48695697019 (2026-12-11): the CLI's windowed wording was
+    # labelled NO_VERDICT_OTHER ("non-quota reason") by the old regex.
+    LIMIT_MESSAGES = (
+        "You've hit your 5-hour limit · resets 3:10am (UTC)",
+        "You've hit your limit · resets 3:10am (UTC)",
+        "You've hit your 12-hour limit",
+        "You've hit your weekly limit · resets Mon 9:00am (UTC)",
+        "You've reached your weekly limit",
+        "Claude AI usage limit reached|1765000000",
+        "API Error: 429 rate_limit_error",
+        "Overloaded",
+    )
+    NOT_LIMIT_MESSAGES = (
+        "tool crashed",
+        "exceeded the time limit for this step",
+        "response hit max output tokens",
+        "line length limit exceeded in file",
+        "you hit your head on the limit switch",
+    )
+
+    def test_cli_limit_wordings_are_transient(self) -> None:
+        for text in self.LIMIT_MESSAGES:
+            with self.subTest(text=text):
+                self.sb.write("primary", result(text=text, cost=0))
+                proc = self.sb.classify(has_fallback=False)
+                self.assertEqual(1, proc.returncode, proc.stdout + proc.stderr)
+                self.assertEqual("NO_VERDICT_TRANSIENT", self.sb.outputs().get("outcome"))
+
+    def test_unrelated_limit_like_text_is_not_a_limit(self) -> None:
+        for text in self.NOT_LIMIT_MESSAGES:
+            with self.subTest(text=text):
+                self.sb.write("primary", result(text=text, cost=0))
+                proc = self.sb.classify(has_fallback=False)
+                self.assertEqual(1, proc.returncode)
+                self.assertEqual("NO_VERDICT_OTHER", self.sb.outputs().get("outcome"))
+
+    def test_limit_match_also_reads_the_error_field(self) -> None:
+        doc = result(text="", cost=0)
+        del doc[-1]["result"]
+        doc[-1]["error"] = "You've hit your 5-hour limit · resets 3:10am (UTC)"
+        self.sb.write("primary", doc)
+        self.sb.classify(has_fallback=False)
+        self.assertEqual("NO_VERDICT_TRANSIENT", self.sb.outputs().get("outcome"))
+
     def test_unobserved_final_attempt_is_unknown_never_a_limit(self) -> None:
         # Fallback ran but wrote nothing; the primary's limit must not leak in.
         self.sb.write("primary", result(text=LIMIT, cost=0))
