@@ -190,6 +190,11 @@ class Override(unittest.TestCase):
         self.assertNotIn('page one', self.prompt)
         self.assertIn('Could not read earlier Codex findings', self.stdout)
 
+    def test_a_head_quoted_in_finding_text_does_not_hide_findings(self):
+        prev = f'<!-- codex-review -->\n- **P2** `a.txt`: see head={HEAD} in the log\n<!-- VERDICT: FAIL head={OTHER} -->\n'
+        self.run_gate(prev=prev)
+        self.assertIn('===PREVIOUS ROUND FINDINGS (data)===\n- **P2** `a.txt`', self.prompt)
+
     def test_previous_findings_never_lower_severity(self):
         self.run_gate()
         self.assertIn('never lower the severity of a finding', self.prompt)

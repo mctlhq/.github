@@ -286,9 +286,17 @@ jobs:
           prev_state=none
           if prev="$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
                --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- codex-review -->"))) | .body' 2>/dev/null)"; then
-            if ! printf '%s\n' "$prev" | grep -q "head=$HEAD_SHA"; then
-              printf '%s\n' "$prev" | grep -E '^- \*\*P[123]\*\* `' | head -n 20 > previous.md || true
-              [ -s previous.md ] && prev_state=listed
+            # Only our own verdict marker says which head a comment is for.
+            if ! printf '%s\n' "$prev" | grep -Eq "^<!-- VERDICT: [A-Z]+ head=$HEAD_SHA( |-->)"; then
+              # grep exits 1 on no match (no findings); anything worse, or a
+              # failed write, makes the findings unavailable, not empty.
+              rc=0
+              { printf '%s\n' "$prev" | grep -E '^- \*\*P[123]\*\* `' | head -n 20 > previous.md; } || rc=$?
+              if [ "$rc" -gt 1 ]; then
+                prev_state=unavailable
+              elif [ -s previous.md ]; then
+                prev_state=listed
+              fi
             fi
           else
             prev_state=unavailable
