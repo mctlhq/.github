@@ -38,7 +38,7 @@ if '/comments' in joined and '--jq' in args:
     if os.environ.get('FAKE_LIST_FAIL') and '@tsv' not in jq:
         sys.stderr.write('HTTP 502\n'); sys.exit(1)
     if jq.endswith('| .body'):
-        sys.stdout.write(os.environ.get('FAKE_PREV', ''))
+        sys.stdout.write(open(os.environ['FAKE_PREV_FILE']).read())
         if os.environ.get('FAKE_PREV_FAIL'):
             sys.stderr.write('HTTP 502\n'); sys.exit(1)
         sys.exit(0)
@@ -101,7 +101,9 @@ class Override(unittest.TestCase):
                 env['FAKE_COMMENTS_FAIL'] = '1'
             if list_fail:
                 env['FAKE_LIST_FAIL'] = '1'
-            env['FAKE_PREV'] = prev
+            # A file, not an env var: Linux caps one env string at 128 KiB.
+            Path(tmp, 'prev.txt').write_text(prev)
+            env['FAKE_PREV_FILE'] = str(Path(tmp, 'prev.txt'))
             if prev_fail:
                 env['FAKE_PREV_FAIL'] = '1'
             env['FAKE_KEEP'] = tmp
