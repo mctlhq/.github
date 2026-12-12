@@ -1511,8 +1511,11 @@ jobs:
           # limit · resets 3:10am (UTC)", "weekly limit"), so the limit match
           # takes an optional window word between "your" and "limit"
           # (mctl-gitops run 48695697019 was labelled non-quota without it).
+          # "your" stays required: a bare "12-hour limit" is also how a step
+          # timeout reads, and that is not a quota block.
           # Both result and error are read: `//` keeps an empty result and
-          # would hide a limit message carried only in error.
+          # would hide a limit message carried only in error. A result entry
+          # with neither field says nothing, so it stays unknown.
           shape=unknown
           if [ -f "$OUT" ]; then
             shape=$(jq -r '
@@ -1520,8 +1523,9 @@ jobs:
               else ([.[] | select(.type == "result")] | last) as $r
                 | if $r == null then "unknown"
                   elif (($r.total_cost_usd | type) == "number" and $r.total_cost_usd > 0) then "billed"
+                  elif ([$r.result, $r.error] | map(select(. != null)) | length) == 0 then "unknown"
                   elif ([$r.result, $r.error] | map(select(. != null) | tostring) | join("\n")
-                        | test("hit your ([0-9]+[- ]hour |weekly |daily |session )?limit|([0-9]+[- ]hour|weekly|daily) (usage )?limit|usage limit|rate.?limit|overloaded|insufficient.*quota|credit balance|out of.*usage"; "i")) then "limit"
+                        | test("(hit|reached) your ([0-9]+[- ]hour |weekly |daily |session )?limit|usage limit|rate.?limit|overloaded|insufficient.*quota|credit balance|out of.*usage"; "i")) then "limit"
                   else "other" end
               end' "$OUT" 2>/dev/null || echo unknown)
           fi

@@ -210,6 +210,9 @@ class ClassifyTest(unittest.TestCase):
     NOT_LIMIT_MESSAGES = (
         "tool crashed",
         "exceeded the time limit for this step",
+        "exceeded the 12-hour limit for this step",
+        "job reached the 6-hour limit and was cancelled",
+        "the weekly limit config key is deprecated",
         "response hit max output tokens",
         "line length limit exceeded in file",
         "you hit your head on the limit switch",
@@ -242,6 +245,15 @@ class ClassifyTest(unittest.TestCase):
                 self.sb.write("primary", doc)
                 self.sb.classify(has_fallback=False)
                 self.assertEqual("NO_VERDICT_TRANSIENT", self.sb.outputs().get("outcome"))
+
+    def test_result_entry_without_any_message_stays_unknown(self) -> None:
+        doc = result(text="", cost=0)
+        del doc[-1]["result"]
+        self.sb.write("primary", doc)
+        proc = self.sb.classify(has_fallback=False)
+        self.assertEqual(1, proc.returncode)
+        self.assertEqual("NO_VERDICT_OTHER", self.sb.outputs().get("outcome"))
+        self.assertIn("could not be read", self.sb.comment())
 
     def test_unobserved_final_attempt_is_unknown_never_a_limit(self) -> None:
         # Fallback ran but wrote nothing; the primary's limit must not leak in.
