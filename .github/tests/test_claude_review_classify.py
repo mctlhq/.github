@@ -236,12 +236,18 @@ class ClassifyTest(unittest.TestCase):
 
     def test_limit_match_also_reads_the_error_field(self) -> None:
         # An empty result must not hide the error: jq's `//` keeps "".
-        for label, keep_result in (("no result", False), ("empty result", True)):
+        msg = "You've hit your 5-hour limit · resets 3:10am (UTC)"
+        for label, keep_result, error in (
+            ("no result", False, msg),
+            ("empty result", True, msg),
+            ("error object", True, {"type": "rate_limit", "message": msg}),
+            ("error list", True, [msg]),
+        ):
             with self.subTest(label):
                 doc = result(text="", cost=0)
                 if not keep_result:
                     del doc[-1]["result"]
-                doc[-1]["error"] = "You've hit your 5-hour limit · resets 3:10am (UTC)"
+                doc[-1]["error"] = error
                 self.sb.write("primary", doc)
                 self.sb.classify(has_fallback=False)
                 self.assertEqual("NO_VERDICT_TRANSIENT", self.sb.outputs().get("outcome"))
@@ -252,6 +258,9 @@ class ClassifyTest(unittest.TestCase):
             ("empty result", {"result": ""}),
             ("blank result and error", {"result": "  \n", "error": ""}),
             ("null error", {"result": "", "error": None}),
+            ("empty error list", {"result": "", "error": []}),
+            ("empty error object", {"result": "", "error": {}}),
+            ("blank nested error", {"error": {"message": " ", "details": [""]}}),
         ):
             with self.subTest(label):
                 doc = result(text="", cost=0)

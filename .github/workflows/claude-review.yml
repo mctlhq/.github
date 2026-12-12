@@ -1514,16 +1514,17 @@ jobs:
           # "your" stays required: a bare "12-hour limit" is also how a step
           # timeout reads, and that is not a quota block.
           # Both result and error are read: `//` keeps an empty result and
-          # would hide a limit message carried only in error. A result entry
-          # with no non-blank message in either field says nothing, so it
+          # would hide a limit message carried only in error. The message is
+          # every non-blank string inside either field (error may be an
+          # object or a list); a result entry with none says nothing, so it
           # stays unknown.
           shape=unknown
           if [ -f "$OUT" ]; then
             shape=$(jq -r '
               if type != "array" then "unknown"
               else ([.[] | select(.type == "result")] | last) as $r
-                | ([$r.result?, $r.error?] | map(select(. != null) | tostring
-                    | select(gsub("[[:space:]]"; "") != ""))) as $msgs
+                | ([$r.result?, $r.error?] | [.. | strings
+                    | select(gsub("[[:space:]]"; "") != "")]) as $msgs
                 | if $r == null then "unknown"
                   elif (($r.total_cost_usd | type) == "number" and $r.total_cost_usd > 0) then "billed"
                   elif ($msgs | length) == 0 then "unknown"
