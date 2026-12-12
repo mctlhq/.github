@@ -38,7 +38,7 @@ if '/comments' in joined and '--jq' in args:
     if os.environ.get('FAKE_LIST_FAIL') and '@tsv' not in jq:
         sys.stderr.write('HTTP 502\n'); sys.exit(1)
     if jq.endswith('| .body'):
-        sys.stdout.write(os.environ.get('FAKE_PREV', ''))
+        sys.stdout.write(open(os.environ['FAKE_PREV_FILE']).read())
         if os.environ.get('FAKE_PREV_FAIL'):
             sys.stderr.write('HTTP 502\n'); sys.exit(1)
         sys.exit(0)
@@ -101,7 +101,9 @@ class Override(unittest.TestCase):
                 env['FAKE_COMMENTS_FAIL'] = '1'
             if list_fail:
                 env['FAKE_LIST_FAIL'] = '1'
-            env['FAKE_PREV'] = prev
+            # A file, not an env var: Linux caps one env string at 128 KiB.
+            Path(tmp, 'prev.txt').write_text(prev)
+            env['FAKE_PREV_FILE'] = str(Path(tmp, 'prev.txt'))
             if prev_fail:
                 env['FAKE_PREV_FAIL'] = '1'
             env['FAKE_KEEP'] = tmp
@@ -194,6 +196,14 @@ class Override(unittest.TestCase):
         prev = f'<!-- codex-review -->\n- **P2** `a.txt`: see head={HEAD} in the log\n<!-- VERDICT: FAIL head={OTHER} -->\n'
         self.run_gate(prev=prev)
         self.assertIn('===PREVIOUS ROUND FINDINGS (data)===\n- **P2** `a.txt`', self.prompt)
+
+    def test_more_than_twenty_findings_are_cut_not_dropped(self):
+        lines = ''.join(f'- **P3** `a.txt`: nit {i}\n' for i in range(5000))
+        prev = f'<!-- codex-review -->\n{lines}<!-- VERDICT: FAIL head={OTHER} -->\n'
+        self.run_gate(prev=prev)
+        self.assertIn('nit 19\n', self.prompt)
+        self.assertNotIn('nit 20\n', self.prompt)
+        self.assertNotIn('unavailable:', self.prompt)
 
     def test_previous_findings_never_lower_severity(self):
         self.run_gate()
