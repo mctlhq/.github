@@ -26,6 +26,8 @@ log = os.environ['FAKE_LOG']
 with open(log, 'a') as f:
     f.write('gh ' + ' '.join(args) + '\n')
 joined = ' '.join(args)
+if '-X' in args and 'PATCH' in args:
+    sys.exit(1 if os.environ.get('FAKE_PATCH_FAIL') else 0)
 if args[:2] == ['pr', 'comment']:
     body = args[args.index('--body-file') + 1]
     with open(os.environ['FAKE_COMMENT'], 'w') as out:
@@ -35,6 +37,8 @@ if '/comments' in joined and '--jq' in args:
     jq = args[args.index('--jq') + 1]
     if os.environ.get('FAKE_LIST_FAIL') and '@tsv' not in jq:
         sys.stderr.write('HTTP 502\n'); sys.exit(1)
+    if '.id' in jq and os.environ.get('FAKE_OLD_ID'):
+        print(os.environ['FAKE_OLD_ID']); sys.exit(0)
     if '@tsv' in jq:
         if os.environ.get('FAKE_COMMENTS_FAIL'):
             sys.stderr.write('HTTP 502\n'); sys.exit(1)
@@ -63,7 +67,7 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
             for name, body in (('gh', FAKE_GH), ('codex', FAKE_CODEX)):
@@ -89,6 +93,10 @@ class Override(unittest.TestCase):
                 env['FAKE_COMMENTS_FAIL'] = '1'
             if list_fail:
                 env['FAKE_LIST_FAIL'] = '1'
+            if old_id:
+                env['FAKE_OLD_ID'] = old_id
+            if patch_fail:
+                env['FAKE_PATCH_FAIL'] = '1'
             proc = subprocess.run(['bash', '-c', GATE], env=env, capture_output=True, text=True, timeout=60)
             calls = log.read_text()
             return proc, (comment.read_text() if comment.exists() else ''), calls
@@ -137,6 +145,12 @@ class Override(unittest.TestCase):
         proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n', list_fail=True)
         self.assertEqual(proc.returncode, 1)
         self.assertIn('re-run to apply the override', proc.stdout)
+        self.assertEqual(comment, '', 'nothing is posted when the old verdict cannot be found')
+
+    def test_override_does_not_land_when_the_old_verdict_cannot_be_edited(self):
+        proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n', old_id='99', patch_fail=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(comment, '', 'no second, conflicting comment')
 
     def test_filter_reads_only_unedited_comments_by_people(self):
         self.assertIn('.user.type == "User" and .created_at == .updated_at', GATE)

@@ -140,20 +140,24 @@ jobs:
           # One comment per PR, updated on each run; its VERDICT line names the
           # head it belongs to. If the old comment cannot be found or edited,
           # post a new one (the check result does not depend on the comment).
-          # Returns non-zero when the comment list could not be read (a new
-          # comment is still posted) or nothing could be written.
+          # Best effort by default: post a new comment when the old one cannot be
+          # found or edited. With "strict" (the override's audit trail) nothing
+          # is written unless the old verdict is replaced in place or provably
+          # absent, and any failure returns non-zero.
           publish_comment() {
-            local ids old_id listed=0
+            local mode="${1:-}" ids old_id listed=0
             ids="$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
               --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- codex-review -->"))) | .id' \
               2>/dev/null)" || listed=1
+            if [ "$mode" = strict ] && [ "$listed" -ne 0 ]; then return 1; fi
             old_id="$(printf '%s\n' "$ids" | grep -v '^$' | tail -n 1 || true)"
-            if [ "$listed" -eq 0 ] && [ -n "$old_id" ] \
-               && gh api -X PATCH "repos/$REPO/issues/comments/$old_id" -F body=@comment.md >/dev/null 2>&1; then
-              return 0
+            if [ "$listed" -eq 0 ] && [ -n "$old_id" ]; then
+              if gh api -X PATCH "repos/$REPO/issues/comments/$old_id" -F body=@comment.md >/dev/null 2>&1; then
+                return 0
+              fi
+              if [ "$mode" = strict ]; then return 1; fi
             fi
-            gh pr comment "$PR" --repo "$REPO" --body-file comment.md || return 1
-            return "$listed"
+            gh pr comment "$PR" --repo "$REPO" --body-file comment.md || [ "$mode" != strict ]
           }
 
           # Fork and trust gates come before every early exit, so no skip below
@@ -216,7 +220,7 @@ jobs:
             } > comment.md
             # The review comment is the override's audit trail: if the old
             # verdict could not be found and replaced, the override does not land.
-            if ! publish_comment; then
+            if ! publish_comment strict; then
               echo "::error::Could not replace the Codex review comment; re-run to apply the override."
               exit 1
             fi
@@ -375,7 +379,7 @@ jobs:
             echo "_Head commit \`$HEAD_SHA\`_"
             echo "<!-- VERDICT: $result head=$HEAD_SHA -->"
           } > comment.md
-          publish_comment || true
+          publish_comment
 
           if [ "$result" != "PASS" ]; then
             echo "::error::Codex found P1/P2 findings or gave no PASS verdict."
