@@ -39,6 +39,8 @@ if '/comments' in joined and '--jq' in args:
         sys.stderr.write('HTTP 502\n'); sys.exit(1)
     if jq.endswith('| .body'):
         sys.stdout.write(os.environ.get('FAKE_PREV', ''))
+        if os.environ.get('FAKE_PREV_FAIL'):
+            sys.stderr.write('HTTP 502\n'); sys.exit(1)
         sys.exit(0)
     if '.id' in jq and os.environ.get('FAKE_OLD_ID'):
         print(os.environ['FAKE_OLD_ID']); sys.exit(0)
@@ -73,7 +75,7 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev=''):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
             for name, body in (('gh', FAKE_GH), ('codex', FAKE_CODEX)):
@@ -100,6 +102,8 @@ class Override(unittest.TestCase):
             if list_fail:
                 env['FAKE_LIST_FAIL'] = '1'
             env['FAKE_PREV'] = prev
+            if prev_fail:
+                env['FAKE_PREV_FAIL'] = '1'
             env['FAKE_KEEP'] = tmp
             if old_id:
                 env['FAKE_OLD_ID'] = old_id
@@ -176,6 +180,20 @@ class Override(unittest.TestCase):
         self.assertIn('===PREVIOUS ROUND FINDINGS (data)===\n- **P2** `a.txt`: old edge case\n', self.prompt)
         self.assertNotIn('free text line', self.prompt)
         self.assertLess(self.prompt.index('===PREVIOUS ROUND FINDINGS (data)==='), self.prompt.rindex('\n===DIFF===\n'))
+
+    def test_a_failed_later_page_is_reported_not_passed_as_findings(self):
+        # Page one arrives, then the next page fails: the partial findings are
+        # dropped and the prompt says the read failed.
+        prev = f'<!-- codex-review -->\n- **P2** `a.txt`: page one\n<!-- VERDICT: FAIL head={OTHER} -->\n'
+        self.run_gate(prev=prev, prev_fail=True)
+        self.assertIn('===PREVIOUS ROUND FINDINGS (data)===\nunavailable:', self.prompt)
+        self.assertNotIn('page one', self.prompt)
+        self.assertIn('Could not read earlier Codex findings', self.stdout)
+
+    def test_previous_findings_never_lower_severity(self):
+        self.run_gate()
+        self.assertIn('never lower the severity of a finding', self.prompt)
+        self.assertNotIn('such a variant is at most P3', self.prompt)
 
     def test_findings_for_this_same_head_are_not_passed(self):
         prev = f'<!-- codex-review -->\n- **P2** `a.txt`: same head\n<!-- VERDICT: FAIL head={HEAD} -->\n'
