@@ -124,7 +124,7 @@ jobs:
       MAX_CONTEXT_BYTES: '60000'
       # The reviewer is pinned here, not left to the runner's ~/.codex/config.toml,
       # so a change of model or effort is a reviewed change. Keep codex-canary.yml
-      # on the same values (test_codex_canary.py checks it).
+      # on the same values (test_codex_override.py checks it).
       CODEX_MODEL: 'gpt-6.2-sol'
       CODEX_EFFORT: 'medium'
     steps:
@@ -287,11 +287,16 @@ jobs:
           if prev="$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
                --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- codex-review -->"))) | .body' 2>/dev/null)"; then
             # Only our own verdict marker says which head a comment is for.
-            if ! printf '%s\n' "$prev" | grep -Eq "^<!-- VERDICT: [A-Z]+ head=$HEAD_SHA( |-->)"; then
+            # Here-strings, not pipes: under pipefail an early-exiting reader
+            # (grep -q, head) would SIGPIPE the writer and fake a failure.
+            if ! grep -Eq "^<!-- VERDICT: [A-Z]+ head=$HEAD_SHA( |-->)" <<<"$prev"; then
               # grep exits 1 on no match (no findings); anything worse, or a
               # failed write, makes the findings unavailable, not empty.
               rc=0
-              { printf '%s\n' "$prev" | grep -E '^- \*\*P[123]\*\* `' | head -n 20 > previous.md; } || rc=$?
+              grep -E '^- \*\*P[123]\*\* `' <<<"$prev" > previous.all || rc=$?
+              if [ "$rc" -le 1 ]; then
+                head -n 20 previous.all > previous.md || rc=2
+              fi
               if [ "$rc" -gt 1 ]; then
                 prev_state=unavailable
               elif [ -s previous.md ]; then

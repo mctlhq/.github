@@ -84,7 +84,7 @@ jobs:
     permissions: {}
     env:
       CODEX_TIMEOUT: '300'
-      # Same reviewer as codex-review.yml (test_codex_canary.py checks it).
+      # Same reviewer as codex-review.yml (test_codex_override.py checks it).
       CODEX_MODEL: 'gpt-6.2-sol'
       CODEX_EFFORT: 'medium'
       # Words a finding about the planted bug is expected to use (ERE, any case).

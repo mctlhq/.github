@@ -195,6 +195,14 @@ class Override(unittest.TestCase):
         self.run_gate(prev=prev)
         self.assertIn('===PREVIOUS ROUND FINDINGS (data)===\n- **P2** `a.txt`', self.prompt)
 
+    def test_more_than_twenty_findings_are_cut_not_dropped(self):
+        lines = ''.join(f'- **P3** `a.txt`: nit {i}\n' for i in range(5000))
+        prev = f'<!-- codex-review -->\n{lines}<!-- VERDICT: FAIL head={OTHER} -->\n'
+        self.run_gate(prev=prev)
+        self.assertIn('nit 19\n', self.prompt)
+        self.assertNotIn('nit 20\n', self.prompt)
+        self.assertNotIn('unavailable:', self.prompt)
+
     def test_previous_findings_never_lower_severity(self):
         self.run_gate()
         self.assertIn('never lower the severity of a finding', self.prompt)
