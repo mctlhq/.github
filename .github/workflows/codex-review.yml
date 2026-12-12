@@ -66,6 +66,14 @@ name: Codex PR review (reusable)
 # - The verdict is bound to the head commit: if the PR head moves while the
 #   diff is read, the check fails and the newer run reviews it. One comment
 #   per PR is updated in place.
+# - Owner override: a reviewer loop that keeps finding new edge cases is
+#   stopped by a person, not by editing the ruleset. A login in
+#   OVERRIDE_ACTORS posts a PR comment whose first line is exactly
+#   `/codex-override <full 40-character head SHA> [reason]` and re-runs the
+#   failed check. The run then passes for that head only and records who
+#   overrode it; any new push needs a new review. The comment must be unedited
+#   and the head must still be that SHA. Comments that cannot be read mean no
+#   override, never a pass: Codex then reviews as usual.
 
 on:
   workflow_call:
@@ -108,6 +116,8 @@ jobs:
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       AUTHOR: ${{ github.event.pull_request.user.login }}
       TRUSTED_AUTHORS: 'mashkovd mctl-agents[bot] mctl-codex[bot] mctl-lab-bot[bot] mctl-gitops-pr[bot] dependabot[bot]'
+      # Who may pass one head by hand with /codex-override. People only.
+      OVERRIDE_ACTORS: 'mashkovd'
       SKIP_PATHS: ${{ inputs.skip_paths }}
       CONVENTIONS: ${{ inputs.conventions }}
       MAX_DIFF_BYTES: ${{ inputs.max_diff_bytes }}
@@ -126,6 +136,29 @@ jobs:
           work="$(mktemp -d)"
           trap 'rm -rf "$work"' EXIT
           cd "$work"
+
+          # One comment per PR, updated on each run; its VERDICT line names the
+          # head it belongs to. If the old comment cannot be found or edited,
+          # post a new one (the check result does not depend on the comment).
+          # Best effort by default: post a new comment when the old one cannot be
+          # found or edited. With "strict" (the override's audit trail) nothing
+          # is written unless the old verdict is replaced in place or provably
+          # absent, and any failure returns non-zero.
+          publish_comment() {
+            local mode="${1:-}" ids old_id listed=0
+            ids="$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- codex-review -->"))) | .id' \
+              2>/dev/null)" || listed=1
+            if [ "$mode" = strict ] && [ "$listed" -ne 0 ]; then return 1; fi
+            old_id="$(printf '%s\n' "$ids" | grep -v '^$' | tail -n 1 || true)"
+            if [ "$listed" -eq 0 ] && [ -n "$old_id" ]; then
+              if gh api -X PATCH "repos/$REPO/issues/comments/$old_id" -F body=@comment.md >/dev/null 2>&1; then
+                return 0
+              fi
+              if [ "$mode" = strict ]; then return 1; fi
+            fi
+            gh pr comment "$PR" --repo "$REPO" --body-file comment.md || [ "$mode" != strict ]
+          }
 
           # Fork and trust gates come before every early exit, so no skip below
           # can turn a fork or an untrusted author into a passing check.
@@ -146,6 +179,55 @@ jobs:
           if [ "$AUTHOR" = "mctl-agents[bot]" ] && [[ "$HEAD_REF" == release-please--* ]]; then
             echo "release-please PR; Codex review skipped."; exit 0
           fi
+
+          # --- owner override (start) ---
+          # Unedited comments by people only; login and first line, tab-separated
+          # (@tsv escapes tabs and newlines inside the values).
+          override_by=""; override_url=""; override_reason=""
+          if overrides="$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+               --jq '.[] | select(.user.type == "User" and .created_at == .updated_at) | [.user.login, .html_url, ((.body // "") | split("\n")[0] | rtrimstr("\r"))] | @tsv')"; then
+            while IFS=$'\t' read -r login url first || [ -n "${login:-}" ]; do
+              case " $OVERRIDE_ACTORS " in *" $login "*) ;; *) continue ;; esac
+              if [[ "$first" =~ ^/codex-override\ ([0-9a-f]{40})([[:space:]].*)?$ ]] \
+                 && [ "${BASH_REMATCH[1]}" = "$HEAD_SHA" ]; then
+                override_by="$login"
+                override_url="$url"
+                override_reason="$(printf '%s' "${BASH_REMATCH[2]}" | tr -cd '[:alnum:][:space:].,;:()/_#-' | cut -c1-200)"
+              fi
+            done <<< "$overrides"
+          else
+            echo "::warning::Could not read the PR comments; no owner override applies and Codex reviews as usual."
+          fi
+          if [ -n "$override_by" ]; then
+            # The override names one head; it never carries over to a newer one.
+            now_head="$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)"
+            if [ "$now_head" != "$HEAD_SHA" ]; then
+              echo "::error::PR head moved from $HEAD_SHA to $now_head; the override named the old head."
+              exit 1
+            fi
+            {
+              echo "<!-- codex-review -->"
+              echo "### Codex review: OVERRIDDEN"
+              echo
+              echo "Passed by hand by @$override_by with \`/codex-override\` for this head only; the next push is reviewed again."
+              case "$override_url" in
+                https://github.com/*) echo; echo "Override comment: $override_url" ;;
+              esac
+              if [ -n "${override_reason// /}" ]; then echo; echo "Reason:$override_reason"; fi
+              echo
+              echo "_Head commit \`$HEAD_SHA\`_"
+              echo "<!-- VERDICT: OVERRIDE head=$HEAD_SHA by=$override_by -->"
+            } > comment.md
+            # The review comment is the override's audit trail: if the old
+            # verdict could not be found and replaced, the override does not land.
+            if ! publish_comment strict; then
+              echo "::error::Could not replace the Codex review comment; re-run to apply the override."
+              exit 1
+            fi
+            echo "Owner override by $override_by for $HEAD_SHA; Codex review skipped."
+            exit 0
+          fi
+          # --- owner override (end) ---
 
           # Both sides of a rename count, so moving code into a skipped path
           # still gets reviewed.
@@ -211,6 +293,12 @@ jobs:
           error path visible in the changed code itself: code that turns a
           failed, partial or malformed read into an empty, zero or clean
           result is judged from the code, as P1 or P2 when it matters.
+          For P1 or P2 the breaking input must be able to reach the changed
+          code: name how it gets there. Input that can only arrive after the
+          platform's own HTTP client, parser or transport has failed to enforce
+          its protocol (conflicting or malformed headers, a body that
+          contradicts its framing) is at most P3, unless the changed code
+          itself is what accepts it in place of that check.
           Write each finding on one line, exactly as "- P1 <file>: <problem>",
           with P1 (must fix), P2 (should fix) or P3 (nit), and <file> the path
           as it appears in the diff.
@@ -291,17 +379,7 @@ jobs:
             echo "_Head commit \`$HEAD_SHA\`_"
             echo "<!-- VERDICT: $result head=$HEAD_SHA -->"
           } > comment.md
-          # One comment per PR, updated on each run; its VERDICT line names the
-          # head it belongs to. If the old comment cannot be found or edited,
-          # post a new one (the check result does not depend on the comment).
-          old_id="$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- codex-review -->"))) | .id' \
-            2>/dev/null | tail -n 1 || true)"
-          if [ -n "$old_id" ] && gh api -X PATCH "repos/$REPO/issues/comments/$old_id" -F body=@comment.md >/dev/null 2>&1; then
-            :
-          else
-            gh pr comment "$PR" --repo "$REPO" --body-file comment.md || true
-          fi
+          publish_comment
 
           if [ "$result" != "PASS" ]; then
             echo "::error::Codex found P1/P2 findings or gave no PASS verdict."

@@ -1,0 +1,161 @@
+"""codex-review.yml: the owner override passes one head, and nothing else does.
+
+The gate's script is read straight out of the workflow file and run for real,
+with `gh` and `codex` as stand-ins, so nothing here talks to GitHub or Codex.
+"""
+import os
+from pathlib import Path
+import stat
+import subprocess
+import tempfile
+import unittest
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+REVIEW = yaml.safe_load((ROOT / '.github/workflows/codex-review.yml').read_text())
+JOB = REVIEW['jobs']['review']
+GATE = JOB['steps'][0]['run']
+HEAD = 'a' * 40
+OTHER = 'b' * 40
+
+FAKE_GH = r'''#!/usr/bin/env python3
+import os, sys
+args = sys.argv[1:]
+log = os.environ['FAKE_LOG']
+with open(log, 'a') as f:
+    f.write('gh ' + ' '.join(args) + '\n')
+joined = ' '.join(args)
+if '-X' in args and 'PATCH' in args:
+    sys.exit(1 if os.environ.get('FAKE_PATCH_FAIL') else 0)
+if args[:2] == ['pr', 'comment']:
+    body = args[args.index('--body-file') + 1]
+    with open(os.environ['FAKE_COMMENT'], 'w') as out:
+        out.write(open(body).read())
+    sys.exit(0)
+if '/comments' in joined and '--jq' in args:
+    jq = args[args.index('--jq') + 1]
+    if os.environ.get('FAKE_LIST_FAIL') and '@tsv' not in jq:
+        sys.stderr.write('HTTP 502\n'); sys.exit(1)
+    if '.id' in jq and os.environ.get('FAKE_OLD_ID'):
+        print(os.environ['FAKE_OLD_ID']); sys.exit(0)
+    if '@tsv' in jq:
+        if os.environ.get('FAKE_COMMENTS_FAIL'):
+            sys.stderr.write('HTTP 502\n'); sys.exit(1)
+        sys.stdout.write(os.environ.get('FAKE_OVERRIDES', ''))
+    sys.exit(0)
+if '/files' in joined:
+    print('a.txt'); sys.exit(0)
+if 'application/vnd.github.v3.diff' in joined:
+    print('diff --git a/a.txt b/a.txt'); sys.exit(0)
+if '.head.sha' in joined:
+    print(os.environ['FAKE_NOW_HEAD']); sys.exit(0)
+if '/contents/' in joined:
+    sys.stderr.write('HTTP 404\n'); sys.exit(1)
+sys.exit(0)
+'''
+
+FAKE_CODEX = r'''#!/usr/bin/env python3
+import sys
+args = sys.argv[1:]
+out = args[args.index('--output-last-message') + 1]
+open('/dev/stdin').read()
+with open(out, 'w') as f:
+    f.write('- P2 a.txt: a contrived edge case\nCODEX_VERDICT: FAIL\n')
+open(out + '.called', 'w').close()
+'''
+
+
+class Override(unittest.TestCase):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False):
+        with tempfile.TemporaryDirectory() as tmp:
+            bindir = Path(tmp, 'bin'); bindir.mkdir()
+            for name, body in (('gh', FAKE_GH), ('codex', FAKE_CODEX)):
+                path = bindir / name
+                path.write_text(body)
+                path.chmod(path.stat().st_mode | stat.S_IEXEC)
+            log = Path(tmp, 'log'); log.write_text('')
+            comment = Path(tmp, 'comment.md')
+            env = {k: str(v) for k, v in JOB['env'].items() if '${{' not in str(v)}
+            env.update({
+                'PATH': f'{bindir}:{os.environ["PATH"]}',
+                'HOME': tmp,
+                'EVENT': 'pull_request_target',
+                'REPO': 'mctlhq/example', 'PR': '7',
+                'HEAD_SHA': HEAD, 'BASE_SHA': 'c' * 40,
+                'HEAD_REPO': 'mctlhq/example', 'HEAD_REF': 'fix/x',
+                'AUTHOR': 'mashkovd', 'SKIP_PATHS': '', 'CONVENTIONS': '',
+                'MAX_DIFF_BYTES': '400000',
+                'FAKE_LOG': str(log), 'FAKE_COMMENT': str(comment),
+                'FAKE_OVERRIDES': overrides, 'FAKE_NOW_HEAD': now_head,
+            })
+            if comments_fail:
+                env['FAKE_COMMENTS_FAIL'] = '1'
+            if list_fail:
+                env['FAKE_LIST_FAIL'] = '1'
+            if old_id:
+                env['FAKE_OLD_ID'] = old_id
+            if patch_fail:
+                env['FAKE_PATCH_FAIL'] = '1'
+            proc = subprocess.run(['bash', '-c', GATE], env=env, capture_output=True, text=True, timeout=60)
+            calls = log.read_text()
+            return proc, (comment.read_text() if comment.exists() else ''), calls
+
+    def test_owner_comment_naming_this_head_passes_without_codex(self):
+        proc, comment, calls = self.run_gate(f'mashkovd\thttps://github.com/mctlhq/example/pull/7#c1\t/codex-override {HEAD} loop past three rounds\n')
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn('VERDICT: OVERRIDE head=' + HEAD + ' by=mashkovd', comment)
+        self.assertNotIn('/files', calls)
+        self.assertIn('Override comment: https://github.com/mctlhq/example/pull/7#c1', comment)
+        self.assertIn('Reason: loop past three rounds', comment)
+
+    def test_bare_command_without_reason_passes(self):
+        proc, _, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n')
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_someone_else_cannot_override(self):
+        proc, comment, _ = self.run_gate(f'mctl-agents\tU\t/codex-override {HEAD}\n')
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn('VERDICT: FAIL', comment)
+
+    def test_another_head_is_not_overridden(self):
+        proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {OTHER}\n')
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn('VERDICT: FAIL', comment)
+
+    def test_command_not_on_the_first_line_or_abbreviated_does_not_count(self):
+        for row in (f'mashkovd\tU\tplease /codex-override {HEAD}\n', f'mashkovd\tU\t/codex-override {HEAD[:12]}\n'):
+            with self.subTest(row=row):
+                proc, comment, _ = self.run_gate(row)
+                self.assertEqual(proc.returncode, 1)
+                self.assertIn('VERDICT: FAIL', comment)
+
+    def test_unreadable_comments_mean_a_normal_review_not_a_pass(self):
+        proc, comment, _ = self.run_gate(comments_fail=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn('Could not read the PR comments', proc.stdout)
+        self.assertIn('VERDICT: FAIL', comment)
+
+    def test_moved_head_fails_even_with_an_override(self):
+        proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n', now_head=OTHER)
+        self.assertEqual(proc.returncode, 1)
+        self.assertNotIn('OVERRIDE', comment)
+
+    def test_override_does_not_land_when_the_old_verdict_cannot_be_replaced(self):
+        proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n', list_fail=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn('re-run to apply the override', proc.stdout)
+        self.assertEqual(comment, '', 'nothing is posted when the old verdict cannot be found')
+
+    def test_override_does_not_land_when_the_old_verdict_cannot_be_edited(self):
+        proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n', old_id='99', patch_fail=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(comment, '', 'no second, conflicting comment')
+
+    def test_filter_reads_only_unedited_comments_by_people(self):
+        self.assertIn('.user.type == "User" and .created_at == .updated_at', GATE)
+        self.assertNotIn('[bot]', JOB['env']['OVERRIDE_ACTORS'])
+
+
+if __name__ == '__main__':
+    unittest.main()
