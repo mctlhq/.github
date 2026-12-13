@@ -383,12 +383,14 @@ jobs:
               BEGIN { hint = "other" }
               {
                 line = tolower($0)
-                if (line !~ /^(error:|not logged in|you.ve hit your usage limit|your workspace is out of credits|rate limit|quota exceeded|unauthorized|please log in)/) next
+                gsub(/\033\[[0-9;]*m/, "", line)
+                sub(/^\[[0-9][^]]*\][[:space:]]*/, "", line)
+                if (line !~ /^(error:|not logged in|logged out|you.ve hit your usage limit|your workspace is out of credits|rate limit|quota exceeded|unauthorized|please log in)/) next
                 # Keep the last specific error even if a generic failure follows.
                 if (line ~ /workspace is out of credits/) hint = "credits"
                 else if (line ~ /usage limit|insufficient_quota|quota exceeded/) hint = "quota"
                 else if (line ~ /rate[ _-]?limit|too many requests|status 429/) hint = "rate-limit"
-                else if (line ~ /not logged in|please log in|unauthorized|status 401|token.*expired|refresh_token_reused/) hint = "auth"
+                else if (line ~ /not logged in|logged out|please log in|unauthorized|status 401|token.*expired|refresh_token_reused/) hint = "auth"
                 else if (line ~ /timed out|timeout|connection refused|connection reset|dns error/) hint = "connection"
               }
               END { print hint }

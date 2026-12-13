@@ -127,6 +127,8 @@ class Override(unittest.TestCase):
             (1, "ERROR: You've hit your usage limit.", "quota"),
             (1, "ERROR: unexpected status 429 Too Many Requests", "rate-limit"),
             (1, "ERROR: unexpected status 401 Unauthorized", "auth"),
+            (1, "Logged out", "auth"),
+            (1, "[2026-12-13T08:00:00Z] \033[31mERROR:\033[0m Your workspace is out of credits.", "credits"),
             (1, "ERROR: Connection timed out", "connection"),
             (126, "", "cli-not-executable"),
             (127, "", "cli-missing"),
