@@ -380,16 +380,18 @@ jobs:
               126) echo cli-not-executable; return ;;
             esac
             LC_ALL=C awk '
-              { line = tolower($0) }
-              line ~ /^(error:|not logged in|you.ve hit your usage limit|your workspace is out of credits|rate limit|quota exceeded|unauthorized|please log in)/ { last = line }
-              END {
-                if (last ~ /workspace is out of credits/) print "credits"
-                else if (last ~ /usage limit|insufficient_quota|quota exceeded/) print "quota"
-                else if (last ~ /rate[ _-]?limit|too many requests|status 429/) print "rate-limit"
-                else if (last ~ /not logged in|please log in|unauthorized|status 401|token.*expired|refresh_token_reused/) print "auth"
-                else if (last ~ /timed out|timeout|connection refused|connection reset|dns error/) print "connection"
-                else print "other"
+              BEGIN { hint = "other" }
+              {
+                line = tolower($0)
+                if (line !~ /^(error:|not logged in|you.ve hit your usage limit|your workspace is out of credits|rate limit|quota exceeded|unauthorized|please log in)/) next
+                # Keep the last specific error even if a generic failure follows.
+                if (line ~ /workspace is out of credits/) hint = "credits"
+                else if (line ~ /usage limit|insufficient_quota|quota exceeded/) hint = "quota"
+                else if (line ~ /rate[ _-]?limit|too many requests|status 429/) hint = "rate-limit"
+                else if (line ~ /not logged in|please log in|unauthorized|status 401|token.*expired|refresh_token_reused/) hint = "auth"
+                else if (line ~ /timed out|timeout|connection refused|connection reset|dns error/) hint = "connection"
               }
+              END { print hint }
             ' codex.log
           }
 
@@ -408,7 +410,7 @@ jobs:
             --output-last-message review.md - < prompt.txt > codex.log 2>&1 \
             || {
               rc=$?
-              hint="$(codex_failure_hint "$rc")" || hint=other
+              hint="$(codex_failure_hint "$rc")" || hint=log-unavailable
               case "$hint" in
                 credits) message="The reviewer workspace is out of credits. Ask its owner to refill credits, then rerun this check." ;;
                 quota) message="The reviewer reached its usage limit. Check the quota and rerun after it resets." ;;
@@ -417,14 +419,15 @@ jobs:
                 cli-missing) message="Check that codex is installed on the runner PATH." ;;
                 cli-not-executable) message="Check execute permissions for codex on the runner." ;;
                 connection) message="Check the runner connection to Codex and retry." ;;
+                log-unavailable) message="Could not classify the CLI log. Check runner storage and log access." ;;
                 *) message="Check the reviewer CLI and the Codex canary on the runner." ;;
               esac
               review_error "Codex CLI failed (exit $rc, hint: $hint). $message"
             }
           # This job starts in a fresh mktemp directory. A failed stat
           # cannot distinguish a missing file from a filesystem error.
-          if [ ! -f review.md ] || [ ! -r review.md ] || [ ! -s review.md ]; then
-            review_error "Could not verify a readable, non-empty review after Codex exited successfully. Check the CLI and runner filesystem."
+          if [ ! -f review.md ] || [ ! -r review.md ]; then
+            review_error "Could not verify a readable review file after Codex exited successfully. Check the CLI and runner filesystem."
           fi
           echo "Configured reviewer: $CODEX_MODEL (effort: $CODEX_EFFORT)"
 
@@ -490,6 +493,8 @@ jobs:
           if [ "$result" != "PASS" ]; then
             if [ "$verdict_rc" -gt 1 ] || [ "$p12_rc" -gt 1 ] || [ "$pub_rc" -gt 1 ]; then
               review_error "Could not read the review output. Check the runner and retry."
+            elif [ -z "$verdict" ]; then
+              review_error "Codex returned no non-empty review lines. Check the CLI and retry."
             elif [ "$p12_rc" = 0 ] || [ "$pub_rc" = 0 ]; then
               review_error "Codex reported P1/P2 findings. Review the Codex comment on this PR."
             else

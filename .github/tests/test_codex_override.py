@@ -138,6 +138,7 @@ cat >&2 <<'LOG'
 model: PRIVATE_DATA
 ::warning::PRIVATE_DATA
 {error}
+ERROR: Review failed
 LOG
 exit {rc}
 """
@@ -153,17 +154,23 @@ exit {rc}
                 if hint == 'credits':
                     self.assertIn('refill credits', self.summary)
 
+    def test_unavailable_log_is_not_an_unknown_cli_error(self):
+        proc, comment, _ = self.run_gate(codex='#!/bin/bash\nrm codex.log\nexit 1\n')
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(comment, '')
+        self.assertIn('hint: log-unavailable', self.summary)
+
     def test_failed_stat_does_not_claim_the_review_is_empty(self):
         # A symlink loop makes stat fail with ELOOP even when run as root.
         proc, comment, _ = self.run_gate(codex='#!/bin/bash\nln -s review.md review.md\n')
         self.assertEqual(proc.returncode, 1)
         self.assertEqual(comment, '')
-        self.assertIn('Could not verify a readable, non-empty review', self.summary)
+        self.assertIn('Could not verify a readable review file', self.summary)
         self.assertNotIn('returned no review', proc.stdout + self.summary)
 
     def test_missing_output_and_invalid_verdict_are_not_findings(self):
         for response, message in (
-            ('', 'Could not verify a readable, non-empty review'),
+            ('', 'no non-empty review lines'),
             ('Looks fine', 'did not return a final PASS verdict'),
             ('- P2 a.txt: wrong result', 'reported P1/P2 findings'),
         ):
@@ -172,8 +179,9 @@ exit {rc}
 echo 'model: PRIVATE_DATA'
 echo -n '{response}' > review.md
 """
-                proc, _, _ = self.run_gate(codex=cli)
+                proc, comment, _ = self.run_gate(codex=cli)
                 self.assertEqual(proc.returncode, 1)
+                self.assertIn('VERDICT: FAIL head=' + HEAD, comment)
                 self.assertIn(message, self.summary)
                 self.assertNotIn('PRIVATE_DATA', proc.stdout + proc.stderr + self.summary)
 
