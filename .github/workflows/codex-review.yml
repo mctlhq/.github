@@ -62,10 +62,11 @@ name: Codex PR review (reusable)
 #   format, naming a changed file, are posted, cut to a fixed length.
 # - Fail closed: no verdict line, a Codex error or any P1/P2 finding fails the
 #   check. Credits, quota and rate-limit are the exception once every usable
-#   sign-in has failed that way: the check warns, posts UNAVAILABLE, and
-#   passes. A shared capacity hit is not a code defect (the Claude reviewer
-#   already treats its usage limit the same way). Auth and every other CLI
-#   failure still fail the check.
+#   sign-in has failed that way, and none of them failed for another reason:
+#   the check warns, posts UNAVAILABLE, and passes only after that notice
+#   lands. A shared capacity hit is not a code defect (the Claude reviewer
+#   already treats its usage limit the same way). An auth failure mixed in,
+#   a missing notice, and every other CLI failure still fail the check.
 # - Fork and trusted-author gates run before every early exit. After them,
 #   Dependabot PRs (author dependabot[bot]) and release-please PRs (author
 #   mctl-agents[bot] on a release-please--* branch) pass without review
@@ -427,7 +428,7 @@ jobs:
             [ "$p" = "$first" ] || order="$order $p"
           done
 
-          rc=0; hint=""; tried=""; used=""
+          rc=0; hint=""; tried=""; used=""; blocking_hint=""
           for profile in $order; do
             # The first listed sign-in is always tried, so a broken one is
             # reported as such. Another one needs a readable sign-in file.
@@ -449,35 +450,45 @@ jobs:
             hint="$(codex_failure_hint "$rc")" || hint=log-unavailable
             tried="$tried $profile=$hint"
             # Only a failure of this sign-in is worth another one.
+            # Capacity on every attempt is transient. Any other hint, including
+            # auth on an earlier sign-in, keeps the check fail-closed.
             case "$hint" in
-              credits|quota|rate-limit|auth) echo "::warning::Codex sign-in $profile failed (hint: $hint)." ;;
-              *) break ;;
+              credits|quota|rate-limit) echo "::warning::Codex sign-in $profile failed (hint: $hint)." ;;
+              auth) blocking_hint="auth"; echo "::warning::Codex sign-in $profile failed (hint: $hint)." ;;
+              *) blocking_hint="$hint"; break ;;
             esac
           done
           if [ -z "$used" ]; then
             review_error "No usable Codex sign-in on this runner. Check the reviewer profiles."
           fi
           if [ "$rc" -ne 0 ]; then
+            if [ -z "$blocking_hint" ]; then
+              case "$hint" in
+                credits|quota|rate-limit)
+                  # Do not call it a review. The notice is the record that
+                  # none happened; if it cannot be posted, fail closed.
+                  echo "::warning::Codex reviewer hit a transient $hint on every usable sign-in — treating as non-blocking."
+                  {
+                    echo "<!-- codex-review -->"
+                    echo "### Codex review: UNAVAILABLE"
+                    echo
+                    echo "The Codex reviewer could not finish: every usable sign-in is out of capacity (\`$hint\`). This is **transient** and is *not* a code issue. The check does not block the merge. Re-run \`codex-review / review\` after capacity returns; the next push is reviewed again."
+                    echo
+                    echo "_Head commit \`$HEAD_SHA\`_"
+                    echo "<!-- VERDICT: UNAVAILABLE head=$HEAD_SHA reason=$hint -->"
+                  } > comment.md
+                  if ! publish_comment strict; then
+                    review_error "Could not post the UNAVAILABLE notice. The check does not pass without that record."
+                  fi
+                  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                    printf '### Codex review\n\nTransient capacity failure (hint: %s). Not a code issue. Sign-ins tried:%s\n' "$hint" "$tried" >> "$GITHUB_STEP_SUMMARY" || true
+                  fi
+                  exit 0
+                  ;;
+              esac
+            fi
+            hint="${blocking_hint:-$hint}"
             case "$hint" in
-              credits|quota|rate-limit)
-                # Every usable sign-in already failed this way (a different
-                # hint breaks the loop above). Do not call it a review.
-                echo "::warning::Codex reviewer hit a transient $hint on every usable sign-in — treating as non-blocking."
-                {
-                  echo "<!-- codex-review -->"
-                  echo "### Codex review: UNAVAILABLE"
-                  echo
-                  echo "The Codex reviewer could not finish: every usable sign-in is out of capacity (\`$hint\`). This is **transient** and is *not* a code issue. The check does not block the merge. Re-run \`codex-review / review\` after capacity returns; the next push is reviewed again."
-                  echo
-                  echo "_Head commit \`$HEAD_SHA\`_"
-                  echo "<!-- VERDICT: UNAVAILABLE head=$HEAD_SHA reason=$hint -->"
-                } > comment.md
-                publish_comment || true
-                if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-                  printf '### Codex review\n\nTransient capacity failure (hint: %s). Not a code issue. Sign-ins tried:%s\n' "$hint" "$tried" >> "$GITHUB_STEP_SUMMARY" || true
-                fi
-                exit 0
-                ;;
               auth) message="Check the reviewer account with codex login status on the runner and renew its sign-in." ;;
               cli-missing) message="Check that codex is installed on the runner PATH." ;;
               cli-not-executable) message="Check execute permissions for codex on the runner." ;;
