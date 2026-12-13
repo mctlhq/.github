@@ -195,6 +195,20 @@ exit {rc}
         self.assertNotIn('UNAVAILABLE', comment)
         self.assertIn('hint: auth', proc.stdout)
 
+    def test_capacity_rerun_does_not_clear_fail_on_same_head(self):
+        prev_body = (
+            '<!-- codex-review -->\n### Codex review: FAIL\n\n'
+            f'_Head commit `{HEAD}`_\n<!-- VERDICT: FAIL head={HEAD} -->\n'
+        )
+        cli = '''#!/bin/bash
+echo "ERROR: You've hit your usage limit." >&2
+exit 1
+'''
+        proc, comment, _ = self.run_gate(codex=cli, prev=prev_body)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn('already reported FAIL', proc.stdout)
+        self.assertIn('VERDICT: FAIL', prev_body)
+
     def test_unavailable_notice_must_land(self):
         cli = '''#!/bin/bash
 echo "ERROR: You've hit your usage limit." >&2

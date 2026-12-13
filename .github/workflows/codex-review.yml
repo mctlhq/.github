@@ -465,6 +465,11 @@ jobs:
             if [ -z "$blocking_hint" ]; then
               case "$hint" in
                 credits|quota|rate-limit)
+                  # A re-run while capacity is out must not replace a FAIL on
+                  # this head; that would green a check that already had P1/P2.
+                  if grep -Eq "^<!-- VERDICT: FAIL head=$HEAD_SHA( |-->)" <<<"${prev:-}"; then
+                    review_error "Codex already reported FAIL for this head; a capacity outage does not clear it. Address the findings, push a new commit, or use /codex-override."
+                  fi
                   # Do not call it a review. The notice is the record that
                   # none happened; if it cannot be posted, fail closed.
                   echo "::warning::Codex reviewer hit a transient $hint on every usable sign-in — treating as non-blocking."
