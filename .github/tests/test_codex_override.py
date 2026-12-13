@@ -75,7 +75,7 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
             for name, body in (('gh', FAKE_GH), ('codex', codex)):
@@ -98,6 +98,11 @@ class Override(unittest.TestCase):
                 'FAKE_LOG': str(log), 'FAKE_COMMENT': str(comment),
                 'FAKE_OVERRIDES': overrides, 'FAKE_NOW_HEAD': now_head,
             })
+            for name in signed_in:
+                Path(tmp, name).mkdir()
+                Path(tmp, name, 'auth.json').write_text('{}')
+            if profile:
+                env['CODEX_PROFILE'] = profile
             if comments_fail:
                 env['FAKE_COMMENTS_FAIL'] = '1'
             if list_fail:
@@ -119,6 +124,8 @@ class Override(unittest.TestCase):
             summary = Path(tmp, 'summary.md')
             self.summary = summary.read_text() if summary.exists() else ''
             self.stdout = proc.stdout
+            tries = Path(tmp, 'tries.txt')
+            self.tries = tries.read_text().split() if tries.exists() else []
             return proc, (comment.read_text() if comment.exists() else ''), calls
 
     def test_cli_failures_block_without_echoing_private_logs(self):
@@ -238,12 +245,62 @@ echo -n '{response}' > review.md
         self.assertEqual(proc.returncode, 1)
         self.assertEqual(comment, '', 'no second, conflicting comment')
 
+    BOTH = ('.codex', '.codex-mashkovd')
+
+    def codex_with(self, **failures):
+        """A codex that records its sign-in and fails for the named ones."""
+        cases = ''.join(f'  */{name}) echo "{message}" >&2; exit 1 ;;\n'
+                        for name, message in (('.codex', failures.get('main')),
+                                              ('.codex-mashkovd', failures.get('spare'))) if message)
+        return ('#!/bin/bash\necho "${CODEX_HOME##*/}" >> "$HOME/tries.txt"\n'
+                'case "$CODEX_HOME" in\n' + cases + '  *) ;;\nesac\n'
+                'while [ $# -gt 0 ]; do [ "$1" = --output-last-message ] && out="$2"; shift; done\n'
+                'echo "CODEX_VERDICT: PASS" > "$out"\n')
+
+    def test_exhausted_sign_in_falls_back_to_the_other(self):
+        for message in ("You've hit your usage limit.", 'ERROR: Your workspace is out of credits.',
+                        'Rate limit reached', 'Not logged in'):
+            with self.subTest(message=message):
+                proc, comment, _ = self.run_gate(codex=self.codex_with(main=message), signed_in=self.BOTH)
+                self.assertEqual(proc.returncode, 0, proc.stdout)
+                self.assertEqual(self.tries, ['.codex', '.codex-mashkovd'])
+                self.assertIn('Codex review: PASS', comment)
+
+    def test_runner_preference_decides_who_goes_first(self):
+        proc, _, _ = self.run_gate(codex=self.codex_with(spare="You've hit your usage limit."),
+                                   signed_in=self.BOTH, profile='.codex-mashkovd')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertEqual(self.tries, ['.codex-mashkovd', '.codex'])
+
+    def test_both_exhausted_fails_the_check(self):
+        limit = "You've hit your usage limit."
+        proc, comment, _ = self.run_gate(codex=self.codex_with(main=limit, spare=limit), signed_in=self.BOTH)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(self.tries, ['.codex', '.codex-mashkovd'])
+        self.assertIn('Sign-ins tried: .codex=quota .codex-mashkovd=quota.', proc.stdout)
+        self.assertEqual(comment, '')
+
+    def test_other_failures_do_not_spend_the_second_sign_in(self):
+        proc, _, _ = self.run_gate(codex=self.codex_with(main='error: connection reset'), signed_in=self.BOTH)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(self.tries, ['.codex'])
+
+    def test_a_spare_that_is_not_set_up_is_skipped(self):
+        for profile in (None, '.codex-mashkovd'):
+            with self.subTest(profile=profile):
+                proc, _, _ = self.run_gate(codex=self.codex_with(main="You've hit your usage limit."), profile=profile)
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertEqual(self.tries, ['.codex'])
+                self.assertIn('hint: quota', proc.stdout)
+                self.assertIn('.codex-mashkovd=skipped', proc.stdout)
+
     def test_reviewer_is_pinned_and_matches_the_canary(self):
         self.run_gate()
         self.assertIn('-m gpt-6.2-sol -c model_reasoning_effort=medium', self.args)
         canary = yaml.safe_load((ROOT / '.github/workflows/codex-canary.yml').read_text())
         probe = canary['jobs']['probe']['env']
         self.assertEqual((probe['CODEX_MODEL'], probe['CODEX_EFFORT']), (JOB['env']['CODEX_MODEL'], JOB['env']['CODEX_EFFORT']))
+        self.assertEqual(probe['CODEX_PROFILES'], JOB['env']['CODEX_PROFILES'])
 
     def test_findings_of_an_earlier_head_are_passed_as_data(self):
         prev = f'<!-- codex-review -->\n### Codex review: FAIL\n\n- **P2** `a.txt`: old edge case\nfree text line\n<!-- VERDICT: FAIL head={OTHER} -->\n'

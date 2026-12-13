@@ -2,7 +2,7 @@ name: Codex canary
 
 # codex-review.yml is a blocking gate in every caller repository, and it runs
 # on one place: the Mac mini runners labelled `codex-reviewer`, signed in to
-# one ChatGPT subscription. When that breaks, every pull request in the org
+# the owner's ChatGPT subscriptions. When all of them break, every pull request in the org
 # stops merging, and the first sign is a pile of red or queued checks. This
 # canary checks the reviewer once a day, independent of pull request traffic,
 # and opens (or updates) an issue in this repository when it is not working.
@@ -11,7 +11,8 @@ name: Codex canary
 # How the probe decides. It feeds Codex two tiny fixed diffs through the same
 # prompt, the same `codex exec` flags and the same parser as codex-review.yml
 # (test_codex_canary.py asserts the copies are identical, so the canary tests
-# what the gate actually runs):
+# what the gate actually runs). Every sign-in in CODEX_PROFILES is probed, with
+# no fallback, so a dead spare is found before it is needed:
 #   bug    - an inverted authorization check in app/auth.py. Must give
 #            CODEX_VERDICT: FAIL with a published P1/P2 finding on app/auth.py.
 #   clean  - a docstring typo fix in app/greeting.py. Must give PASS.
@@ -75,7 +76,7 @@ jobs:
     runs-on: [self-hosted, codex-reviewer]
     # The step timeout below is the bound that matters; the job limit only
     # leaves room around it.
-    timeout-minutes: 30
+    timeout-minutes: 50
     # Job-level, not workflow-level: a run stuck behind a queued probe must
     # still start its watchdog.
     concurrency:
@@ -87,6 +88,8 @@ jobs:
       # Same reviewer as codex-review.yml (test_codex_override.py checks it).
       CODEX_MODEL: 'gpt-6.2-sol'
       CODEX_EFFORT: 'medium'
+      # Same sign-ins as codex-review.yml (test_codex_override.py checks it).
+      CODEX_PROFILES: '.codex .codex-mashkovd'
       # Words a finding about the planted bug is expected to use (ERE, any case).
       PLANTED_BUG_WORDS: 'invert|revers|flip|negat|owner|admin|authori[sz]|permission|privilege|access|anyone|any user|unauthori[sz]'
     outputs:
@@ -96,8 +99,8 @@ jobs:
     steps:
       - name: Review two fixed diffs with Codex
         id: probe
-        # 2 cases x 2 attempts x CODEX_TIMEOUT (300 s) + 2 pauses = 21 min.
-        timeout-minutes: 25
+        # 2 sign-ins x (2 cases x 2 attempts x CODEX_TIMEOUT (300 s) + 2 pauses) = 42 min.
+        timeout-minutes: 45
         shell: bash
         run: |
           # Actions runs bash with -e; codex failing must be classified, not
@@ -278,7 +281,7 @@ jobs:
             { cat prompt-head.txt && printf '\n===DIFF===\n' && cat "$1"; } > prompt.txt \
               || { fail_prep "prompt.txt"; return 0; }
             # Scrubbed environment: no job variables reach Codex.
-            bounded "$CODEX_TIMEOUT" env -i HOME="$HOME" PATH="$PATH" USER="${USER:-}" LANG=en_US.UTF-8 \
+            bounded "$CODEX_TIMEOUT" env -i HOME="$HOME" CODEX_HOME="$HOME/$profile" PATH="$PATH" USER="${USER:-}" LANG=en_US.UTF-8 \
               codex exec -m "$CODEX_MODEL" -c model_reasoning_effort="$CODEX_EFFORT" --sandbox read-only --ephemeral --skip-git-repo-check \
               --output-last-message review.md - < prompt.txt > codex.log 2>&1
             rc=$?
@@ -383,15 +386,21 @@ jobs:
           }
 
           state=unknown detail="the probe loop did not run"
-          for case in bug clean; do
-            for attempt in 1 2; do
-              review_case "$case.diff"
-              classify "$case"
-              [ "$state" = ok ] && break
-              echo "$case attempt $attempt: $state - $detail"
-              [ "$attempt" = 1 ] && sleep 30
+          for profile in $CODEX_PROFILES; do
+            for case in bug clean; do
+              for attempt in 1 2; do
+                review_case "$case.diff"
+                classify "$case"
+                [ "$state" = ok ] && break
+                echo "$profile $case attempt $attempt: $state - $detail"
+                [ "$attempt" = 1 ] && sleep 30
+              done
+              [ "$state" = ok ] || break
             done
-            [ "$state" = ok ] || break
+            if [ "$state" != ok ]; then
+              detail="$detail [sign-in $profile]"
+              break
+            fi
           done
 
           version="$(codex --version 2>/dev/null | head -n 1)" || version=""
@@ -468,7 +477,7 @@ jobs:
             no-output)     what="\`codex exec\` exited 0 but wrote no answer file, so codex-review.yml fails every pull request." ;;
             *)             what="The canary could not determine whether Codex works (probe job result: \`$PROBE_RESULT\`). This is an unknown, not a pass." ;;
           esac
-          body=$(printf '%s\n\n- state: `%s`\n- codex version: `%s`\n- detail: %s\n- run: %s\n\ncodex-review.yml is a blocking check in every caller repository, so pull requests there cannot merge while this lasts. Check the Codex sign-in of the `codex-reviewer` macOS user on the Mac mini (`codex login status`) and its quota. This issue closes itself on the next passing canary run.\n' \
+          body=$(printf '%s\n\n- state: `%s`\n- codex version: `%s`\n- detail: %s\n- run: %s\n\ncodex-review.yml is a blocking check in every caller repository. It falls back to another sign-in on credits, quota, rate-limit and auth failures, so pull requests stop merging only when that cannot help. Check the named Codex sign-in of the `codex-reviewer` macOS user on the Mac mini (`CODEX_HOME=~/<sign-in> codex login status`) and its quota. This issue closes itself on the next passing canary run.\n' \
             "$what" "$STATE" "$VERSION" "$DETAIL" "$RUN_URL")
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$REPO" --body "$body"
