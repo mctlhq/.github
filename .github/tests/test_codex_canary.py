@@ -115,6 +115,10 @@ esac
 calls=$(cat "@COUNTER@" 2>/dev/null || echo 0)
 echo $((calls + 1)) > "@COUNTER@"
 mode="@MODE@"
+if [ "$mode" = deadmain ]; then
+  case "$CODEX_HOME" in */.codex) echo "Not logged in. Run codex login." >&2; exit 1 ;; esac
+  mode=good
+fi
 if [ "$mode" = deadspare ]; then
   case "$CODEX_HOME" in */.codex-mashkovd) echo "Not logged in. Run codex login." >&2; exit 1 ;; esac
   mode=good
@@ -220,6 +224,20 @@ class Probe(unittest.TestCase):
         out, _ = self.run_probe('deadspare')
         self.assertEqual(out['state'], 'codex-error', out)
         self.assertIn('[sign-in .codex-mashkovd]', out['detail'])
+        self.assertIn('working sign-ins: .codex', out['detail'])
+
+    def test_a_failed_first_sign_in_does_not_hide_the_spare(self):
+        out, calls = self.run_probe('deadmain')
+        self.assertEqual(out['state'], 'codex-error', out)
+        self.assertIn('[sign-in .codex]', out['detail'])
+        self.assertIn('working sign-ins: .codex-mashkovd', out['detail'])
+        self.assertEqual(calls, 4)  # two failed attempts, then both cases on the spare
+
+    def test_every_failed_sign_in_is_named(self):
+        out, _ = self.run_probe('quota')
+        self.assertIn('[sign-in .codex];', out['detail'])
+        self.assertIn('[sign-in .codex-mashkovd]', out['detail'])
+        self.assertNotIn('working sign-ins', out['detail'])
 
     def test_one_blip_is_retried(self):
         out, calls = self.run_probe('flaky')

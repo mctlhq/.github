@@ -386,6 +386,9 @@ jobs:
           }
 
           state=unknown detail="the probe loop did not run"
+          # A failed sign-in does not end the probe: the others are still checked,
+          # so a spare is observed while the first one is down.
+          failed_state="" failed_detail="" healthy=""
           for profile in $CODEX_PROFILES; do
             for case in bug clean; do
               for attempt in 1 2; do
@@ -397,11 +400,17 @@ jobs:
               done
               [ "$state" = ok ] || break
             done
-            if [ "$state" != ok ]; then
-              detail="$detail [sign-in $profile]"
-              break
+            if [ "$state" = ok ]; then
+              healthy="$healthy $profile"
+            else
+              failed_state="${failed_state:-$state}"
+              failed_detail="${failed_detail:+$failed_detail; }$detail [sign-in $profile]"
             fi
           done
+          if [ -n "$failed_state" ]; then
+            state="$failed_state"
+            detail="$failed_detail${healthy:+; working sign-ins:$healthy}"
+          fi
 
           version="$(codex --version 2>/dev/null | head -n 1)" || version=""
           version="${version:-unknown}"
@@ -411,7 +420,7 @@ jobs:
             echo "state=$state"
             echo "version=$version"
             echo "detail<<CANARY_EOF"
-            printf '%s\n' "${detail:-none}" | cut -c1-1500
+            printf '%s\n' "${detail:-none}" | cut -c1-4000
             echo "CANARY_EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -468,7 +477,7 @@ jobs:
               ;;
             codex-error)
               case "$DETAIL" in
-                *"(hint: credits)"*) what="The reviewer workspace is out of credits. Ask its owner to refill credits, then rerun the canary." ;;
+                *"(hint: credits)"*) what="A reviewer sign-in is out of credits (the detail names it). Ask its workspace owner to refill credits, then rerun the canary." ;;
                 *) what="Codex failed on the reviewer runner. Check the diagnostic hint below." ;;
               esac ;;
             codex-timeout) what="\`codex exec\` did not finish on a tiny diff." ;;
