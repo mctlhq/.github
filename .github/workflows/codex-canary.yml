@@ -386,6 +386,9 @@ jobs:
           }
 
           state=unknown detail="the probe loop did not run"
+          # A failed sign-in does not end the probe: the others are still checked,
+          # so a spare is observed while the first one is down.
+          failed_state="" failed_detail="" healthy=""
           for profile in $CODEX_PROFILES; do
             for case in bug clean; do
               for attempt in 1 2; do
@@ -397,11 +400,17 @@ jobs:
               done
               [ "$state" = ok ] || break
             done
-            if [ "$state" != ok ]; then
-              detail="$detail [sign-in $profile]"
-              break
+            if [ "$state" = ok ]; then
+              healthy="$healthy $profile"
+            else
+              failed_state="${failed_state:-$state}"
+              failed_detail="${failed_detail:+$failed_detail; }$detail [sign-in $profile]"
             fi
           done
+          if [ -n "$failed_state" ]; then
+            state="$failed_state"
+            detail="$failed_detail${healthy:+; working sign-ins:$healthy}"
+          fi
 
           version="$(codex --version 2>/dev/null | head -n 1)" || version=""
           version="${version:-unknown}"
