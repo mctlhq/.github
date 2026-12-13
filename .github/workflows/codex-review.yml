@@ -6,9 +6,12 @@ name: Codex PR review (reusable)
 # model; see that file's history for the review rounds behind each rule.
 #
 # Runs on the self-hosted Mac mini runners labelled `codex-reviewer`, where
-# Codex is signed in with the owner's ChatGPT subscription. No API key is used
-# or stored. Every runner shares that one subscription, so more runners add
-# parallelism, not quota.
+# Codex is signed in with the owner's ChatGPT subscriptions. No API key is used
+# or stored. Each sign-in is its own CODEX_HOME directory under the runner
+# user's HOME, listed in CODEX_PROFILES. A runner starts with the one its
+# `.env` file names in CODEX_PROFILE (default: the first listed); when that one
+# is out of credits or quota, rate limited or signed out, the same job tries the
+# next. Runners that share a sign-in add parallelism, not quota.
 #
 # Caller (put it at .github/workflows/codex-review.yml in the repository):
 #
@@ -127,6 +130,8 @@ jobs:
       # on the same values (test_codex_override.py checks it).
       CODEX_MODEL: 'gpt-6.2-sol'
       CODEX_EFFORT: 'medium'
+      # The sign-ins (see the header). codex-canary.yml probes every one.
+      CODEX_PROFILES: '.codex .codex-mashkovd'
     steps:
       - name: Review the diff with Codex
         shell: bash
@@ -406,32 +411,67 @@ jobs:
             exit 1
           }
 
-          # Scrubbed environment: no GH_TOKEN or other job variables reach Codex.
-          env -i HOME="$HOME" PATH="$PATH" USER="${USER:-}" LANG=en_US.UTF-8 \
-            codex exec -m "$CODEX_MODEL" -c model_reasoning_effort="$CODEX_EFFORT" --sandbox read-only --ephemeral --skip-git-repo-check \
-            --output-last-message review.md - < prompt.txt > codex.log 2>&1 \
-            || {
-              rc=$?
-              hint="$(codex_failure_hint "$rc")" || hint=log-unavailable
-              case "$hint" in
-                credits) message="The reviewer workspace is out of credits. Ask its owner to refill credits, then rerun this check." ;;
-                quota) message="The reviewer reached its usage limit. Check the quota and rerun after it resets." ;;
-                rate-limit) message="Codex was rate limited. Wait before retrying this check." ;;
-                auth) message="Check the reviewer account with codex login status on the runner and renew its sign-in." ;;
-                cli-missing) message="Check that codex is installed on the runner PATH." ;;
-                cli-not-executable) message="Check execute permissions for codex on the runner." ;;
-                connection) message="Check the runner connection to Codex and retry." ;;
-                log-unavailable) message="Could not classify the CLI log. Check runner storage and log access." ;;
-                *) message="Check the reviewer CLI and the Codex canary on the runner." ;;
-              esac
-              review_error "Codex CLI failed (exit $rc, hint: $hint). $message"
-            }
+          # The runner's own sign-in first, then the others in listed order.
+          first="${CODEX_PROFILE:-${CODEX_PROFILES%% *}}"
+          case " $CODEX_PROFILES " in
+            *" $first "*) ;;
+            *) echo "::warning::CODEX_PROFILE names no listed sign-in; starting with the first listed one."
+               first="${CODEX_PROFILES%% *}" ;;
+          esac
+          order="$first"
+          for p in $CODEX_PROFILES; do
+            [ "$p" = "$first" ] || order="$order $p"
+          done
+
+          rc=0; hint=""; tried=""; used=""
+          for profile in $order; do
+            # The first listed sign-in is always tried, so a broken one is
+            # reported as such. Another one needs a readable sign-in file.
+            if [ "$profile" != "${CODEX_PROFILES%% *}" ] && [ ! -r "$HOME/$profile/auth.json" ]; then
+              echo "::warning::Codex sign-in $profile has no readable auth.json on this runner; skipped."
+              continue
+            fi
+            # An answer or log of the previous attempt must not be read as this one's.
+            rm -f review.md codex.log
+            rc=0
+            # Scrubbed environment: no GH_TOKEN or other job variables reach Codex.
+            env -i HOME="$HOME" CODEX_HOME="$HOME/$profile" PATH="$PATH" USER="${USER:-}" LANG=en_US.UTF-8 \
+              codex exec -m "$CODEX_MODEL" -c model_reasoning_effort="$CODEX_EFFORT" --sandbox read-only --ephemeral --skip-git-repo-check \
+              --output-last-message review.md - < prompt.txt > codex.log 2>&1 \
+              || rc=$?
+            used="$profile"
+            [ "$rc" -ne 0 ] || break
+            hint="$(codex_failure_hint "$rc")" || hint=log-unavailable
+            tried="$tried $profile=$hint"
+            # Only a failure of this sign-in is worth another one.
+            case "$hint" in
+              credits|quota|rate-limit|auth) echo "::warning::Codex sign-in $profile failed (hint: $hint)." ;;
+              *) break ;;
+            esac
+          done
+          if [ -z "$used" ]; then
+            review_error "No usable Codex sign-in on this runner. Check the reviewer profiles."
+          fi
+          if [ "$rc" -ne 0 ]; then
+            case "$hint" in
+              credits) message="The reviewer workspace is out of credits. Ask its owner to refill credits, then rerun this check." ;;
+              quota) message="The reviewer reached its usage limit. Check the quota and rerun after it resets." ;;
+              rate-limit) message="Codex was rate limited. Wait before retrying this check." ;;
+              auth) message="Check the reviewer account with codex login status on the runner and renew its sign-in." ;;
+              cli-missing) message="Check that codex is installed on the runner PATH." ;;
+              cli-not-executable) message="Check execute permissions for codex on the runner." ;;
+              connection) message="Check the runner connection to Codex and retry." ;;
+              log-unavailable) message="Could not classify the CLI log. Check runner storage and log access." ;;
+              *) message="Check the reviewer CLI and the Codex canary on the runner." ;;
+            esac
+            review_error "Codex CLI failed (exit $rc, hint: $hint). $message Sign-ins tried:$tried."
+          fi
           # This job starts in a fresh mktemp directory. A failed stat
           # cannot distinguish a missing file from a filesystem error.
           if [ ! -f review.md ] || [ ! -r review.md ]; then
             review_error "Could not verify a readable review file after Codex exited successfully. Check the CLI and runner filesystem."
           fi
-          echo "Configured reviewer: $CODEX_MODEL (effort: $CODEX_EFFORT)"
+          echo "Configured reviewer: $CODEX_MODEL (effort: $CODEX_EFFORT, sign-in: $used)"
 
           # Normalise once into a file. set -e fails the step if review.md
           # cannot be read; never scan it through a pipe into `grep -q`,

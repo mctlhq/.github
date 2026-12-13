@@ -115,6 +115,10 @@ esac
 calls=$(cat "@COUNTER@" 2>/dev/null || echo 0)
 echo $((calls + 1)) > "@COUNTER@"
 mode="@MODE@"
+if [ "$mode" = deadspare ]; then
+  case "$CODEX_HOME" in */.codex-mashkovd) echo "Not logged in. Run codex login." >&2; exit 1 ;; esac
+  mode=good
+fi
 if [ "$mode" = flaky ]; then
   if [ "$calls" = 0 ]; then echo "stream error" >&2; exit 1; fi
   mode=good
@@ -210,12 +214,17 @@ class Probe(unittest.TestCase):
         out, calls = self.run_probe('good')
         self.assertEqual(out['state'], 'ok', out)
         self.assertEqual(out['version'], 'codex-cli 9.9.9')
-        self.assertEqual(calls, 2)
+        self.assertEqual(calls, 4)  # two cases on each of two sign-ins
+
+    def test_a_dead_spare_sign_in_is_reported_by_name(self):
+        out, _ = self.run_probe('deadspare')
+        self.assertEqual(out['state'], 'codex-error', out)
+        self.assertIn('[sign-in .codex-mashkovd]', out['detail'])
 
     def test_one_blip_is_retried(self):
         out, calls = self.run_probe('flaky')
         self.assertEqual(out['state'], 'ok', out)
-        self.assertEqual(calls, 3)
+        self.assertEqual(calls, 5)
 
     def test_codex_errors_are_classified_without_the_log(self):
         for mode, hint in (('quota', 'quota'), ('login', 'auth'), ('credits', 'credits')):
