@@ -75,10 +75,10 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
-            for name, body in (('gh', FAKE_GH), ('codex', FAKE_CODEX)):
+            for name, body in (('gh', FAKE_GH), ('codex', codex)):
                 path = bindir / name
                 path.write_text(body)
                 path.chmod(path.stat().st_mode | stat.S_IEXEC)
@@ -88,6 +88,7 @@ class Override(unittest.TestCase):
             env.update({
                 'PATH': f'{bindir}:{os.environ["PATH"]}',
                 'HOME': tmp,
+                'GITHUB_STEP_SUMMARY': str(Path(tmp, 'summary.md')),
                 'EVENT': 'pull_request_target',
                 'REPO': 'mctlhq/example', 'PR': '7',
                 'HEAD_SHA': HEAD, 'BASE_SHA': 'c' * 40,
@@ -115,8 +116,58 @@ class Override(unittest.TestCase):
             calls = log.read_text()
             self.prompt = Path(tmp, 'prompt.txt').read_text() if Path(tmp, 'prompt.txt').exists() else ''
             self.args = Path(tmp, 'args.txt').read_text() if Path(tmp, 'args.txt').exists() else ''
+            summary = Path(tmp, 'summary.md')
+            self.summary = summary.read_text() if summary.exists() else ''
             self.stdout = proc.stdout
             return proc, (comment.read_text() if comment.exists() else ''), calls
+
+    def test_cli_failures_block_without_echoing_private_logs(self):
+        for rc, error, hint in (
+            (1, "ERROR: Your workspace is out of credits. Ask your workspace owner to refill in order to continue.", "credits"),
+            (1, "ERROR: You've hit your usage limit.", "quota"),
+            (1, "ERROR: unexpected status 429 Too Many Requests", "rate-limit"),
+            (1, "ERROR: unexpected status 401 Unauthorized", "auth"),
+            (1, "ERROR: Connection timed out", "connection"),
+            (126, "", "cli-not-executable"),
+            (127, "", "cli-missing"),
+            (1, "+ quota 401 429", "other"),
+        ):
+            with self.subTest(hint=hint):
+                cli = f"""#!/bin/bash
+cat >&2 <<'LOG'
+model: PRIVATE_DATA
+::warning::PRIVATE_DATA
+{error}
+LOG
+exit {rc}
+"""
+                proc, comment, _ = self.run_gate(codex=cli)
+                self.assertEqual(proc.returncode, 1)
+                self.assertEqual(comment, '')
+                self.assertIn('::error title=Codex review::', proc.stdout)
+                for output in (proc.stdout, self.summary):
+                    self.assertIn(f'exit {rc}, hint: {hint}', output)
+                    self.assertNotIn('PRIVATE_DATA', output)
+                    self.assertNotIn('::warning::PRIVATE_DATA', output)
+                self.assertNotIn('PRIVATE_DATA', proc.stderr)
+                if hint == 'credits':
+                    self.assertIn('refill credits', self.summary)
+
+    def test_missing_output_and_invalid_verdict_are_not_findings(self):
+        for response, message in (
+            ('', 'returned no review'),
+            ('Looks fine', 'did not return a final PASS verdict'),
+            ('- P2 a.txt: wrong result', 'reported P1/P2 findings'),
+        ):
+            with self.subTest(message=message):
+                cli = f"""#!/bin/bash
+echo 'model: PRIVATE_DATA'
+echo -n '{response}' > review.md
+"""
+                proc, _, _ = self.run_gate(codex=cli)
+                self.assertEqual(proc.returncode, 1)
+                self.assertIn(message, self.summary)
+                self.assertNotIn('PRIVATE_DATA', proc.stdout + proc.stderr + self.summary)
 
     def test_owner_comment_naming_this_head_passes_without_codex(self):
         proc, comment, calls = self.run_gate(f'mashkovd\thttps://github.com/mctlhq/example/pull/7#c1\t/codex-override {HEAD} loop past three rounds\n')

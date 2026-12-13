@@ -372,13 +372,59 @@ jobs:
             cat pr.diff
           } > prompt.txt
 
+          # Keep this classifier identical in the review and canary. Only fixed
+          # categories may leave the runner. The log can contain the entire PR.
+          codex_failure_hint() {
+            case "$1" in
+              127) echo cli-missing; return ;;
+              126) echo cli-not-executable; return ;;
+            esac
+            LC_ALL=C awk '
+              { line = tolower($0) }
+              line ~ /^(error:|not logged in|you.ve hit your usage limit|your workspace is out of credits|rate limit|quota exceeded|unauthorized|please log in)/ { last = line }
+              END {
+                if (last ~ /workspace is out of credits/) print "credits"
+                else if (last ~ /usage limit|insufficient_quota|quota exceeded/) print "quota"
+                else if (last ~ /rate[ _-]?limit|too many requests|status 429/) print "rate-limit"
+                else if (last ~ /not logged in|please log in|unauthorized|status 401|token.*expired|refresh_token_reused/) print "auth"
+                else if (last ~ /timed out|timeout|connection refused|connection reset|dns error/) print "connection"
+                else print "other"
+              }
+            ' codex.log
+          }
+
+          # Never include stderr, prompts or arbitrary model output in annotations.
+          review_error() {
+            echo "::error title=Codex review::$1"
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              printf '### Codex review\n\n%s\n' "$1" >> "$GITHUB_STEP_SUMMARY" || true
+            fi
+            exit 1
+          }
+
           # Scrubbed environment: no GH_TOKEN or other job variables reach Codex.
           env -i HOME="$HOME" PATH="$PATH" USER="${USER:-}" LANG=en_US.UTF-8 \
             codex exec -m "$CODEX_MODEL" -c model_reasoning_effort="$CODEX_EFFORT" --sandbox read-only --ephemeral --skip-git-repo-check \
             --output-last-message review.md - < prompt.txt > codex.log 2>&1 \
-            || { echo "::error::Codex failed; see the runner's own logs."; exit 1; }
-          # Which model and effort actually ran, from Codex's own header lines.
-          grep -E '^(model|reasoning effort): ' codex.log | head -n 2 | sed 's/^/codex /' || true
+            || {
+              rc=$?
+              hint="$(codex_failure_hint "$rc")" || hint=other
+              case "$hint" in
+                credits) message="The reviewer workspace is out of credits. Ask its owner to refill credits, then rerun this check." ;;
+                quota) message="The reviewer reached its usage limit. Check the quota and rerun after it resets." ;;
+                rate-limit) message="Codex was rate limited. Wait before retrying this check." ;;
+                auth) message="Check the reviewer account with codex login status on the runner and renew its sign-in." ;;
+                cli-missing) message="Check that codex is installed on the runner PATH." ;;
+                cli-not-executable) message="Check execute permissions for codex on the runner." ;;
+                connection) message="Check the runner connection to Codex and retry." ;;
+                *) message="Check the reviewer CLI and the Codex canary on the runner." ;;
+              esac
+              review_error "Codex CLI failed (exit $rc, hint: $hint). $message"
+            }
+          if [ ! -s review.md ]; then
+            review_error "Codex exited successfully but returned no review. Check the reviewer CLI and retry."
+          fi
+          echo "Configured reviewer: $CODEX_MODEL (effort: $CODEX_EFFORT)"
 
           # Normalise once into a file. set -e fails the step if review.md
           # cannot be read; never scan it through a pipe into `grep -q`,
@@ -440,6 +486,11 @@ jobs:
           publish_comment
 
           if [ "$result" != "PASS" ]; then
-            echo "::error::Codex found P1/P2 findings or gave no PASS verdict."
-            exit 1
+            if [ "$verdict_rc" -gt 1 ] || [ "$p12_rc" -gt 1 ] || [ "$pub_rc" -gt 1 ]; then
+              review_error "Could not read the review output. Check the runner and retry."
+            elif [ "$p12_rc" = 0 ] || [ "$pub_rc" = 0 ]; then
+              review_error "Codex reported P1/P2 findings. Review the Codex comment on this PR."
+            else
+              review_error "Codex did not return a final PASS verdict. Check the review format and retry."
+            fi
           fi
