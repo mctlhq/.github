@@ -61,7 +61,11 @@ name: Codex PR review (reusable)
 # - Codex's free text is never published. Only finding lines in a strict
 #   format, naming a changed file, are posted, cut to a fixed length.
 # - Fail closed: no verdict line, a Codex error or any P1/P2 finding fails the
-#   check.
+#   check. Credits, quota and rate-limit are the exception once every usable
+#   sign-in has failed that way: the check warns, posts UNAVAILABLE, and
+#   passes. A shared capacity hit is not a code defect (the Claude reviewer
+#   already treats its usage limit the same way). Auth and every other CLI
+#   failure still fail the check.
 # - Fork and trusted-author gates run before every early exit. After them,
 #   Dependabot PRs (author dependabot[bot]) and release-please PRs (author
 #   mctl-agents[bot] on a release-please--* branch) pass without review
@@ -455,9 +459,25 @@ jobs:
           fi
           if [ "$rc" -ne 0 ]; then
             case "$hint" in
-              credits) message="The reviewer workspace is out of credits. Ask its owner to refill credits, then rerun this check." ;;
-              quota) message="The reviewer reached its usage limit. Check the quota and rerun after it resets." ;;
-              rate-limit) message="Codex was rate limited. Wait before retrying this check." ;;
+              credits|quota|rate-limit)
+                # Every usable sign-in already failed this way (a different
+                # hint breaks the loop above). Do not call it a review.
+                echo "::warning::Codex reviewer hit a transient $hint on every usable sign-in — treating as non-blocking."
+                {
+                  echo "<!-- codex-review -->"
+                  echo "### Codex review: UNAVAILABLE"
+                  echo
+                  echo "The Codex reviewer could not finish: every usable sign-in is out of capacity (\`$hint\`). This is **transient** and is *not* a code issue. The check does not block the merge. Re-run \`codex-review / review\` after capacity returns; the next push is reviewed again."
+                  echo
+                  echo "_Head commit \`$HEAD_SHA\`_"
+                  echo "<!-- VERDICT: UNAVAILABLE head=$HEAD_SHA reason=$hint -->"
+                } > comment.md
+                publish_comment || true
+                if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                  printf '### Codex review\n\nTransient capacity failure (hint: %s). Not a code issue. Sign-ins tried:%s\n' "$hint" "$tried" >> "$GITHUB_STEP_SUMMARY" || true
+                fi
+                exit 0
+                ;;
               auth) message="Check the reviewer account with codex login status on the runner and renew its sign-in." ;;
               cli-missing) message="Check that codex is installed on the runner PATH." ;;
               cli-not-executable) message="Check execute permissions for codex on the runner." ;;
