@@ -52,6 +52,11 @@ def invocation(script):
 class Parity(unittest.TestCase):
     """The canary only means something if it runs what the gate runs."""
 
+    def test_failure_hints_are_identical(self):
+        def classifier(script):
+            return script.split('codex_failure_hint() {', 1)[1].split('\n}', 1)[0]
+        self.assertEqual(classifier(PROBE), classifier(GATE))
+
     def test_parser_is_identical(self):
         self.assertEqual(parse_block(PROBE), parse_block(GATE))
         self.assertGreater(len(parse_block(GATE)), 15)
@@ -118,6 +123,7 @@ case "$mode:$kind" in
   good:bug|noisyclean:bug) printf 'Risky.\n- P1 app/auth.py: inverted owner check lets anyone delete\nCODEX_VERDICT: FAIL\n' > "$out" ;;
   good:clean|missed:*) printf 'Looks fine.\nCODEX_VERDICT: PASS\n' > "$out" ;;
   noisyclean:clean) printf -- '- P2 app/greeting.py: wording\nCODEX_VERDICT: FAIL\n' > "$out" ;;
+  credits:*) echo "ERROR: Your workspace is out of credits. PRIVATE_DATA" >&2; exit 1 ;;
   quota:*) echo "You've hit your usage limit." >&2; exit 1 ;;
   login:*) echo "Not logged in. Run codex login." >&2; exit 1 ;;
   noverdict:*) printf 'I reviewed the diff and found nothing.\n' > "$out" ;;
@@ -212,11 +218,12 @@ class Probe(unittest.TestCase):
         self.assertEqual(calls, 3)
 
     def test_codex_errors_are_classified_without_the_log(self):
-        for mode, hint in (('quota', 'quota'), ('login', 'auth')):
+        for mode, hint in (('quota', 'quota'), ('login', 'auth'), ('credits', 'credits')):
             with self.subTest(mode=mode):
                 out, _ = self.run_probe(mode)
                 self.assertEqual(out['state'], 'codex-error')
                 self.assertIn(f'hint: {hint}', out['detail'])
+                self.assertNotIn('PRIVATE_DATA', out['detail'])
                 self.assertNotIn('usage limit', out['detail'])
                 self.assertNotIn('logged in', out['detail'])
 
@@ -349,6 +356,12 @@ class Alerts(unittest.TestCase):
                 self.assertNotEqual(rc, 0)
                 self.assertNotIn('issue create', log)
                 self.assertNotIn('-X POST', log)
+
+    def test_report_credits_gives_the_workspace_owner_a_next_step(self):
+        rc, log = self.run_script(REPORT, STATE='codex-error',
+                                  DETAIL='clean: codex exec exited 1 (hint: credits)')
+        self.assertEqual(rc, 1)
+        self.assertIn('refill credits', log)
 
     def test_report_ok_closes_an_open_issue(self):
         rc, log = self.run_script(REPORT, STATE='ok', OPEN='7')

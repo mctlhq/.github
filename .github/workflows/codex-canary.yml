@@ -299,6 +299,31 @@ jobs:
           }
 
           # Sets state and detail for the case just reviewed.
+          # Keep this classifier identical in the review and canary. Only fixed
+          # categories may leave the runner. The log can contain the entire PR.
+          codex_failure_hint() {
+            case "$1" in
+              127) echo cli-missing; return ;;
+              126) echo cli-not-executable; return ;;
+            esac
+            LC_ALL=C awk '
+              BEGIN { hint = "other" }
+              {
+                line = tolower($0)
+                gsub(/\033\[[0-9;]*m/, "", line)
+                sub(/^\[[0-9][^]]*\][[:space:]]*/, "", line)
+                if (line !~ /^(error:|not logged in|logged out|you.ve hit your usage limit|your workspace is out of credits|rate limit|quota exceeded|unauthorized|please log in)/) next
+                # Keep the last specific error even if a generic failure follows.
+                if (line ~ /workspace is out of credits/) hint = "credits"
+                else if (line ~ /usage limit|insufficient_quota|quota exceeded/) hint = "quota"
+                else if (line ~ /rate[ _-]?limit|too many requests|status 429/) hint = "rate-limit"
+                else if (line ~ /not logged in|logged out|please log in|unauthorized|status 401|token.*expired|refresh_token_reused/) hint = "auth"
+                else if (line ~ /timed out|timeout|connection refused|connection reset|dns error/) hint = "connection"
+              }
+              END { print hint }
+            ' codex.log
+          }
+
           classify() {
             local expected loose hint
             detail=""
@@ -312,11 +337,7 @@ jobs:
             fi
             if [ "$rc" != 0 ]; then
               # Only a category leaves the runner, never the log text.
-              hint=other
-              if grep -Eqi 'usage limit|quota|rate.?limit|429' codex.log; then hint=quota
-              elif grep -Eqi 'log ?in|logged out|unauthori[sz]ed|401|expired' codex.log; then hint=auth
-              elif [ "$rc" = 127 ]; then hint=cli-missing
-              fi
+              hint="$(codex_failure_hint "$rc")" || hint=log-unavailable
               state=codex-error detail="$1: codex exec exited $rc (hint: $hint)"
               return
             fi
@@ -436,7 +457,11 @@ jobs:
               echo "Codex canary: ok (codex $VERSION)"
               exit 0
               ;;
-            codex-error)   what="\`codex exec\` failed on the reviewer runner: the sign-in may have expired, the subscription quota may be exhausted, or the CLI is broken." ;;
+            codex-error)
+              case "$DETAIL" in
+                *"(hint: credits)"*) what="The reviewer workspace is out of credits. Ask its owner to refill credits, then rerun the canary." ;;
+                *) what="Codex failed on the reviewer runner. Check the diagnostic hint below." ;;
+              esac ;;
             codex-timeout) what="\`codex exec\` did not finish on a tiny diff." ;;
             no-verdict)    what="Codex answered without a strict \`CODEX_VERDICT\` line, so codex-review.yml fails every pull request." ;;
             mismatch)      what="Codex gave the wrong verdict on a fixed diff, missed the planted bug, or its finding did not survive codex-review.yml's parser." ;;
