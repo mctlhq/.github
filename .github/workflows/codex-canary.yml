@@ -420,7 +420,7 @@ jobs:
             echo "state=$state"
             echo "version=$version"
             echo "detail<<CANARY_EOF"
-            printf '%s\n' "${detail:-none}" | cut -c1-1500
+            printf '%s\n' "${detail:-none}" | cut -c1-4000
             echo "CANARY_EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -477,7 +477,7 @@ jobs:
               ;;
             codex-error)
               case "$DETAIL" in
-                *"(hint: credits)"*) what="The reviewer workspace is out of credits. Ask its owner to refill credits, then rerun the canary." ;;
+                *"(hint: credits)"*) what="A reviewer sign-in is out of credits (the detail names it). Ask its workspace owner to refill credits, then rerun the canary." ;;
                 *) what="Codex failed on the reviewer runner. Check the diagnostic hint below." ;;
               esac ;;
             codex-timeout) what="\`codex exec\` did not finish on a tiny diff." ;;
