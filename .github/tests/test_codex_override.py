@@ -153,9 +153,17 @@ exit {rc}
                 if hint == 'credits':
                     self.assertIn('refill credits', self.summary)
 
+    def test_failed_stat_does_not_claim_the_review_is_empty(self):
+        # A symlink loop makes stat fail with ELOOP even when run as root.
+        proc, comment, _ = self.run_gate(codex='#!/bin/bash\nln -s review.md review.md\n')
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(comment, '')
+        self.assertIn('Could not verify a readable, non-empty review', self.summary)
+        self.assertNotIn('returned no review', proc.stdout + self.summary)
+
     def test_missing_output_and_invalid_verdict_are_not_findings(self):
         for response, message in (
-            ('', 'returned no review'),
+            ('', 'Could not verify a readable, non-empty review'),
             ('Looks fine', 'did not return a final PASS verdict'),
             ('- P2 a.txt: wrong result', 'reported P1/P2 findings'),
         ):

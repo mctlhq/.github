@@ -421,8 +421,10 @@ jobs:
               esac
               review_error "Codex CLI failed (exit $rc, hint: $hint). $message"
             }
-          if [ ! -s review.md ]; then
-            review_error "Codex exited successfully but returned no review. Check the reviewer CLI and retry."
+          # This job starts in a fresh mktemp directory. A failed stat
+          # cannot distinguish a missing file from a filesystem error.
+          if [ ! -f review.md ] || [ ! -r review.md ] || [ ! -s review.md ]; then
+            review_error "Could not verify a readable, non-empty review after Codex exited successfully. Check the CLI and runner filesystem."
           fi
           echo "Configured reviewer: $CODEX_MODEL (effort: $CODEX_EFFORT)"
 
