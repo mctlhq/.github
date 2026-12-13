@@ -429,6 +429,7 @@ jobs:
             # reported as such. Another one needs a readable sign-in file.
             if [ "$profile" != "${CODEX_PROFILES%% *}" ] && [ ! -r "$HOME/$profile/auth.json" ]; then
               echo "::warning::Codex sign-in $profile has no readable auth.json on this runner; skipped."
+              tried="$tried $profile=skipped"
               continue
             fi
             # An answer or log of the previous attempt must not be read as this one's.

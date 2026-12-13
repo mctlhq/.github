@@ -292,6 +292,7 @@ echo -n '{response}' > review.md
                 self.assertNotEqual(proc.returncode, 0)
                 self.assertEqual(self.tries, ['.codex'])
                 self.assertIn('hint: quota', proc.stdout)
+                self.assertIn('.codex-mashkovd=skipped', proc.stdout)
 
     def test_reviewer_is_pinned_and_matches_the_canary(self):
         self.run_gate()
