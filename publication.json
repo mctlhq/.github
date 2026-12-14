@@ -1,17 +1,17 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "b5a8599e24837c5e4706dcc41c2fb1234f7ca13a"
+    "revision": "13a3b10ac9b1e6062d2ca1548b01127b6a9f72c4"
   },
   "files": {
     "health.json": {
-      "sha256": "da28782877045760fe500e560bcc79a6f0b724e879fb4d5a05157db982d45261"
+      "sha256": "3bc8edeb21fc6c00fa721ef2f18de6668e7234b6927859df0732466cd30c47ba"
     },
     "ready-set.json": {
-      "sha256": "dc6501b83e631340d36d43ba4f85d1a42afe9c35862fe11cc55a17560e43680b"
+      "sha256": "c38d04e55e646dfafee6621b8782764d410cb24b3a0a79481c8d00dc2978976a"
     },
     "snapshot.json": {
-      "sha256": "8822fa1d859fcfdbf0ede66c5be017835257bdf6b19fe74c7b7251db89a87cd3"
+      "sha256": "892d26716994ea599e17f321bcafb27306e507ab80844ca6b47e2815deca5693"
     }
   },
   "kind": "RoadmapPublication",
@@ -359,12 +359,12 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-13T16:11:06Z",
+    "capturedAt": "2026-12-14T06:31:17Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "b5a8599e24837c5e4706dcc41c2fb1234f7ca13a"
+    "revision": "13a3b10ac9b1e6062d2ca1548b01127b6a9f72c4"
   }
 }
