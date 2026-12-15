@@ -56,20 +56,30 @@ def state(task):
     return str(s).lower().replace("task_state_", "")
 
 
-def principals(text):
-    """Values of every `principal=<p>` field in the answer.
-
-    The fake runner writes `; `-separated fields, so a field is a whole
-    segment that starts with `principal=`; text that merely contains it
-    (`note=expected principal=x`) is not one. Segments are not stripped:
-    `principal=x ` carries the value `x `, which is not `x`.
-    """
-    return {seg[len("principal="):]
-            for seg in re.split(r"; |\n", text)
-            if seg.startswith("principal=")}
+# The two answers the fake runner may give (README.md, "deterministic fake
+# runner"). A text part is only evidence of the executor's principal when it
+# is exactly one of them.
+ANSWERS = (
+    re.compile(r"[^;\n]+ is degraded \(1 replica\); principal=(?P<p>[^;\s]+); turn \d+"),
+    re.compile(r"turn \d+; principal=(?P<p>[^;\s]+)"),
+)
 
 
-def texts(task):
+def principals(parts):
+    """Principals named by the answer, or None if any part mentions a
+    principal without being one of the specified answers."""
+    seen = set()
+    for text in parts:
+        if "principal" not in text:
+            continue
+        m = next((m for m in (a.fullmatch(text) for a in ANSWERS) if m), None)
+        if m is None:
+            return None
+        seen.add(m.group("p"))
+    return seen
+
+
+def text_parts(task):
     out = []
     for a in (task or {}).get("artifacts", []) or []:
         for p in a.get("parts", []) or []:
@@ -79,7 +89,11 @@ def texts(task):
     for p in m.get("parts", []) or []:
         if "text" in p:
             out.append(p["text"])
-    return "\n".join(out)
+    return out
+
+
+def texts(task):
+    return "\n".join(text_parts(task))
 
 
 def send(base, token, text, context_id=None, message_id=None, blocking=False):
@@ -115,7 +129,7 @@ def main():
     # The fake auth maps `spike-<principal>` to `<principal>`; step 4c checks
     # for exactly that principal, whatever --token was given.
     principal = tok[len("spike-"):] if tok.startswith("spike-") else ""
-    if not principal or principal != principal.strip():
+    if not re.fullmatch(r"[^;\s]+", principal):
         ap.error("--token must be spike-<principal> with a non-empty principal")
     origin_a = A.split("/v1")[0] if "/v1" in A else A
 
@@ -148,7 +162,7 @@ def main():
     t = texts(done)
     say(state(done) == "completed", "4a task completes, read via B", f"state={state(done)}")
     say("svc-x is degraded" in t, "4b answer carries the fake tool's evidence", t.replace("\n", " | ")[:200])
-    seen = principals(t)
+    seen = principals(text_parts(done))
     say(seen == {principal}, "4c executor saw the bearer's principal",
         "" if seen == {principal} else f"expected {{{principal!r}}}, got {seen!r}")
     say(bool(ctx) and done.get("contextId") == ctx, "4d contextId stable across replicas", f"ctx={ctx}")
