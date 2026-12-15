@@ -37,7 +37,7 @@ spec:
   workItems:
     # Until this lands the slice runs only on tenant-owned repositories.
     # mctl-gitops#2159 covers mctl-agents pods only. Owner decision
-    # 2026-11-14 (docs/plans/q4-2026-plan.md): egress off by default with an
+    # 2026-11-14: egress off by default with an
     # allowlist for agent-deploy tenants only; other new tenants stay open.
     - id: preconditions
       phase: preconditions

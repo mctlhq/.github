@@ -55,11 +55,11 @@ PASS  2a message:send without bearer refused  -- HTTP 401
 PASS  2b message:send with foreign bearer refused  -- HTTP 401
 PASS  3 send to A returns a task  -- HTTP 200, state=submitted, id='fb15dfeb-4299-58d5-a79b-2caa336ba13e'
 PASS  4a task completes, read via B  -- state=completed
-PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=namax66; turn 1
+PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=partner; turn 1
 PASS  4c executor saw the bearer's principal
 PASS  4d contextId stable across replicas  -- ctx=6735385d-d378-4600-8a8c-f6f3a6a0f8b9
-PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=namax66
-PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=namax66
+PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=partner
+PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=partner
 PASS  6 other tenant cannot continue the context  -- HTTP 200, state=rejected, text=unknown context
 PASS  7a slow task is working, seen via B  -- state=working
 PASS  7b cancel via B, canceled seen via A within 10s  -- HTTP 200, state=canceled, after 0.3s
@@ -76,8 +76,8 @@ request; 401s carry `principal=-`):
 
 ```
 spike.trace trace task=- principal=- method=POST path=/v1/message:send status=401 ms=0
-spike.trace trace task=082bcb03-8c3e-50ce-99d5-9619bdec9871 principal=namax66 method=POST path=/v1/message:send status=200 ms=42
-spike.trace trace task=9ee99f3f-013a-55e9-8644-2dcf519c323d principal=namax66 method=GET path=/v1/tasks/9ee99f3f-... status=200 ms=5
+spike.trace trace task=082bcb03-8c3e-50ce-99d5-9619bdec9871 principal=partner method=POST path=/v1/message:send status=200 ms=42
+spike.trace trace task=9ee99f3f-013a-55e9-8644-2dcf519c323d principal=partner method=GET path=/v1/tasks/9ee99f3f-... status=200 ms=5
 ```
 
 | Metric | Value |

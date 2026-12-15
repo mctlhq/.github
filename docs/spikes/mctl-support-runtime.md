@@ -83,11 +83,11 @@ PASS  2a message:send without bearer refused  -- HTTP 401
 PASS  2b message:send with foreign bearer refused  -- HTTP 401
 PASS  3 send to A returns a task  -- HTTP 200, state=submitted, id='fb15dfeb-4299-58d5-a79b-2caa336ba13e'
 PASS  4a task completes, read via B  -- state=completed
-PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=namax66; turn 1
+PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=partner; turn 1
 PASS  4c executor saw the bearer's principal
 PASS  4d contextId stable across replicas  -- ctx=6735385d-d378-4600-8a8c-f6f3a6a0f8b9
-PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=namax66
-PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=namax66
+PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=partner
+PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=partner
 PASS  6 other tenant cannot continue the context  -- HTTP 200, state=rejected, text=unknown context
 PASS  7a slow task is working, seen via B  -- state=working
 PASS  7b cancel via B, canceled seen via A within 10s  -- HTTP 200, state=canceled, after 0.3s
@@ -139,11 +139,11 @@ PASS  2a message:send without bearer refused  -- HTTP 401
 PASS  2b message:send with foreign bearer refused  -- HTTP 403
 PASS  3 send to A returns a task  -- HTTP 200, state=submitted, id='01a17a87-39b9-762e-b144-37658c56d773'
 PASS  4a task completes, read via B  -- state=completed
-PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=namax66; turn 1
+PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=partner; turn 1
 PASS  4c executor saw the bearer's principal
 PASS  4d contextId stable across replicas  -- ctx=01a17a87-39b9-777d-9d90-18b2e4441d40
-PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=namax66
-PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=namax66
+PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=partner
+PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=partner
 PASS  6 other tenant cannot continue the context  -- HTTP 404, state=-, text=
 PASS  7a slow task is working, seen via B  -- state=working
 PASS  7b cancel via B, canceled seen via A within 10s  -- HTTP 200, state=canceled, after 0.0s
@@ -195,7 +195,7 @@ the prototype as evidence, not fixed:
 - `pgStore.List` applies `LIMIT` in SQL and the status filter in Go, so a
   page whose first rows have another status comes back empty.
 - The bearer scheme is not enforced: `TrimPrefix` leaves a header without
-  `Bearer ` unchanged, so `Authorization: spike-namax66` authenticates; and
+  `Bearer ` unchanged, so `Authorization: spike-partner` authenticates; and
   where the prefix is present it is matched case-sensitively.
 
 Footprint: 21.3 MB distroless non-root image, 16.8 MB static binary, 14-15 MB
@@ -217,11 +217,11 @@ PASS  2a message:send without bearer refused  -- HTTP 401
 PASS  2b message:send with foreign bearer refused  -- HTTP 401
 PASS  3 send to A returns a task  -- HTTP 200, state=submitted, id='10ee15ff-98b4-4891-b407-3a8948bb4e20'
 PASS  4a task completes, read via B  -- state=completed
-PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=namax66; turn 1
+PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=partner; turn 1
 PASS  4c executor saw the bearer's principal
 PASS  4d contextId stable across replicas  -- ctx=6fb23dbc-ee22-43c4-b416-d76001d72657
-PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=namax66
-PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=namax66
+PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=partner
+PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=partner
 PASS  6 other tenant cannot continue the context  -- HTTP 404, state=-, text=
 PASS  7a slow task is working, seen via B  -- state=working
 PASS  7b cancel via B, canceled seen via A within 10s  -- HTTP 200, state=canceled, after 0.0s
@@ -242,11 +242,11 @@ PASS  2a message:send without bearer refused  -- HTTP 401
 PASS  2b message:send with foreign bearer refused  -- HTTP 401
 PASS  3 send to A returns a task  -- HTTP 200, state=submitted, id='1b554f47-e99b-4a00-abdd-96064a22408a'
 PASS  4a task completes, read via B  -- state=completed
-PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=namax66; turn 1
+PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=partner; turn 1
 PASS  4c executor saw the bearer's principal
 PASS  4d contextId stable across replicas  -- ctx=979c96a4-ba8b-44ea-af5a-0cee17fc4c01
-PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=namax66
-PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=namax66
+PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=partner
+PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=partner
 PASS  6 other tenant cannot continue the context  -- HTTP 404, state=-, text=
 PASS  7a slow task is working, seen via B  -- state=working
 PASS  7b cancel via B, canceled seen via A within 10s  -- HTTP 200, state=canceled, after 0.0s

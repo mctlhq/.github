@@ -14,12 +14,6 @@
   - Every former agy caller now calls Codex.
 - Codex sees only the diff plus the base branch's AGENTS.md/CLAUDE.md, not other repositories. It cannot verify cross-repository claims itself, so record the evidence for such changes here or in the diff.
 
-# Active plans
-
-- [Agent Commerce](docs/plans/agent-commerce.md): capability commerce foundation,
-  live audit and acceptance rationale (root mctlhq/.github#173). The dependency
-  graph is owned by `roadmap/epics/agent-commerce.yaml`, not by the plan.
-
 # Spike issue creation rules
 
 - Every spike issue MUST be created from the current `.github/ISSUE_TEMPLATE/spike.yml` on `main`. Before creating a spike through an API, connector, CLI, or agent, fetch the template first; do not rely on remembered or cached fields.
@@ -63,12 +57,5 @@
 - [Enterprise identity](docs/spikes/enterprise-identity.md): proposal revision 2
   for mctlhq/.github#374, separate federation and SCIM lifecycle gates; proposed
   only, DEFER stands.
-- [Commercial F0: first paid offer](docs/spikes/commercial-f0-first-offer.md): research-only
-  spike report for mctlhq/.github#428, proposed only, with a stdlib scoring model in
-  `docs/spikes/commercial-f0-first-offer/`; every conversation record is `not-run`.
-- [Commercial F1: seller payments](docs/spikes/commercial-f1-seller-payments.md):
-  seller eligibility, hosted checkout and payout research for mctlhq/.github#429,
-  proposed verdict DEFER_NO_ELIGIBLE_RAIL, with a stdlib reference model in
-  `docs/spikes/commercial-f1-seller-payments/`.
 - [Agent Connect: native-MCP collaboration](docs/spikes/agent-connect-native-mcp.md):
   feasibility report for mctlhq/.github#453, proposed only; decision pending owner.

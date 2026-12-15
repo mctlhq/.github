@@ -61,11 +61,11 @@ PASS  2a message:send without bearer refused  -- HTTP 401
 PASS  2b message:send with foreign bearer refused  -- HTTP 401
 PASS  3 send to A returns a task  -- HTTP 200, state=submitted, id='10ee15ff-98b4-4891-b407-3a8948bb4e20'
 PASS  4a task completes, read via B  -- state=completed
-PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=namax66; turn 1
+PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=partner; turn 1
 PASS  4c executor saw the bearer's principal
 PASS  4d contextId stable across replicas  -- ctx=6fb23dbc-ee22-43c4-b416-d76001d72657
-PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=namax66
-PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=namax66
+PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=partner
+PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=partner
 PASS  6 other tenant cannot continue the context  -- HTTP 404, state=-, text=
 PASS  7a slow task is working, seen via B  -- state=working
 PASS  7b cancel via B, canceled seen via A within 10s  -- HTTP 200, state=canceled, after 0.0s
@@ -85,11 +85,11 @@ PASS  2a message:send without bearer refused  -- HTTP 401
 PASS  2b message:send with foreign bearer refused  -- HTTP 401
 PASS  3 send to A returns a task  -- HTTP 200, state=submitted, id='1b554f47-e99b-4a00-abdd-96064a22408a'
 PASS  4a task completes, read via B  -- state=completed
-PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=namax66; turn 1
+PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=partner; turn 1
 PASS  4c executor saw the bearer's principal
 PASS  4d contextId stable across replicas  -- ctx=979c96a4-ba8b-44ea-af5a-0cee17fc4c01
-PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=namax66
-PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=namax66
+PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=partner
+PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=partner
 PASS  6 other tenant cannot continue the context  -- HTTP 404, state=-, text=
 PASS  7a slow task is working, seen via B  -- state=working
 PASS  7b cancel via B, canceled seen via A within 10s  -- HTTP 200, state=canceled, after 0.0s

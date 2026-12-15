@@ -3,7 +3,6 @@
   <h1>MCTL</h1>
   <h3>The AI-Native Kubernetes Platform</h3>
   <p>Your complete infrastructure stack unified: GitOps, secrets management, team isolation, and AI automation. Deploy services via a portal, REST API, or natural language.</p>
-  <p><a href="https://hub.xerj.org/contributors/mashkovd"><img src="https://hub.xerj.org/contributors/mashkovd/badge.svg" alt="XERJ Corpus Hub contributor" /></a></p>
 </div>
 
 <br>
@@ -121,7 +120,7 @@ graph LR
   end
 
   subgraph runtime ["  K3s runtime  "]
-    Tenants(["Tenant namespaces<br/>admins · labs · ovk"]):::infra
+    Tenants(["Tenant namespaces"]):::infra
     Vault(["Vault<br/>+ External Secrets"]):::data
     PG(["CloudNativePG<br/>per-service databases"]):::data
     Obs(["Observability<br/>VictoriaMetrics · Grafana · Loki"]):::data
@@ -228,7 +227,7 @@ graph LR
 
   Ingress(["Traefik ingress<br/>automated TLS · *.mctl.ai"]):::guard
 
-  subgraph ns ["  Every tenant namespace — admins · labs · ovk  "]
+  subgraph ns ["  Every tenant namespace  "]
     Svc(["tenant services"]):::tenant
     Quota(["ResourceQuota<br/>cpu · memory · pods · PVCs"]):::guard
     NetPol(["NetworkPolicy<br/>intra-namespace + egress flags"]):::guard

@@ -8,7 +8,7 @@ described in README.md. Every step prints PASS/FAIL with the evidence; the
 exit code is the number of failed steps.
 
     python3 gate/gate.py --a http://127.0.0.1:8001/v1 --b http://127.0.0.1:8002/v1 \
-        --token spike-namax66
+        --token spike-partner
 
 Only the standard library is used so the gate runs the same way for every
 candidate.
@@ -95,7 +95,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--a", required=True, help="replica A REST base, e.g. http://127.0.0.1:8001/v1")
     ap.add_argument("--b", required=True, help="replica B REST base")
-    ap.add_argument("--token", default="spike-namax66", help="bearer the fake auth accepts (prefix spike-)")
+    ap.add_argument("--token", default="spike-partner", help="bearer the fake auth accepts (prefix spike-)")
     args = ap.parse_args()
     A, B, tok = args.a.rstrip("/"), args.b.rstrip("/"), args.token
     origin_a = A.split("/v1")[0] if "/v1" in A else A
@@ -129,7 +129,7 @@ def main():
     t = texts(done)
     say(state(done) == "completed", "4a task completes, read via B", f"state={state(done)}")
     say("svc-x is degraded" in t, "4b answer carries the fake tool's evidence", t.replace("\n", " | ")[:200])
-    say("principal=namax66" in t, "4c executor saw the bearer's principal", "")
+    say("principal=partner" in t, "4c executor saw the bearer's principal", "")
     say(bool(ctx) and done.get("contextId") == ctx, "4d contextId stable across replicas", f"ctx={ctx}")
 
     # 5. continue the context via B, then via A

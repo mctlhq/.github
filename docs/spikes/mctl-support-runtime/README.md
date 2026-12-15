@@ -19,7 +19,7 @@ report is `../mctl-support-runtime.md`; the manifest is
   (`/v1` or `/`); the candidate's README states it.
 - Bearer auth in the SDK's own middleware/auth hook: the header is required;
   a token must start with `spike-`; the principal is the rest
-  (`spike-namax66` → principal `namax66`). A missing or foreign token is
+  (`spike-partner` → principal `partner`). A missing or foreign token is
   refused with 401/403 **before** the executor runs. The executor must see
   the principal through the SDK's call context (not a global).
 - Task store on Postgres through the SDK's own store (`DATABASE_URL`), one

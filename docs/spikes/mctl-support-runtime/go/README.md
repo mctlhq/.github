@@ -78,11 +78,11 @@ PASS  2a message:send without bearer refused  -- HTTP 401
 PASS  2b message:send with foreign bearer refused  -- HTTP 403
 PASS  3 send to A returns a task  -- HTTP 200, state=submitted, id='01a17a87-39b9-762e-b144-37658c56d773'
 PASS  4a task completes, read via B  -- state=completed
-PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=namax66; turn 1
+PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=partner; turn 1
 PASS  4c executor saw the bearer's principal
 PASS  4d contextId stable across replicas  -- ctx=01a17a87-39b9-777d-9d90-18b2e4441d40
-PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=namax66
-PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=namax66
+PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=partner
+PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=partner
 PASS  6 other tenant cannot continue the context  -- HTTP 404, state=-, text=
 PASS  7a slow task is working, seen via B  -- state=working
 PASS  7b cancel via B, canceled seen via A within 10s  -- HTTP 200, state=canceled, after 0.0s
@@ -237,7 +237,7 @@ produced them.
    matching tasks exist further on.
 4. **Bearer scheme is not enforced.** `strings.TrimPrefix(values[0], "Bearer ")`
    returns the header unchanged when the prefix is missing, so a bare
-   `Authorization: spike-namax66` authenticates. Where the prefix is present
+   `Authorization: spike-partner` authenticates. Where the prefix is present
    it is matched case-sensitively, while RFC 6750 treats the scheme name
    case-insensitively.
 5. **No tests for `pgStore`.** Only the gate exercises it.
