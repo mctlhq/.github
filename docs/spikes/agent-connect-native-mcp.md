@@ -51,8 +51,6 @@ All issue states below observed via GitHub on 2026-12-02 [DOC]. Reuse is a propo
 | [.github#309](https://github.com/mctlhq/.github/issues/309) | Open; shared managed team assistant research | Economics/context patterns; distinct product and ownership |
 | [.github#451](https://github.com/mctlhq/.github/issues/451) | Open; proposed self-service MCP hosting | Hosting capability if needed, not another agent runtime |
 | [.github#393](https://github.com/mctlhq/.github/issues/393) | Open; agent-native UI-optional alignment | Server-authoritative UX and policy |
-| [.github#427](https://github.com/mctlhq/.github/issues/427) | Open; commercialization planning | Product economics; no pricing/payment activation |
-| [.github#428](https://github.com/mctlhq/.github/issues/428) | Closed; first-offer research | Demand/cost framing only |
 | [telegram#1312](https://github.com/mctlhq/mctl-telegram/issues/1312) | Closed; PA threat model/phase 0 boundary | Approval UX pattern; no expansion of PA consent |
 | [telegram#1320](https://github.com/mctlhq/mctl-telegram/issues/1320) | Open; approval binding, drift checks, standing permissions via trusted UX | Exact authority revision, expiry, receipts; not transferable grants |
 | [agents#891](https://github.com/mctlhq/mctl-agents/issues/891) | Open; proposed same-user SIWC/BYOS | Policy gate; explicitly no one user's subscription funding another's work |
