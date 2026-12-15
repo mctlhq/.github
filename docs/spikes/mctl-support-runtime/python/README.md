@@ -1,7 +1,8 @@
 # Python candidate: a2a-sdk 1.2.3 + anthropic 2.3.0
 
 One vertical slice of `mctl-support` (see `../README.md`) on the official
-Python A2A SDK, two replicas on one Postgres, scored by `../gate/gate.py`.
+Python A2A SDK, two replicas on one Postgres, scored by `gate.py` (kept in the
+internal planning repository).
 
 ## Run
 
@@ -10,7 +11,8 @@ Python A2A SDK, two replicas on one Postgres, scored by `../gate/gate.py`.
 export DATABASE_URL=postgresql+asyncpg://spike:spike@127.0.0.1:55432/spike_python
 PORT=8001 REPLICA=a .venv/bin/python server.py   # replica A
 PORT=8002 REPLICA=b .venv/bin/python server.py   # replica B
-python3 ../gate/gate.py --a http://127.0.0.1:8001/v1 --b http://127.0.0.1:8002/v1
+# gate.py is kept in the internal planning repository
+python3 gate.py --a http://127.0.0.1:8001/v1 --b http://127.0.0.1:8002/v1
 ```
 
 - **REST base: `/v1`** (`create_rest_routes(handler, path_prefix="/v1")`).
@@ -49,17 +51,20 @@ store, owner scoping, event log, streaming) is the SDK's.
 Gate output, verbatim (re-run 2026-10-27 with the fixed step 7c; the first
 run on 2026-10-26 passed the same 17 steps with no code changes):
 
+The principal name in the transcripts is redacted to `partner`; everything
+else, including task and context ids, is as recorded.
+
 ```
 PASS  1 agent card served  -- HTTP 200, name='mctl-support (python spike)', interfaces=['HTTP+JSON']
 PASS  2a message:send without bearer refused  -- HTTP 401
 PASS  2b message:send with foreign bearer refused  -- HTTP 401
 PASS  3 send to A returns a task  -- HTTP 200, state=submitted, id='fb15dfeb-4299-58d5-a79b-2caa336ba13e'
 PASS  4a task completes, read via B  -- state=completed
-PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=namax66; turn 1
+PASS  4b answer carries the fake tool's evidence  -- svc-x is degraded (1 replica); principal=partner; turn 1
 PASS  4c executor saw the bearer's principal
 PASS  4d contextId stable across replicas  -- ctx=6735385d-d378-4600-8a8c-f6f3a6a0f8b9
-PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=namax66
-PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=namax66
+PASS  5a context continued on B sees turn 1 (written by A)  -- turn 2; principal=partner
+PASS  5b context continued on A sees turns 1-2 (one written by B)  -- turn 3; principal=partner
 PASS  6 other tenant cannot continue the context  -- HTTP 200, state=rejected, text=unknown context
 PASS  7a slow task is working, seen via B  -- state=working
 PASS  7b cancel via B, canceled seen via A within 10s  -- HTTP 200, state=canceled, after 0.3s
@@ -76,8 +81,8 @@ request; 401s carry `principal=-`):
 
 ```
 spike.trace trace task=- principal=- method=POST path=/v1/message:send status=401 ms=0
-spike.trace trace task=082bcb03-8c3e-50ce-99d5-9619bdec9871 principal=namax66 method=POST path=/v1/message:send status=200 ms=42
-spike.trace trace task=9ee99f3f-013a-55e9-8644-2dcf519c323d principal=namax66 method=GET path=/v1/tasks/9ee99f3f-... status=200 ms=5
+spike.trace trace task=082bcb03-8c3e-50ce-99d5-9619bdec9871 principal=partner method=POST path=/v1/message:send status=200 ms=42
+spike.trace trace task=9ee99f3f-013a-55e9-8644-2dcf519c323d principal=partner method=GET path=/v1/tasks/9ee99f3f-... status=200 ms=5
 ```
 
 | Metric | Value |

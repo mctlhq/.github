@@ -49,7 +49,7 @@ the proposal design, not re-observed at these pins.
 | Attention routing (mctl-agents#757) | mctl-agents | spike code only | spike, not deployed `[CODE]` | `docs/spikes/757/attention.py` | a second notification router |
 | Events envelope v1 | .github | Valkey Streams, producers ACL'd | contract in this repo; streams `mctl:events:{telegram,github,synthetic}`; producer deployment `unknown (not observed)` | `events/README.md` | an unverified webhook path |
 | Assistant Catalog / Managed Runtime (mctl-telegram#1002, #1088, #1092) | mctl-telegram | AssistantInstall | in source; epic `active`; runtime `unknown (not observed)` | `internal/assistant/catalog.go` | a second install/revocation record |
-| Support A2A task store (#243) | mctl-support | Postgres task store | deployed `0.4.1`, tenants `namax66,karabu`, run token read-only and tenant-bound `[CONFIG]` | `src/mctl_support/admission.py` | a support-owned scheduler |
+| Support A2A task store (#243) | mctl-support | Postgres task store | deployed `0.4.1`, two design-partner tenants, run token read-only and tenant-bound `[CONFIG]` | `src/mctl_support/admission.py` | a support-owned scheduler |
 | Usage ledger (`agent-finops`) | mctl-api | ledger | in source (`handlers_usage.go`) `[CODE]`; epic `completed` `[DOC]` | `docs/model-usage-ledger.md` | a parallel budget ledger |
 
 ### Boundaries (normative for the proposal)

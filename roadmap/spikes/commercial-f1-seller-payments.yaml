@@ -22,5 +22,3 @@ spec:
     - DEFER_NO_ELIGIBLE_RAIL
   execution:
     devloop: true
-  evidence:
-    report: docs/spikes/commercial-f1-seller-payments.md

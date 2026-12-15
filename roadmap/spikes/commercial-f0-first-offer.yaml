@@ -20,5 +20,3 @@ spec:
     - STOP
   execution:
     devloop: true
-  evidence:
-    report: docs/spikes/commercial-f0-first-offer.md

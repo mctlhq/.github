@@ -1,7 +1,8 @@
 # mctl-support runtime spike (S-1, .github#249)
 
 Three prototypes of one identical vertical slice, one per candidate runtime,
-measured by `gate/gate.py` against two replicas on a shared Postgres. The
+measured by `gate.py` (kept in the internal planning repository) against two
+replicas on a shared Postgres. The
 report is `../mctl-support-runtime.md`; the manifest is
 `roadmap/spikes/mctl-support-runtime.yaml`.
 
@@ -19,7 +20,7 @@ report is `../mctl-support-runtime.md`; the manifest is
   (`/v1` or `/`); the candidate's README states it.
 - Bearer auth in the SDK's own middleware/auth hook: the header is required;
   a token must start with `spike-`; the principal is the rest
-  (`spike-namax66` → principal `namax66`). A missing or foreign token is
+  (`spike-partner` → principal `partner`). A missing or foreign token is
   refused with 401/403 **before** the executor runs. The executor must see
   the principal through the SDK's call context (not a global).
 - Task store on Postgres through the SDK's own store (`DATABASE_URL`), one
@@ -50,7 +51,8 @@ report is `../mctl-support-runtime.md`; the manifest is
 ```
 docker run -d --name spike-support-pg -e POSTGRES_PASSWORD=spike -e POSTGRES_USER=spike -p 55432:5432 postgres:17-alpine
 # per candidate: see its README for the two replica commands, then
-python3 gate/gate.py --a http://127.0.0.1:8001/v1 --b http://127.0.0.1:8002/v1
+# gate.py is kept in the internal planning repository
+python3 gate.py --a http://127.0.0.1:8001/v1 --b http://127.0.0.1:8002/v1
 ```
 
 ## Real-Anthropic smoke (separate, never part of the gate)
