@@ -14,7 +14,8 @@ cd go
 go build -o spike-support-go .
 PORT=8011 REPLICA=a ./spike-support-go &      # DATABASE_URL defaults to the spike DSN
 PORT=8012 REPLICA=b ./spike-support-go &
-python3 ../gate/gate.py --a http://127.0.0.1:8011/v1 --b http://127.0.0.1:8012/v1
+# gate.py is kept in the internal planning repository
+python3 gate.py --a http://127.0.0.1:8011/v1 --b http://127.0.0.1:8012/v1
 ```
 
 Env: `PORT` (default 8011), `REPLICA` (log prefix and trace field),

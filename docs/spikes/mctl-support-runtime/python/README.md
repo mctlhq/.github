@@ -1,7 +1,8 @@
 # Python candidate: a2a-sdk 1.2.3 + anthropic 2.3.0
 
 One vertical slice of `mctl-support` (see `../README.md`) on the official
-Python A2A SDK, two replicas on one Postgres, scored by `../gate/gate.py`.
+Python A2A SDK, two replicas on one Postgres, scored by `gate.py` (kept in the
+internal planning repository).
 
 ## Run
 
@@ -10,7 +11,8 @@ Python A2A SDK, two replicas on one Postgres, scored by `../gate/gate.py`.
 export DATABASE_URL=postgresql+asyncpg://spike:spike@127.0.0.1:55432/spike_python
 PORT=8001 REPLICA=a .venv/bin/python server.py   # replica A
 PORT=8002 REPLICA=b .venv/bin/python server.py   # replica B
-python3 ../gate/gate.py --a http://127.0.0.1:8001/v1 --b http://127.0.0.1:8002/v1
+# gate.py is kept in the internal planning repository
+python3 gate.py --a http://127.0.0.1:8001/v1 --b http://127.0.0.1:8002/v1
 ```
 
 - **REST base: `/v1`** (`create_rest_routes(handler, path_prefix="/v1")`).

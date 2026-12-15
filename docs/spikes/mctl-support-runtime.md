@@ -2,7 +2,8 @@
 
 Manifest: `roadmap/spikes/mctl-support-runtime.yaml` · Issue: mctlhq/.github#249 ·
 Epic: `tenant-support-agent`, work item `s-1-runtime` (.github#243) ·
-Prototypes and gate: `docs/spikes/mctl-support-runtime/`.
+Prototypes: `docs/spikes/mctl-support-runtime/`; the gate script is kept in
+the internal planning repository.
 
 ## Question
 
@@ -20,7 +21,8 @@ checked only as a compatibility gate of the TypeScript prototype?
   deterministic fake tool loop with one tool, cancel of an in-flight loop from
   the other replica, context continuation across replicas, other-tenant
   isolation, duplicate-message idempotency, terminal-task rule.
-- Gate: `gate/gate.py` (standard library only), run against two replicas of
+- Gate: `gate.py` (standard library only; kept in the internal planning
+  repository, not in this one), run against two replicas of
   each candidate sharing one `postgres:17-alpine`. Output recorded verbatim,
   except that the principal name in every transcript is redacted to
   `partner` (task and context ids are as recorded). Their `PASS 4c` lines

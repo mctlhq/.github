@@ -1,7 +1,8 @@
 # TypeScript candidate (Node 24, Bun as a compatibility gate)
 
 `@a2a-js/sdk` 1.3.0 (Express REST binding + Postgres task store) and
-`@anthropic-ai/sdk` 1.3.0. Contract: `../README.md`; scoring: `../gate/gate.py`.
+`@anthropic-ai/sdk` 1.3.0. Contract: `../README.md`; scoring: `gate.py`, kept in
+the internal planning repository.
 
 ## Run
 
@@ -21,7 +22,8 @@ PORT=8022 REPLICA=b node --import ./node_modules/tsx/dist/loader.mjs src/server.
 PORT=8021 REPLICA=a bun run src/server.ts
 PORT=8022 REPLICA=b bun run src/server.ts
 
-python3 ../gate/gate.py --a http://127.0.0.1:8021/v1 --b http://127.0.0.1:8022/v1
+# gate.py is kept in the internal planning repository
+python3 gate.py --a http://127.0.0.1:8021/v1 --b http://127.0.0.1:8022/v1
 ```
 
 `DATABASE_URL` overrides the default `postgres://spike:spike@127.0.0.1:55432/spike_ts`.
