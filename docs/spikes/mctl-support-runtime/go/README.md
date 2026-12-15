@@ -72,6 +72,9 @@ be run against an external implementation.
 
 ### Gate output (verbatim, re-run 2026-10-27 with the fixed step 7c)
 
+The principal name in the transcripts is redacted to `partner`; everything
+else, including task and context ids, is as recorded.
+
 ```
 PASS  1 agent card served  -- HTTP 200, name='mctl-support (go spike)', interfaces=['HTTP+JSON']
 PASS  2a message:send without bearer refused  -- HTTP 401

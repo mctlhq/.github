@@ -53,6 +53,9 @@ B on 8022 for both gate runs below; nothing else differs from the commands above
 
 ## Measurements
 
+The principal name in the transcripts is redacted to `partner`; everything
+else, including task and context ids, is as recorded.
+
 ### Gate, Node 24.22.1 (verbatim, re-run 2026-10-27 with the fixed step 7c; A on 8023, B on 8022, see note above)
 
 ```

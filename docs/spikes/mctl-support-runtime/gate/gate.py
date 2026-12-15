@@ -15,6 +15,7 @@ candidate.
 """
 import argparse
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -98,6 +99,9 @@ def main():
     ap.add_argument("--token", default="spike-partner", help="bearer the fake auth accepts (prefix spike-)")
     args = ap.parse_args()
     A, B, tok = args.a.rstrip("/"), args.b.rstrip("/"), args.token
+    # The fake auth maps `spike-<principal>` to `<principal>`; step 4c checks
+    # for exactly that principal, whatever --token was given.
+    principal = tok[len("spike-"):] if tok.startswith("spike-") else tok
     origin_a = A.split("/v1")[0] if "/v1" in A else A
 
     # 1. agent card
@@ -129,7 +133,8 @@ def main():
     t = texts(done)
     say(state(done) == "completed", "4a task completes, read via B", f"state={state(done)}")
     say("svc-x is degraded" in t, "4b answer carries the fake tool's evidence", t.replace("\n", " | ")[:200])
-    say("principal=partner" in t, "4c executor saw the bearer's principal", "")
+    seen = re.search(rf"principal={re.escape(principal)}(?![^;\s])", t) is not None
+    say(seen, "4c executor saw the bearer's principal", "" if seen else f"expected principal={principal}")
     say(bool(ctx) and done.get("contextId") == ctx, "4d contextId stable across replicas", f"ctx={ctx}")
 
     # 5. continue the context via B, then via A

@@ -49,6 +49,9 @@ store, owner scoping, event log, streaming) is the SDK's.
 Gate output, verbatim (re-run 2026-10-27 with the fixed step 7c; the first
 run on 2026-10-26 passed the same 17 steps with no code changes):
 
+The principal name in the transcripts is redacted to `partner`; everything
+else, including task and context ids, is as recorded.
+
 ```
 PASS  1 agent card served  -- HTTP 200, name='mctl-support (python spike)', interfaces=['HTTP+JSON']
 PASS  2a message:send without bearer refused  -- HTTP 401

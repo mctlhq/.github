@@ -21,7 +21,9 @@ checked only as a compatibility gate of the TypeScript prototype?
   the other replica, context continuation across replicas, other-tenant
   isolation, duplicate-message idempotency, terminal-task rule.
 - Gate: `gate/gate.py` (standard library only), run against two replicas of
-  each candidate sharing one `postgres:17-alpine`. Output recorded verbatim.
+  each candidate sharing one `postgres:17-alpine`. Output recorded verbatim,
+  except that the principal name in every transcript is redacted to
+  `partner` (task and context ids are as recorded).
   The outputs below were re-recorded on 2026-10-27 after review: step 7c
   used to check about 13 s after the send, before the 20 s slow tool could
   overwrite a state it ignored the cancel for; it now waits past 22 s. All
