@@ -133,7 +133,7 @@ def main():
     t = texts(done)
     say(state(done) == "completed", "4a task completes, read via B", f"state={state(done)}")
     say("svc-x is degraded" in t, "4b answer carries the fake tool's evidence", t.replace("\n", " | ")[:200])
-    seen = re.search(rf"principal={re.escape(principal)}(?![^;\s])", t) is not None
+    seen = re.search(rf"(?<![^;\s])principal={re.escape(principal)}(?![^;\s])", t) is not None
     say(seen, "4c executor saw the bearer's principal", "" if seen else f"expected principal={principal}")
     say(bool(ctx) and done.get("contextId") == ctx, "4d contextId stable across replicas", f"ctx={ctx}")
 
