@@ -162,9 +162,13 @@ def main():
     t = texts(done)
     say(state(done) == "completed", "4a task completes, read via B", f"state={state(done)}")
     say("svc-x is degraded" in t, "4b answer carries the fake tool's evidence", t.replace("\n", " | ")[:200])
-    seen = principals(text_parts(done))
-    say(seen == {principal}, "4c executor saw the bearer's principal",
-        "" if seen == {principal} else f"expected {{{principal!r}}}, got {seen!r}")
+    # The turn-1 answer itself must name the bearer's principal, and no other
+    # part may name a different one.
+    parts = text_parts(done)
+    want = f"svc-x is degraded (1 replica); principal={principal}; turn 1"
+    seen = principals(parts)
+    ok = want in parts and seen == {principal}
+    say(ok, "4c executor saw the bearer's principal", "" if ok else f"expected {want!r}, got {parts!r}")
     say(bool(ctx) and done.get("contextId") == ctx, "4d contextId stable across replicas", f"ctx={ctx}")
 
     # 5. continue the context via B, then via A

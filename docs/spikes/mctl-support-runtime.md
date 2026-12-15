@@ -23,7 +23,11 @@ checked only as a compatibility gate of the TypeScript prototype?
 - Gate: `gate/gate.py` (standard library only), run against two replicas of
   each candidate sharing one `postgres:17-alpine`. Output recorded verbatim,
   except that the principal name in every transcript is redacted to
-  `partner` (task and context ids are as recorded).
+  `partner` (task and context ids are as recorded). Their `PASS 4c` lines
+  are historical: they come from the 2026-10-27 step 4c, a substring check
+  for the principal. The current `gate.py` checks the exact turn-1 answer
+  with the principal taken from `--token`; it was not re-run for these
+  transcripts (their 4b lines show that exact answer).
   The outputs below were re-recorded on 2026-10-27 after review: step 7c
   used to check about 13 s after the send, before the 20 s slow tool could
   overwrite a state it ignored the cancel for; it now waits past 22 s. All
