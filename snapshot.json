@@ -325,7 +325,7 @@
           "repository": "mctlhq/.github"
         }
       ],
-      "updatedAt": "2026-10-12T16:36:42Z"
+      "updatedAt": "2026-12-15T16:05:21Z"
     },
     {
       "blockedBy": [],
@@ -1216,7 +1216,7 @@
           "repository": "mctlhq/mctl-agents"
         }
       ],
-      "updatedAt": "2026-12-10T22:13:37Z"
+      "updatedAt": "2026-12-15T08:29:12Z"
     },
     {
       "blockedBy": [],
@@ -1681,7 +1681,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-11-09T13:28:43Z"
+      "updatedAt": "2026-12-15T08:29:13Z"
     },
     {
       "blockedBy": [],
@@ -1786,7 +1786,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-11T19:35:19Z"
+      "updatedAt": "2026-12-15T08:29:17Z"
     },
     {
       "blockedBy": [],
@@ -3440,7 +3440,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-01T09:09:43Z"
+      "updatedAt": "2026-12-15T08:29:15Z"
     },
     {
       "blockedBy": [],
@@ -7722,7 +7722,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-15T03:48:16Z",
+    "capturedAt": "2026-12-15T22:21:00Z",
     "mode": "live-capture"
   }
 }

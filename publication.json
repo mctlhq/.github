@@ -1,17 +1,17 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "13a3b10ac9b1e6062d2ca1548b01127b6a9f72c4"
+    "revision": "afb9d4b47a914c19abf0b9c1551882c4a3cc2cc5"
   },
   "files": {
     "health.json": {
-      "sha256": "cbe33e10c00142b4e3780a46c827a20caadc020eff3abccef70d747bcccc111b"
+      "sha256": "8112b4293310bb7628a28ea7afdbc628ee945241e6d7b5a93f5786f029324ab4"
     },
     "ready-set.json": {
-      "sha256": "5af2b1fd541f0f126ed69876d2adc8350b5b6f2f8b8587c136f7cdca7443b8cd"
+      "sha256": "5a6910b44f1f49c4352074a403a1a566534975d4f712a52e3cdb28bbbda13d53"
     },
     "snapshot.json": {
-      "sha256": "2ba90a2b3ff06d10a237fc100047c24ecd5041fb1f0d96a4215f8d0c77b6f0c5"
+      "sha256": "f4b64c924369faf14c69276a97eaf81d1b51cf6dabe0a54f82145f30a0998025"
     }
   },
   "kind": "RoadmapPublication",
@@ -44,7 +44,7 @@
         "title": "Agent-native deploy from repository to running system"
       },
       "path": "roadmap/epics/agent-deploy.yaml",
-      "sha256": "71906eb48712b9fa1e3ec85d48993ca1093fc61e74ea8f7dd5ad63f3bfbc708e"
+      "sha256": "e944fa0cc7ecea51f3442d63cea8b108d6cba8f53b29bf735ec8f0f73eebfb6b"
     },
     {
       "epic": {
@@ -359,12 +359,12 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-15T03:48:16Z",
+    "capturedAt": "2026-12-15T22:21:00Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "13a3b10ac9b1e6062d2ca1548b01127b6a9f72c4"
+    "revision": "afb9d4b47a914c19abf0b9c1551882c4a3cc2cc5"
   }
 }
