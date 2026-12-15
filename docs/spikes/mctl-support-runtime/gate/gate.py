@@ -56,6 +56,18 @@ def state(task):
     return str(s).lower().replace("task_state_", "")
 
 
+def principals(text):
+    """Values of every `principal=<p>` field in the answer.
+
+    The fake runner writes `; `-separated fields, so a field is a whole
+    segment that starts with `principal=`; text that merely contains it
+    (`note=expected principal=x`) is not one.
+    """
+    return {seg.strip()[len("principal="):]
+            for seg in re.split(r"[;\n]", text)
+            if seg.strip().startswith("principal=")}
+
+
 def texts(task):
     out = []
     for a in (task or {}).get("artifacts", []) or []:
@@ -133,8 +145,9 @@ def main():
     t = texts(done)
     say(state(done) == "completed", "4a task completes, read via B", f"state={state(done)}")
     say("svc-x is degraded" in t, "4b answer carries the fake tool's evidence", t.replace("\n", " | ")[:200])
-    seen = re.search(rf"(?<![^;\s])principal={re.escape(principal)}(?![^;\s])", t) is not None
-    say(seen, "4c executor saw the bearer's principal", "" if seen else f"expected principal={principal}")
+    seen = principals(t)
+    say(seen == {principal}, "4c executor saw the bearer's principal",
+        "" if seen == {principal} else f"expected {{{principal!r}}}, got {seen!r}")
     say(bool(ctx) and done.get("contextId") == ctx, "4d contextId stable across replicas", f"ctx={ctx}")
 
     # 5. continue the context via B, then via A
