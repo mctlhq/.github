@@ -61,11 +61,12 @@ def principals(text):
 
     The fake runner writes `; `-separated fields, so a field is a whole
     segment that starts with `principal=`; text that merely contains it
-    (`note=expected principal=x`) is not one.
+    (`note=expected principal=x`) is not one. Segments are not stripped:
+    `principal=x ` carries the value `x `, which is not `x`.
     """
-    return {seg.strip()[len("principal="):]
-            for seg in re.split(r"[;\n]", text)
-            if seg.strip().startswith("principal=")}
+    return {seg[len("principal="):]
+            for seg in re.split(r"; |\n", text)
+            if seg.startswith("principal=")}
 
 
 def texts(task):
@@ -113,7 +114,9 @@ def main():
     A, B, tok = args.a.rstrip("/"), args.b.rstrip("/"), args.token
     # The fake auth maps `spike-<principal>` to `<principal>`; step 4c checks
     # for exactly that principal, whatever --token was given.
-    principal = tok[len("spike-"):] if tok.startswith("spike-") else tok
+    principal = tok[len("spike-"):] if tok.startswith("spike-") else ""
+    if not principal or principal != principal.strip():
+        ap.error("--token must be spike-<principal> with a non-empty principal")
     origin_a = A.split("/v1")[0] if "/v1" in A else A
 
     # 1. agent card
