@@ -14,9 +14,11 @@ spec:
   goal: >-
     Increase evidence-backed, qualified organic discovery and measurable
     activation across mctl.ai, alice.mctl.ai, academy.mctl.ai, tg.mctl.ai
-    and docs.mctl.ai by coordinating existing SEO, content, developer
-    distribution and measurement work without duplicate roadmaps,
-    unverified product claims or automatic publishing.
+    and docs.mctl.ai. Research evidence-backed Agentic Web positioning,
+    brand architecture and routing to product-specific onboarding while
+    coordinating existing SEO, content, developer distribution and
+    measurement work without duplicate roadmaps, unverified product
+    claims or automatic publishing.
   lifecycle: proposed
   github:
     issue:
@@ -79,7 +81,7 @@ spec:
           number: 784
 
     - id: od-5-hub
-      title: Reconcile the mctl.ai hub and canonical links to product-specific onboarding
+      title: Research Agentic Web positioning, brand architecture, homepage concepts and canonical product onboarding
       owner: mctlhq/mctl-web
       phase: intent
       required: true
@@ -102,7 +104,7 @@ spec:
         - od-5-hub
 
     - id: od-6-ai-discovery
-      title: Evaluate AI-answer visibility and external discoverability without duplicate distribution work
+      title: Evaluate reproducible GEO, AI-answer visibility and international discovery without duplicate distribution work
       owner: mctlhq/mctl-web
       phase: distribution
       required: false
@@ -121,6 +123,34 @@ spec:
       required: true
       dependsOn:
         - od-shortlist
+
+    # Optional research only. Reuse references below are not bindings,
+    # dependencies or instructions to create issues.
+    - id: od-8-umami-mcp # reuse mctlhq/mctl-gitops#3041
+      title: Assess governed read-only Umami MCP, host interoperability, version and rollback evidence
+      owner: mctlhq/mctl-gitops
+      phase: shortlist
+      required: false
+    - id: od-9-10-measurement-contracts # reuse mctlhq/.github#433 (coordinate with #427 F4)
+      title: Define privacy-safe activation, event attribution and reconciled revenue measurement contracts
+      owner: mctlhq/.github
+      phase: evidence
+      required: false
+    - id: od-11-12-marketing-views # reuse mctlhq/.github#434
+      title: Assess release annotations and aggregate marketing views using existing Umami and MCP Apps
+      owner: mctlhq/.github
+      phase: distribution
+      required: false
+    - id: od-13-ux-analytics # reuse mctlhq/mctl-gitops#3042
+      title: Assess bounded consented heatmap and replay pilot with synthetic leakage and rollback checks
+      owner: mctlhq/mctl-gitops
+      phase: shortlist
+      required: false
+    - id: od-14-content-engine # reuse mctlhq/.github#435
+      title: Research evidence-first content drafting and reviewed GEO gaps without autonomous publication
+      owner: mctlhq/.github
+      phase: intent
+      required: false
   completion:
     mode: allRequired
   successCriteria:
@@ -131,3 +161,8 @@ spec:
     - Proposed slices identify owners, evidence, risk, exact URLs, tests, separate approval gates and privacy-preserving measurement.
     - No roadmap graph apply, DevLoop implementer, publishing, directory submission, merge or deployment occurs without separate exact-scope owner authorization.
     - After authorized releases, like-for-like 28-day results are recorded and reviewed after a reasonable observation window with uncertainty and KEEP, ITERATE, ROLLBACK or INCONCLUSIVE verdicts.
+    - OD-5 records a refreshed, dated cross-site route and claim audit separating source, tests, deployed pages, real-host evidence, proposals and unknowns. Additional surfaces stay outside the five-property acquisition baseline.
+    - Compare Kubernetes-first (A), ecosystem-first (B) and Workspace-first (C) in English and Russian. Record the owner's concept, brand hierarchy and copy decision or deferral. B is a hypothesis and the Workspace homepage hold (mctlhq/.github#416) remains in force. A hosted preview and implementation each require separate, exact-scope owner approval.
+    - Preserve Kubernetes access, pricing and docs, product-specific onboarding, Closed-loop Agentic Engineering with human approval, and the existing design, accessibility and asset contracts (mctlhq/mctl-design#209 and mctlhq/mctl-design#210 under mctlhq/.github#330).
+    - Keep search performance (GSC), AI-answer visibility (GEO), aggregate Umami traffic, successful product activation and reconciled revenue distinct. Respect privacy gates and record unavailable evidence as CANNOT_OBSERVE.
+    - Optional OD-8 through OD-14 research cannot gate required work. Reuse existing issues without duplicate bindings or issue creation. Existing proposals, grants and their exact-digest approval boundaries remain unchanged.
