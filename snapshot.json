@@ -1770,7 +1770,7 @@
       },
       "state": "open",
       "subIssues": [],
-      "updatedAt": "2026-12-18T07:25:08Z"
+      "updatedAt": "2026-12-20T11:45:27Z"
     },
     {
       "blockedBy": [],
@@ -7722,7 +7722,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-20T08:22:02Z",
+    "capturedAt": "2026-12-20T15:18:40Z",
     "mode": "live-capture"
   }
 }
