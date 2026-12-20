@@ -113,13 +113,23 @@ on:
         default: '(^|/)(pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lock|go\.sum|go\.work\.sum|Cargo\.lock|uv\.lock|poetry\.lock|Pipfile\.lock|pdm\.lock|composer\.lock|Gemfile\.lock|gradle\.lockfile|flake\.lock|pubspec\.lock|\.terraform\.lock\.hcl)$|(^|/)__snapshots__/.*\.snap$'
       model-high:
         description: >
-          Model for security-sensitive or large diffs. Must be more capable
-          than model-mid or sensitive-paths buys nothing: until 2026-09-05
-          both defaulted to claude-sonnet-5, so the eight repositories that
-          carefully enumerate their auth/crypto/db paths were getting the
-          middle tier's model on them.
+          Model for security-sensitive or large diffs. Set it to a model more
+          capable than model-mid or sensitive-paths buys nothing: until
+          2026-09-05 both defaulted to claude-sonnet-5, so the eight
+          repositories that carefully enumerate their auth/crypto/db paths
+          were getting the middle tier's model on them. Since 2026-12-20 the
+          default is claude-sonnet-5-5 again, for cost; a repository that
+          wants the stronger model on its sensitive paths passes
+          `model-high: claude-opus-5-5` (mctl-api and mctl-gitops do).
         type: string
-        default: claude-opus-5-5
+        # Sonnet 5.5, not Opus 5.5 (2026-12-20). The usage ledger priced Opus
+        # 5.5 reviews at about $0.41 a call against about $0.08 on Sonnet 5.5,
+        # and that one agent was about 60% of all Opus 5.5 spend. A caller that
+        # wants the stronger model on its sensitive paths opts in explicitly
+        # with `model-high: claude-opus-5-5`. Until it does, `sensitive-paths`
+        # only forces the top TIER, and that tier runs the same model as
+        # model-mid.
+        default: claude-sonnet-5-5
       model-mid:
         description: Model for ordinary source changes.
         type: string
