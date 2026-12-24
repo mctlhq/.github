@@ -68,19 +68,26 @@ name: Private push detector (reusable)
 # reported although the other one was merged by GitHub.
 #
 # An approval counts only when it is strictly before the merge. Times are whole
-# seconds, so one in the same second as the merge is not known to be earlier. A
-# review dismissed only after the merge (its `review_dismissed` event is later)
-# counts as it stood at the merge.
+# seconds, so one in the same second as the merge is not known to be earlier.
+# Two verdicts of one second have no known order either: the one against the
+# pull request wins. A review dismissed only after the merge (its
+# `review_dismissed` event is later) counts as it stood at the merge.
 #
 # A push can start no run at all (a skip-ci message, a push made with a
 # workflow's GITHUB_TOKEN, a caller neutered by the pushed commit). So every
 # run inspects from the head of the last earlier run that recorded its
 # inspection (its "Inspection recorded" step succeeded), not only from the
 # push's own `before`, and the schedule catches up when no push run started.
-# A run records only when everything was read and every finding was written.
+# A `before` outside that range (a force push removed what a skipped push added)
+# is inspected too. A run records only when everything was read and every
+# finding was written.
 # Without such an earlier run the range is not known to be the whole of what is
 # new, which is a finding, also on the very first run. A caller that stays
 # deleted takes the schedule with it: nothing here can see that.
+#
+# Only the newest 100 runs are searched for a record. With none among them and
+# older runs left, every run is UNKNOWN from then on: check the range by hand
+# and delete the detector's old runs, and the next run reports no baseline.
 #
 # Keep three outcomes apart: clean, violation, and unknown. An API error, a
 # short or malformed page, or a truncated push payload is unknown: the job
@@ -132,14 +139,15 @@ jobs:
           # GitHub lists at most this many commits in a push payload.
           PAYLOAD_LIMIT = 2048
           # One lookup per commit and several per pull request must fit the
-          # token's 1,000 requests an hour, with room for the issue.
+          # token's 1,000 requests an hour, with room for the search for the
+          # last record and for the issue.
           MAX_COMMITS = 200
           MAX_LINES = 150
           MAX_PULLS = 60
           # Only these many unlinked commits are asked about again.
           MAX_RETRIED = 10
-          # Earlier runs looked at for the last recorded inspection.
-          MAX_BASELINE_RUNS = 20
+          # Newest runs searched for the last recorded inspection: one page.
+          MAX_BASELINE_RUNS = 100
           RECORD_JOB, RECORD_STEP = "private-push-detector / detect", "Inspection recorded"
           DETECTOR = re.compile(
               r"mctlhq/\.github/\.github/workflows/private-push-detector\.yml@", re.IGNORECASE)
@@ -151,8 +159,8 @@ jobs:
 
           findings = {}
           unknowns = []
-          # What has been written to the issue, and what stops a record.
-          issue = {"number": None, "known": None, "reported": set(), "partial": False}
+          # What has been written to the issue.
+          issue = {"number": None, "known": None, "reported": set()}
 
 
           class Unknown(Exception):
@@ -217,8 +225,8 @@ jobs:
                    f"{what}: malformed page")
               items = [item for page in found for item in page[key]]
               distinct(items, what)
-              total = max(page["total_count"] for page in found)
-              need(len(items) >= total, f"{what}: read {len(items)} of {total}")
+              totals = {page["total_count"] for page in found}
+              need(totals == {len(items)}, f"{what}: read {len(items)} of {max(totals)}")
               return items
 
 
@@ -262,12 +270,15 @@ jobs:
                    f"{what}: this run is not identified")
               branch = urllib.parse.quote(default, safe="")
               found = parse(gh([f"repos/{REPO}/actions/workflows/{own}/runs"
-                                f"?branch={branch}&status=completed&per_page=50"], what), what)
+                                f"?branch={branch}&status=completed&per_page={MAX_BASELINE_RUNS}"],
+                               what), what)
               need(isinstance(found, dict) and isinstance(found.get("workflow_runs"), list)
                    and isinstance(found.get("total_count"), int), f"{what}: malformed page")
               runs = found["workflow_runs"]
               distinct(runs, what)
-              need(len(runs) >= min(found["total_count"], 50), f"{what}: short page")
+              total = found["total_count"]
+              need(len(runs) == min(total, MAX_BASELINE_RUNS),
+                   f"{what}: the page does not match its count")
               earlier = []
               for run in runs:
                   need(isinstance(run.get("head_branch"), str) and isinstance(run.get("event"), str),
@@ -275,7 +286,7 @@ jobs:
                   if run["id"] < int(current) and run["head_branch"] == default \
                           and run["event"] in ("push", "schedule"):
                       earlier.append(run)
-              for run in sorted(earlier, key=lambda run: run["id"], reverse=True)[:MAX_BASELINE_RUNS]:
+              for run in sorted(earlier, key=lambda run: run["id"], reverse=True):
                   if not any(DETECTOR.match(path) for path in called_workflows(run, what)):
                       continue
                   for job in counted(f"repos/{REPO}/actions/runs/{run['id']}/jobs?filter=all&per_page=100",
@@ -293,6 +304,9 @@ jobs:
                           sha = run.get("head_sha")
                           need(isinstance(sha, str) and SHA.fullmatch(sha), f"{what}: no head commit")
                           return sha
+              # No record is an absence only when every run was looked at.
+              need(total <= len(runs), f"{what}: no record among the newest {len(runs)} runs, "
+                   "and older runs were not looked at")
               return None
 
 
@@ -303,7 +317,9 @@ jobs:
                        for page in found), f"{what}: malformed page")
               status, total = found[0].get("status"), found[0].get("total_commits")
               need(status in ("ahead", "behind", "diverged", "identical"), f"{what}: unknown status")
-              need(isinstance(total, int), f"{what}: no commit count")
+              need(type(total) is int, f"{what}: no commit count")
+              need(all((page.get("status"), page.get("total_commits")) == (status, total)
+                       for page in found), f"{what}: the pages disagree")
               shas, merges = [], set()
               for page in found:
                   for item in page["commits"]:
@@ -313,8 +329,15 @@ jobs:
                       shas.append(sha)
                       if len(item["parents"]) > 1:
                           merges.add(sha)
-              need(len(set(shas)) == total, f"{what}: read {len(set(shas))} of {total} commits")
-              return status, list(dict.fromkeys(shas)), merges
+              need(len(set(shas)) == len(shas) == total,
+                   f"{what}: read {len(set(shas))} of {total} commits")
+              # Only one commit is identical to itself, and only a head ahead of
+              # or beside the base brings commits, itself among them.
+              need((status == "identical") == (before == after)
+                   and (status in ("ahead", "diverged")) == (total > 0),
+                   f"{what}: status `{status}` does not fit {total} commits")
+              need(total == 0 or after in shas, f"{what}: the head is not among its commits")
+              return status, shas, merges
 
 
           def merged_pulls(sha, default):
@@ -352,6 +375,7 @@ jobs:
                   need(isinstance(when, str) and TIME.fullmatch(when) and isinstance(review, dict)
                        and type(review.get("review_id")) is int
                        and isinstance(review.get("state"), str), f"{what}: malformed dismissal")
+                  need(review["review_id"] not in found, f"{what}: a review is dismissed twice")
                   found[review["review_id"]] = (when, review["state"].upper())
               return found
 
@@ -413,9 +437,13 @@ jobs:
                       if not named or named[-1][0] != head:
                           continue
                       base = named[-1][1]
-                  reviews.append((at, review["id"], state, base))
-              # Times are whole seconds: the id orders reviews within one.
-              return [(state, base) for _, _, state, base in sorted(reviews, key=lambda r: r[:2])]
+                  reviews.append((at, state, base))
+              # Times are whole seconds, and an id is given when a review is
+              # started, not submitted: nothing orders two of one second. The
+              # answer against the pull request is taken as the later one.
+              rank = {"APPROVED": 0, None: 1}
+              reviews.sort(key=lambda review: (review[0], rank.get(review[1], 2)))
+              return [(state, base) for _, state, base in reviews]
 
 
           def merge_commit(made):
@@ -470,7 +498,8 @@ jobs:
               found = parse(gh([f"repos/{REPO}/compare/{base}...{tip}?per_page=1"], what), what)
               status = found.get("status") if isinstance(found, dict) else None
               need(status in ("ahead", "behind", "diverged", "identical"), f"{what}: unknown status")
-              return status in ("ahead", "identical")
+              need(status != "identical", f"{what}: two different commits are not identical")
+              return status == "ahead"
 
 
           def check_pull(number, head, merged, made):
@@ -564,7 +593,8 @@ jobs:
                   if not (isinstance(login, str) and re.fullmatch(r"[A-Za-z0-9-]+(\[bot\])?", login)):
                       login = "unreported"
               if forced:
-                  findings[f"force-push:{before}:{after}"] = (
+                  # The run id: the same two commits can be forced again.
+                  findings[f"force-push:{before}:{after}:{os.environ.get('GITHUB_RUN_ID', '')}"] = (
                       f"force push by `{login}`: `{before}` was replaced by `{after}`")
 
               base, looked = None, False
@@ -603,12 +633,25 @@ jobs:
                           unknowns.append(f"the push payload is truncated at {PAYLOAD_LIMIT} commits")
                       elif status is not None and (len(listed) != len(payload) or not listed <= set(shas)):
                           unknowns.append("the push payload and the commit range disagree")
-              if status in ("ahead", "diverged") and after not in shas:
-                  unknowns.append("the commit range does not contain the pushed head")
+              # `before` was on the default branch too. A push that started no
+              # run can have added what this one removed, which is then in no
+              # later range.
+              replaced = []
+              if push and before not in (ZERO, base, *shas):
+                  try:
+                      _, found, more = read_range(base, before)
+                      replaced = [sha for sha in found if sha not in set(shas)]
+                      merges |= more
+                  except Unknown as err:
+                      unknowns.append(str(err))
+              shas = shas + replaced
 
               if len(shas) > MAX_COMMITS:
-                  findings[f"uninspected:{base}:{after}"] = (
-                      f"{len(shas) - MAX_COMMITS} older commits of `{base}...{after}` were NOT "
+                  ranges, key = f"`{base}...{after}`", f"uninspected:{base}:{after}"
+                  if replaced:
+                      ranges, key = f"{ranges} and `{base}...{before}`", f"{key}:{before}"
+                  findings[key] = (
+                      f"{len(shas) - MAX_COMMITS} older commits of {ranges} were NOT "
                       f"inspected: only the newest {MAX_COMMITS} are. Check them by hand")
                   shas = shas[-MAX_COMMITS:]
 
@@ -645,7 +688,9 @@ jobs:
               numbers = sorted(pulls)
               if len(numbers) > MAX_PULLS:
                   skipped = ", ".join(f"#{number}" for number in numbers[:-MAX_PULLS])
-                  findings[f"unchecked-pulls:{base}:{after}"] = (
+                  # The numbers are in the key: another list is another finding.
+                  listed_key = ",".join(str(number) for number in numbers[:-MAX_PULLS])
+                  findings[f"unchecked-pulls:{base}:{after}:{listed_key}"] = (
                       f"the reviews of {skipped} were NOT checked: only the newest {MAX_PULLS} "
                       "pull requests are. Check them by hand")
                   numbers = numbers[-MAX_PULLS:]
@@ -683,26 +728,13 @@ jobs:
               issue["number"], issue["known"] = number, known
 
 
-          def report():
-              todo = [(key, text) for key, text in findings.items() if key not in issue["reported"]]
-              if not todo:
-                  return
-              if issue["known"] is None:
-                  load_issue()
-              number = issue["number"]
-              new = [(key, text) for key, text in todo if f"<!-- finding:{key} -->" not in issue["known"]]
-              if not new:
-                  issue["reported"].update(key for key, _ in todo)
-                  print(f"Every finding is already recorded in issue #{number}.")
-                  return
-              lines = [f"- {text} <!-- finding:{key} -->" for key, text in new[:MAX_LINES]]
-              if len(new) > MAX_LINES:
-                  # Not recorded as inspected, so the rest is written by a later run.
-                  issue["partial"] = True
-                  lines.append(f"- {len(new) - MAX_LINES} more; see the run log")
+          def post(lines):
+              """One issue or comment holding these finding lines."""
               if unknowns:
-                  lines.append("\nParts of this run could not be observed, so this list may be incomplete.")
+                  lines = lines + [
+                      "\nParts of this run could not be observed, so this list may be incomplete."]
               body = "\n".join([MARKER, "", *lines, "", f"Run: {RUN_URL}"])
+              number = issue["number"]
               if number is None:
                   created = gh(["-X", "POST", f"repos/{REPO}/issues", "--input", "-"], "create the issue",
                                {"title": "Private push detector: unreviewed changes on the default branch",
@@ -714,8 +746,25 @@ jobs:
               else:
                   gh(["-X", "POST", f"repos/{REPO}/issues/{number}/comments", "--input", "-"],
                      f"comment on #{number}", {"body": body})
-                  print(f"Added {len(new)} finding(s) to issue #{number}.")
-              issue["reported"].update(key for key, _ in todo)
+                  print(f"Added to issue #{number}.")
+
+
+          def report():
+              todo = [(key, text) for key, text in findings.items() if key not in issue["reported"]]
+              if not todo:
+                  return
+              if issue["known"] is None:
+                  load_issue()
+              new = [(key, text) for key, text in todo if f"<!-- finding:{key} -->" not in issue["known"]]
+              issue["reported"].update({key for key, _ in todo} - {key for key, _ in new})
+              if not new:
+                  print(f"Every finding is already recorded in issue #{issue['number']}.")
+                  return
+              # A key is marked only once the comment holding it was written.
+              for start in range(0, len(new), MAX_LINES):
+                  batch = new[start:start + MAX_LINES]
+                  post([f"- {text} <!-- finding:{key} -->" for key, text in batch])
+                  issue["reported"].update(key for key, _ in batch)
 
 
           def write_issue():
@@ -745,7 +794,7 @@ jobs:
 
           write_issue()
           # Only now may a later run start after this head.
-          if not unknowns and not issue["partial"]:
+          if not unknowns:
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
                   out.write("complete=true\n")
 

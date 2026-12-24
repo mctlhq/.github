@@ -42,7 +42,7 @@ SKIPPED = "2" * 40
 MERGE_COMMIT = f"repos/{REPO}/commits/{AFTER}"
 EARLIEST = "2026-12-20T09:00:00Z"
 HISTORY = (f"repos/{REPO}/actions/workflows/private-push-detector.yml/runs"
-           "?branch=main&status=completed&per_page=50")
+           "?branch=main&status=completed&per_page=100")
 RUN_ID = 1000
 EVENTS = f"repos/{REPO}/issues/7/events?per_page=100"
 
@@ -192,7 +192,9 @@ class Harness(unittest.TestCase):
         self.writes = [(c["route"], json.loads(c["body"])) for c in self.calls if c["method"] != "GET"]
         self.summary = (self.dir / "summary").read_text()
         self.recorded = "complete=true" in (self.dir / "output").read_text()
-        self.assertNotIn("unrouted", self.out)
+        asked = [c["route"] if c["method"] == "GET" else f"{c['method']} {c['route']}"
+                 for c in self.calls]
+        self.assertEqual([route for route in asked if route not in self.routes], [], self.out)
         self.assertNotIn("Traceback", self.out)
         return done.returncode
 
@@ -211,8 +213,8 @@ class Harness(unittest.TestCase):
         self.assertEqual(sorted(found), sorted(keys), self.out)
         return body
 
-    def assert_unknown(self, *needles):
-        self.assertEqual(self.detect(), 1, self.out)
+    def assert_unknown(self, *needles, **kwargs):
+        self.assertEqual(self.detect(**kwargs), 1, self.out)
         self.assertIn("Result: UNKNOWN", self.out)
         self.assertNotIn("CLEAN", self.summary)
         self.assertEqual(self.writes, [], self.out)
@@ -268,7 +270,7 @@ class Violations(Harness):
 
     def test_forced_flag(self):
         self.event["forced"] = True
-        self.assert_violation(f"force-push:{BEFORE}:{AFTER}")
+        self.assert_violation(f"force-push:{BEFORE}:{AFTER}:{RUN_ID}")
 
     def test_diverged_range_without_the_flag(self):
         self.routes[COMPARE] = compare([AFTER], status="diverged")
@@ -375,7 +377,7 @@ class Unknowns(Harness):
     def test_observed_violation_survives_another_unknown(self):
         self.event["forced"] = True
         self.routes[COMPARE] = {"error": 500}
-        body = self.assert_violation(f"force-push:{BEFORE}:{AFTER}")
+        body = self.assert_violation(f"force-push:{BEFORE}:{AFTER}:{RUN_ID}")
         self.assertIn("may be incomplete", body)
         self.assertIn("UNKNOWN: commit range", self.out)
 
@@ -413,20 +415,17 @@ class ClaudeApproval(Harness):
             review("DISMISSED", at="2026-12-20T10:00:00Z"), review())
         self.assert_clean()
 
-    def test_reviews_within_one_second_are_ordered_as_submitted(self):
-        # The listing order is not relied on: the ids are.
-        self.routes[REVIEWS] = listing(
-            review("CHANGES_REQUESTED", order=2), review(order=1))
-        self.assert_violation("changes-requested:7")
-        self.routes[REVIEWS] = listing(
-            review(order=2), review("CHANGES_REQUESTED", order=1))
-        self.assert_clean()
-
-    def test_dismissed_review_and_approval_within_one_second(self):
-        self.routes[REVIEWS] = listing(review("DISMISSED", order=1), review(order=2))
-        self.assert_clean()
-        self.routes[REVIEWS] = listing(review(order=1), review("DISMISSED", order=2))
-        self.assert_violation("review-dismissed:7")
+    def test_the_answer_against_wins_within_one_second(self):
+        # A review gets its id when it is started, so a pending one can be
+        # submitted last with the lower id: nothing proves the order.
+        for state, key in (("CHANGES_REQUESTED", "changes-requested:7"),
+                           ("DISMISSED", "review-dismissed:7")):
+            for against, approval in ((1, 2), (2, 1)):
+                pair = [review(state, order=against), review(order=approval)]
+                for reviews in (pair, pair[::-1]):
+                    with self.subTest(state=state, ids=[item["id"] for item in reviews]):
+                        self.routes[REVIEWS] = listing(*reviews)
+                        self.assert_violation(key)
 
     def test_a_review_with_a_missing_field_is_unknown(self):
         # Skipping it would leave the approval before it as the last word.
@@ -463,10 +462,8 @@ class ReviewedBase(Harness):
         self.assert_violation("review-base:7")
 
     def test_a_base_the_default_branch_had_moved_past_is_clean(self):
-        for status in ("ahead", "identical"):
-            with self.subTest(status=status):
-                self.approved_against(FEATURE, status)
-                self.assert_clean()
+        self.approved_against(FEATURE, "ahead")
+        self.assert_clean()
 
     def test_the_parent_itself_needs_no_compare(self):
         self.routes[REVIEWS] = listing(review(body=f"Reviewed head={HEAD} base={BEFORE}"))
@@ -569,6 +566,9 @@ class Reconciliation(Harness):
 
     def setUp(self):
         super().setUp()
+        self.event["before"] = SKIPPED
+        # What the push's own range is, when no record can be read.
+        self.routes[f"repos/{REPO}/compare/{SKIPPED}...{AFTER}?per_page=100"] = compare([AFTER])
         self.routes[HISTORY] = history(detector_run(head=OLD))
         self.routes[jobs_path(900)] = counted("jobs", detector_job())
         self.routes[f"repos/{REPO}/compare/{OLD}...{AFTER}?per_page=100"] = compare([SKIPPED, AFTER])
@@ -610,6 +610,7 @@ class Reconciliation(Harness):
 
     def test_first_run_is_not_a_clean_baseline(self):
         # An earlier direct push may have skipped CI: only this push's range is read.
+        self.event["before"] = BEFORE
         self.routes[HISTORY] = history()
         self.assert_violation(f"no-baseline:{AFTER}")
         self.assertTrue(self.recorded)
@@ -620,7 +621,7 @@ class Reconciliation(Harness):
         self.assert_violation(f"direct:{SKIPPED}")
 
     def test_a_short_or_repeated_history_is_unknown(self):
-        for broken, needle in ((history(detector_run(head=OLD), total=2), "short page"),
+        for broken, needle in ((history(detector_run(head=OLD), total=2), "does not match its count"),
                                (history(detector_run(head=OLD), detector_run(head=OLD)),
                                 "the same entry twice")):
             with self.subTest(needle=needle):
@@ -655,6 +656,7 @@ class Reconciliation(Harness):
         self.assertFalse(self.recorded)
 
     def test_earlier_runs_but_no_record(self):
+        self.event["before"] = BEFORE
         self.routes[jobs_path(900)] = counted("jobs", detector_job("skipped"))
         self.assert_violation(f"no-baseline:{AFTER}")
         self.assertTrue(self.recorded)
@@ -686,16 +688,45 @@ class Budget(Harness):
             self.routes[pulls_path(sha)] = listing(pull()) if linked else listing()
         return shas
 
-    def test_large_direct_push_is_written_within_the_rate_limit(self):
+    def test_large_direct_push_is_written_whole_within_the_rate_limit(self):
         shas = self.many(400)
+        self.routes[f"POST repos/{REPO}/issues/1/comments"] = {"json": {}}
         self.assertEqual(self.detect(), 1, self.out)
         self.assertLess(len(self.calls), 300)
-        self.assertEqual(len(self.writes), 1, self.out)
-        body = self.writes[0][1]["body"]
-        self.assertIn(f"<!-- finding:uninspected:{BEFORE}:{AFTER} -->", body)
-        self.assertIn(f"<!-- finding:direct:{shas[-200]} -->", body)
-        # More lines than one comment holds: the rest must be written later.
+        self.assertEqual([route for route, _ in self.writes],
+                         [NEW_ISSUE, f"repos/{REPO}/issues/1/comments"], self.out)
+        bodies = [body["body"] for _, body in self.writes]
+        self.assertTrue(all(body.count("<!-- finding:") <= 150 for body in bodies))
+        written = "".join(bodies)
+        # A run that records must have written every finding it made.
+        self.assertIn(f"<!-- finding:uninspected:{BEFORE}:{AFTER} -->", written)
+        for sha in shas[-200:]:
+            self.assertIn(f"<!-- finding:direct:{sha} -->", written)
+        self.assertEqual(written.count("<!-- finding:"), 201)
+        self.assertTrue(self.recorded)
+
+    def test_a_finding_that_was_not_written_stops_the_record(self):
+        self.many(400)
+        self.routes[f"POST repos/{REPO}/issues/1/comments"] = {"error": 502}
+        self.assertEqual(self.detect(), 1, self.out)
+        self.assertIn("the issue was not written", self.out)
         self.assertFalse(self.recorded)
+        # The unwritten rest was tried again, the written part was not.
+        comments = [body["body"] for route, body in self.writes if route != NEW_ISSUE]
+        self.assertEqual([body.count("<!-- finding:") for body in comments], [51, 51])
+
+    def test_another_list_of_unchecked_pull_requests_is_written(self):
+        shas = self.many(61, linked=True)
+        for number, sha in enumerate(shas, 1):
+            self.routes[pulls_path(sha)] = listing(pull(number))
+            self.routes[f"repos/{REPO}/pulls/{number}/reviews?per_page=100"] = listing(review())
+        # Written by an earlier run of the same range, when #2 was the one left out.
+        old = f"<!-- private-push-detector -->\n<!-- finding:unchecked-pulls:{BEFORE}:{AFTER}:2 -->"
+        self.routes[ISSUES] = listing(
+            {"number": 4, "user": {"login": "github-actions[bot]"}, "body": old})
+        self.routes[f"repos/{REPO}/issues/4/comments?per_page=100"] = listing()
+        self.routes[f"POST repos/{REPO}/issues/4/comments"] = {"json": {}}
+        self.assert_violation(f"unchecked-pulls:{BEFORE}:{AFTER}:1")
 
     def test_issue_is_written_before_the_pull_request_checks(self):
         self.routes[COMPARE] = compare([FEATURE, AFTER])
@@ -721,7 +752,7 @@ class Budget(Harness):
         for number, sha in enumerate(shas, 1):
             self.routes[pulls_path(sha)] = listing(pull(number))
             self.routes[f"repos/{REPO}/pulls/{number}/reviews?per_page=100"] = listing(review())
-        body = self.assert_violation(f"unchecked-pulls:{BEFORE}:{AFTER}")
+        body = self.assert_violation(f"unchecked-pulls:{BEFORE}:{AFTER}:1")
         self.assertIn("#1 were NOT checked", body)
 
     def test_only_a_few_unlinked_commits_are_asked_again(self):
@@ -889,6 +920,13 @@ class Independence(Harness):
         self.events_fail(review("CHANGES_REQUESTED", at=self.FIRST),
                          review("DISMISSED", at=self.SECOND))
         self.assert_unknown("HTTP 502")
+
+    def test_an_unread_review_hides_no_requested_changes_of_the_same_second(self):
+        for pair in ((("CHANGES_REQUESTED", 1), ("DISMISSED", 2)),
+                     (("DISMISSED", 2), ("CHANGES_REQUESTED", 1))):
+            with self.subTest(pair=pair):
+                self.events_fail(*(review(state, at=self.FIRST, order=order) for state, order in pair))
+                self.assert_partial("changes-requested:7")
 
     def test_unreadable_events_are_asked_once_and_are_no_missing_review(self):
         self.events_fail(review("DISMISSED", at=self.FIRST), review("DISMISSED", at=self.SECOND))
@@ -1060,6 +1098,143 @@ class MissingFields(Harness):
                 self.assertEqual(self.writes, [], self.out)
                 self.assertFalse(self.recorded)
                 self.assertIn("no author or body", self.out)
+
+
+class ReplacedCommits(Harness):
+    """What `before` holds was on the default branch, whatever replaced it since."""
+
+    def setUp(self):
+        super().setUp()
+        # A skipped push added SKIPPED after the record at BEFORE; this one removes it.
+        self.event.update(before=SKIPPED, after=BEFORE, forced=True, commits=[])
+        self.routes[f"repos/{REPO}/compare/{BEFORE}...{BEFORE}?per_page=100"] = compare(
+            [], status="identical")
+        self.replaced = f"repos/{REPO}/compare/{BEFORE}...{SKIPPED}?per_page=100"
+        self.routes[self.replaced] = compare([SKIPPED])
+        self.routes[pulls_path(SKIPPED)] = listing()
+        self.force = f"force-push:{SKIPPED}:{BEFORE}:{RUN_ID}"
+
+    def test_the_removed_commit_is_inspected(self):
+        self.assert_violation(self.force, f"direct:{SKIPPED}")
+        self.assertTrue(self.recorded)
+
+    def test_an_unreadable_removed_range_records_nothing(self):
+        self.routes[self.replaced] = {"error": 404}
+        body = self.assert_violation(self.force)
+        self.assertIn("may be incomplete", body)
+        self.assertFalse(self.recorded)
+
+    def test_more_removed_commits_than_are_inspected_are_named(self):
+        shas = [f"{i:040x}" for i in range(100, 300)] + [SKIPPED]
+        self.routes[self.replaced] = compare(shas)
+        for sha in shas:
+            self.routes[pulls_path(sha)] = listing(pull())
+        body = self.assert_violation(self.force, f"uninspected:{BEFORE}:{BEFORE}:{SKIPPED}")
+        self.assertIn(f"`{BEFORE}...{SKIPPED}`", body)
+
+    def test_a_before_the_record_already_covers_adds_nothing(self):
+        # A scheduled run recorded this push's head before the push run started.
+        self.event.update(before=BEFORE, after=AFTER, forced=False)
+        self.routes[HISTORY] = history(detector_run(head=AFTER))
+        self.routes[f"repos/{REPO}/compare/{AFTER}...{AFTER}?per_page=100"] = compare(
+            [], status="identical")
+        self.routes[f"repos/{REPO}/compare/{AFTER}...{BEFORE}?per_page=100"] = compare(
+            [], status="behind")
+        self.assert_clean()
+        self.assertTrue(self.recorded)
+
+    def test_the_same_force_push_again_is_written_again(self):
+        old = f"<!-- private-push-detector -->\n<!-- finding:force-push:{SKIPPED}:{BEFORE}:900 -->"
+        self.routes[ISSUES] = listing(
+            {"number": 4, "user": {"login": "github-actions[bot]"}, "body": old})
+        self.routes[f"repos/{REPO}/issues/4/comments?per_page=100"] = listing()
+        self.routes[f"POST repos/{REPO}/issues/4/comments"] = {"json": {}}
+        self.assert_violation(self.force, f"direct:{SKIPPED}")
+
+
+class BoundedSearch(Harness):
+    """Running out of the runs looked at is not there being no record."""
+
+    def setUp(self):
+        super().setUp()
+        self.routes[f"repos/{REPO}"] = {"json": {"default_branch": "main"}}
+
+    def runs(self, count):
+        """`count` runs that did not record, newest first."""
+        found = [detector_run(999 - i, head=AFTER) for i in range(count)]
+        for run in found:
+            self.routes[jobs_path(run["id"])] = counted("jobs", detector_job("skipped"))
+        return found
+
+    def test_a_record_behind_twenty_failed_runs_is_found(self):
+        self.routes[HISTORY] = history(*self.runs(20), detector_run(900, head=BEFORE))
+        self.assert_clean()
+        self.assertTrue(self.recorded)
+
+    def test_no_record_among_the_newest_runs_is_unknown(self):
+        self.routes[HISTORY] = history(*self.runs(100), total=101)
+        self.assert_unknown("older runs were not looked at", event_name="schedule")
+        # The push still inspects its own range, and reports no missing baseline.
+        self.assert_unknown("older runs were not looked at")
+
+    def test_no_record_at_all_is_still_an_absence(self):
+        self.routes[HISTORY] = history(*self.runs(100))
+        self.assert_violation(f"no-baseline:{AFTER}")
+        self.assertTrue(self.recorded)
+
+
+class Contradictions(Harness):
+    """A response that disagrees with itself was not read."""
+
+    def setUp(self):
+        super().setUp()
+        self.routes[f"repos/{REPO}"] = {"json": {"default_branch": "main"}}
+
+    def test_a_contradictory_range(self):
+        other = f"repos/{REPO}/compare/{OLD}...{AFTER}?per_page=100"
+        self.routes[HISTORY] = history(detector_run(head=OLD))
+        pages = compare([FEATURE, AFTER])["pages"][0]
+        for entry, needle in (
+                (compare([], status="identical"), "does not fit"),
+                (compare([], status="ahead"), "does not fit"),
+                (compare([], status="diverged"), "does not fit"),
+                (compare([AFTER], status="behind"), "does not fit"),
+                (compare([FEATURE]), "the head is not among"),
+                (compare([AFTER, AFTER], total=1), "read 1 of 1 commits"),
+                ({"pages": [pages, dict(pages, status="behind")]}, "the pages disagree"),
+                ({"pages": [pages, dict(pages, total_commits=3)]}, "the pages disagree")):
+            with self.subTest(entry=entry):
+                self.routes[other] = entry
+                self.assert_unknown(needle, event_name="schedule")
+
+    def test_the_same_head_is_identical_or_unknown(self):
+        self.routes[HISTORY] = history(detector_run(head=AFTER))
+        self.routes[f"repos/{REPO}/compare/{AFTER}...{AFTER}?per_page=100"] = compare(
+            [], status="behind")
+        self.assert_unknown("does not fit", event_name="schedule")
+
+    def test_two_commits_are_not_identical(self):
+        self.routes[base_path(OLD)] = {"json": {"status": "identical"}}
+        self.assert_unknown("not identical")
+
+    def test_a_count_below_the_entries(self):
+        self.routes[jobs_path(900)] = counted("jobs", detector_job(), total=0)
+        self.assertEqual(self.detect(), 1, self.out)
+        self.assertIn("read 1 of 0", self.out)
+        self.assertFalse(self.recorded)
+        self.routes[jobs_path(900)] = counted("jobs", detector_job())
+        self.routes[HISTORY] = history(detector_run(), total=0)
+        self.assertEqual(self.detect(), 1, self.out)
+        self.assertIn("does not match its count", self.out)
+        self.assertFalse(self.recorded)
+
+    def test_a_review_dismissed_twice(self):
+        self.routes[REVIEWS] = listing(review("DISMISSED", order=41))
+        self.routes[EVENTS] = listing(*(
+            {"event": "review_dismissed", "created_at": at,
+             "dismissed_review": {"review_id": 41, "state": "approved"}}
+            for at in (EARLIER, LATER)))
+        self.assert_unknown("dismissed twice")
 
 
 class Shape(unittest.TestCase):
