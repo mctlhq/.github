@@ -4,7 +4,8 @@ name: Reusable workflow tests
 # pr-review.yml), so the parts of it that are plain programs — the reviewer
 # model-usage capture (mctlhq/.github#50) — are exercised here instead, as is
 # steward-usage.yml's validation of the pr-steward's usage records. The
-# tests read those programs out of the workflow file itself.
+# tests read those programs out of the workflow file itself. The same goes for
+# private-push-detector.yml.
 
 on:
   pull_request:
@@ -12,6 +13,7 @@ on:
       - '.github/workflows/claude-review.yml'
       - '.github/workflows/steward-usage.yml'
       - '.github/workflows/agent-trailer.yml'
+      - '.github/workflows/private-push-detector.yml'
       - '.github/workflows/codex-review.yml'
       - '.github/workflows/codex-canary.yml'
       - '.github/workflows/workflow-tests.yml'
@@ -29,6 +31,7 @@ on:
       - '.github/workflows/claude-review.yml'
       - '.github/workflows/steward-usage.yml'
       - '.github/workflows/agent-trailer.yml'
+      - '.github/workflows/private-push-detector.yml'
       - '.github/workflows/codex-review.yml'
       - '.github/workflows/codex-canary.yml'
       - '.github/workflows/workflow-tests.yml'
