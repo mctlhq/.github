@@ -23,6 +23,9 @@ name: Private push detector (reusable)
 #         contents: read
 #         issues: write
 #         pull-requests: read
+#       # Only for a repository that does not use both reviewers:
+#       with:
+#         reviewers: claude-review
 #
 # The schedule costs Actions minutes of the private repository: keep it daily.
 # Keep the job ids `private-push-detector` and `codex-review` in the callers: a
@@ -37,6 +40,8 @@ name: Private push detector (reusable)
 #   - commits that reached the default branch without a pull request merged
 #     into it;
 #   - force pushes;
+#   - pull requests marked merged because their head was pushed to the default
+#     branch, not merged by GitHub;
 #   - merged pull requests whose claude-review or codex-review job on the merged
 #     head failed;
 #   - merged pull requests without a `codex-review` verdict on the merged head
@@ -46,20 +51,36 @@ name: Private push detector (reusable)
 #     review and no later approval;
 #   - merged pull requests whose approval was given against a base that was not
 #     on the default branch before the merge (a stacked or retargeted pull
-#     request: what lay under that base was never part of the reviewed diff);
-#   - a repository that calls neither reviewer. That is its own finding and is
-#     never clean.
-# Both reviewers are expected on every merged pull request. What a repository's
-# workflow files say never lowers that: a caller can be added and removed again
-# between two inspections.
+#     request: what lay under that base was never part of the reviewed diff).
 #
-# Every run on a head is judged on its own, because nothing says which pull
-# request it reviewed: another pull request with the same head and a smaller
-# diff must not answer for this one. So only a re-run (also after
+# Expected reviewers: the caller names them in the `reviewers` input, comma
+# separated; left out, it is both. An empty, unknown or repeated name is UNKNOWN
+# and fails the run. The list only decides which missing verdicts are reported:
+# a failed review job, requested changes and a dismissed review are reported
+# whoever is expected. Limit: the list is the one in the caller file on the
+# default branch when the run starts (for a push, the pushed head), not the one
+# in force when a pull request merged. Narrowing it, in a pull request or in a
+# direct push, lowers what is expected of every merge that no run has recorded
+# yet, that change included, and nothing here reports the narrowing. No workflow
+# file is read, so a repository that calls no reviewer shows up only through the
+# merged pull requests that lack a verdict.
+#
+# A pass counts only when it is strictly before the merge. Times are whole
+# seconds, so one in the same second as the merge is not known to be earlier. A
+# review dismissed only after the merge (its `review_dismissed` event is later)
+# counts as it stood at the merge.
+#
+# Every run on a head is judged on its own: only a re-run (also after
 # `/codex-override`) replaces a failed answer, or, for claude-review, a later
 # approval; a new run from a reopen does not. A `codex-review` run that had not
-# answered by the merge counts as a missing verdict. codex-review records no
-# base, so the base check above rests on the claude[bot] approval alone.
+# answered by the merge counts as a missing verdict. A run does not name its
+# pull request (its `pull_requests` list is empty after the merge), so a
+# codex-review pass counts only from a run on the pull request's own head
+# branch, created after the pull request. When another pull request was open
+# from that branch at the same time, no pass is attributed to either and the
+# verdict is reported missing. A failure counts from any run on the head.
+# codex-review records no base, so the base check above rests on the claude[bot]
+# approval alone.
 #
 # A push can start no run at all (a skip-ci message, a push made with a
 # workflow's GITHUB_TOKEN, a caller neutered by the pushed commit). So every
@@ -81,6 +102,13 @@ name: Private push detector (reusable)
 
 on:
   workflow_call:
+    inputs:
+      reviewers:
+        description: >
+          Reviewers expected on every merged pull request, comma separated:
+          claude-review, codex-review. Leaving it out expects both.
+        type: string
+        default: claude-review,codex-review
 
 permissions: {}
 
@@ -104,6 +132,8 @@ jobs:
       # Wait before asking again for a commit's pull request: GitHub links a
       # commit to its merged pull request shortly after the push, not with it.
       RETRY_SECONDS: '20'
+      # Caller text: read by the program only, never put into the script.
+      EXPECTED_REVIEWERS: ${{ inputs.reviewers }}
     steps:
       - name: Inspect the default branch
         id: inspect
@@ -137,13 +167,15 @@ jobs:
           # anything else is a pull request naming it from its own workflow
           # file. An issue_comment run (`@claude review`) is recorded against
           # the default branch's head: only its approval answers.
+          # Seen on real runs (2026-12-24): a pull_request_target run of
+          # codex-review carries the head commit and head branch of the pull
+          # request, not those of its base (run 51587402794 of
+          # mctlhq/.github#512: head_sha e13ad8d, base afb9d4b). After the
+          # merge its `pull_requests` list is empty (#500, #501).
           EVENT_REVIEWER = {"pull_request": "claude-review", "pull_request_target": "codex-review"}
           EVIDENCE = re.compile(r"Reviewed head=([0-9a-f]{40}) base=([0-9a-f]{40})")
           REFERENCE = re.compile(
               r"mctlhq/\.github/\.github/workflows/(claude-review|codex-review)\.yml@", re.IGNORECASE)
-          USES = re.compile(
-              r"""^[ \t]*(?:-[ \t]+)?uses[ \t]*:[ \t]*["']?""" + REFERENCE.pattern,
-              re.IGNORECASE | re.MULTILINE)
           # These conclusions say the reviewer gave no answer, not that it failed.
           NO_ANSWER = {"skipped", "cancelled", "neutral"}
           MARKER = "<!-- private-push-detector -->"
@@ -317,6 +349,15 @@ jobs:
               return status, list(dict.fromkeys(shas)), merges
 
 
+          def expected_reviewers():
+              """The reviewers the caller declares. There is no other default here."""
+              names = [name.strip() for name in os.environ.get("EXPECTED_REVIEWERS", "").split(",")]
+              need(all(name in REVIEWERS for name in names) and len(set(names)) == len(names),
+                   "the `reviewers` input is not a list of distinct reviewers "
+                   f"(allowed: {', '.join(REVIEWERS)})")
+              return names
+
+
           def merged_pulls(sha, default):
               """Pull requests merged into the default branch that carry this commit."""
               what = f"pull requests of commit {sha}"
@@ -327,51 +368,28 @@ jobs:
                       target = pull["base"]["repo"]["full_name"]
                       number, head = pull["number"], pull["head"]["sha"]
                       made = pull["merge_commit_sha"]
+                      ref, opened = pull["head"]["ref"], pull["created_at"]
                   except (KeyError, TypeError):
                       raise Unknown(f"{what}: a field is missing")
+                  # A base that could not be read is not "another base".
+                  need(isinstance(base, str) and isinstance(target, str), f"{what}: malformed field")
                   if merged is None or base != default or target.lower() != REPO.lower():
                       continue
                   need(isinstance(merged, str) and TIME.fullmatch(merged) and type(number) is int
                        and isinstance(head, str) and SHA.fullmatch(head)
-                       and isinstance(made, str) and SHA.fullmatch(made), f"{what}: malformed field")
-                  result.append((number, head, merged, made))
+                       and isinstance(made, str) and SHA.fullmatch(made)
+                       and isinstance(ref, str) and ref
+                       and isinstance(opened, str) and TIME.fullmatch(opened), f"{what}: malformed field")
+                  result.append((number, head, merged, made, ref, opened))
               return result
-
-
-          def calls_a_reviewer(ref):
-              """Whether a workflow file at ref has a `uses:` line naming a reviewer.
-
-              Read from text, so it only ever adds the finding about the
-              repository as a whole: nothing about a pull request depends on it.
-              """
-              what = f"workflows at {ref}"
-              # Only a commit that exists can prove that its directory is absent.
-              gh([f"repos/{REPO}/commits/{ref}?per_page=1"], f"commit {ref}")
-              try:
-                  entries = parse(gh([f"repos/{REPO}/contents/.github/workflows?ref={ref}"], what), what)
-              except Unknown as err:
-                  if err.status == 404:
-                      return False
-                  raise
-              need(isinstance(entries, list) and len(entries) < 1000, f"{what}: incomplete listing")
-              calls = False
-              for entry in entries:
-                  name = entry.get("name") if isinstance(entry, dict) else None
-                  need(isinstance(name, str), f"{what}: malformed entry")
-                  if not name.endswith((".yml", ".yaml")) or entry.get("type") == "dir":
-                      continue
-                  need(re.fullmatch(r"[A-Za-z0-9_.-]+", name), f"{what}: unexpected file name")
-                  text = gh(["-H", "Accept: application/vnd.github.raw",
-                             f"repos/{REPO}/contents/.github/workflows/{name}?ref={ref}"], what)
-                  calls = bool(USES.search(text)) or calls
-              return calls
 
 
           def review_jobs(head):
               """Every review job on a head.
 
-              (reviewer, run id, job name, the run's created_at) -> its attempts
-              as (completed_at, conclusion), both None for one not finished.
+              (reviewer, run id, job name, the run's created_at and head branch)
+              -> its attempts as (completed_at, conclusion), both None for one
+              not finished.
               """
               jobs = {}
               what = f"runs on {head}"
@@ -394,6 +412,8 @@ jobs:
                   reviewer = EVENT_REVIEWER.get(event)
                   if reviewer not in called:
                       continue
+                  branch = run.get("head_branch")
+                  need(isinstance(branch, str) and branch, f"{what}: a run has no head branch")
                   for job in counted(f"repos/{REPO}/actions/runs/{run['id']}/jobs?filter=all&per_page=100",
                                      "jobs", f"jobs of run {run['id']}"):
                       name, status = job.get("name"), job.get("status")
@@ -407,17 +427,60 @@ jobs:
                           need(isinstance(done, str) and TIME.fullmatch(done)
                                and isinstance(conclusion, str) and re.fullmatch(r"[a-z_]+", conclusion),
                                "malformed review job")
-                      jobs.setdefault((reviewer, run["id"], name, created), []).append((done, conclusion))
+                      jobs.setdefault((reviewer, run["id"], name, created, branch), []).append(
+                          (done, conclusion))
               return jobs
 
 
+          def sharing_pulls(number, ref, opened, merged):
+              """Other pull requests open from the same head branch while this one was."""
+              what = f"pull requests from the head branch of #{number}"
+              label = urllib.parse.quote(f"{REPO.split('/')[0]}:{ref}", safe="")
+              listed, others = False, []
+              for pull in listing(f"repos/{REPO}/pulls?state=all&head={label}&per_page=100", what):
+                  try:
+                      other, branch = pull["number"], pull["head"]["ref"]
+                      start, end = pull["created_at"], pull["closed_at"]
+                  except (KeyError, TypeError):
+                      raise Unknown(f"{what}: a field is missing")
+                  need(type(other) is int and isinstance(branch, str)
+                       and isinstance(start, str) and TIME.fullmatch(start)
+                       and (end is None or isinstance(end, str) and TIME.fullmatch(end)),
+                       f"{what}: malformed field")
+                  if other == number:
+                      listed = True
+                  elif branch == ref and start <= merged and (end is None or end >= opened):
+                      others.append(other)
+              # A listing without the pull request itself did not answer the question.
+              need(listed, f"{what}: #{number} itself is not listed")
+              return sorted(others)
+
+
+          def dismissals(number):
+              """review id -> (when it was dismissed, the state it had until then)."""
+              what = f"events of #{number}"
+              found = {}
+              for item in listing(f"repos/{REPO}/issues/{number}/events?per_page=100", what):
+                  need(isinstance(item.get("event"), str), f"{what}: malformed entry")
+                  if item["event"] != "review_dismissed":
+                      continue
+                  when, review = item.get("created_at"), item.get("dismissed_review")
+                  need(isinstance(when, str) and TIME.fullmatch(when) and isinstance(review, dict)
+                       and type(review.get("review_id")) is int
+                       and isinstance(review.get("state"), str), f"{what}: malformed dismissal")
+                  found[review["review_id"]] = (when, review["state"].upper())
+              return found
+
+
           def claude_reviews(number, head, merged):
-              """claude[bot]'s reviews of the head before the merge, as submitted.
+              """claude[bot]'s reviews of the head as they stood at the merge.
 
               (at, state, base): base is the one an approval names, else None.
+              An approval must be strictly before the merge; anything against
+              the pull request also counts from the same second.
               """
               what = f"reviews of #{number}"
-              reviews = []
+              reviews, dismissed = [], None
               for review in listing(f"repos/{REPO}/pulls/{number}/reviews?per_page=100", what):
                   need("user" in review, f"{what}: no reviewer")
                   user = review["user"]
@@ -435,13 +498,25 @@ jobs:
                   at, order = review.get("submitted_at"), review.get("id")
                   need(isinstance(at, str) and TIME.fullmatch(at) and type(order) is int,
                        f"{what}: no time or id")
-                  # GitHub can move an approval onto a head nobody reviewed: only
-                  # one that names this head counts.
-                  named = EVIDENCE.search(str(review.get("body") or ""))
-                  if state == "APPROVED" and not (named and named.group(1) == head):
-                      continue
-                  if at <= merged:
-                      base = named.group(2) if state == "APPROVED" else None
+                  if state == "DISMISSED":
+                      # The review keeps its submission time, so only the event
+                      # says whether it was still standing at the merge.
+                      dismissed = dismissals(number) if dismissed is None else dismissed
+                      when, was = dismissed.get(order, (None, None))
+                      if when and when > merged and was in ("APPROVED", "CHANGES_REQUESTED"):
+                          state = was
+                  base = None
+                  if state == "APPROVED":
+                      body = review.get("body")
+                      need(isinstance(body, str), f"{what}: an approval has no body")
+                      # GitHub can move an approval onto a head nobody reviewed:
+                      # only one that names this head counts. The verdict ends
+                      # with that line, so an earlier one is a quotation.
+                      named = EVIDENCE.findall(body)
+                      if not named or named[-1][0] != head:
+                          continue
+                      base = named[-1][1]
+                  if at < merged or (at == merged and state != "APPROVED"):
                       reviews.append((at, order, state, base))
               # Times are whole seconds: the id orders reviews within one.
               return [(at, state, base) for at, order, state, base in sorted(reviews, key=lambda r: r[:2])]
@@ -458,16 +533,12 @@ jobs:
               return sha
 
 
-          def was_on_default(base, head, made):
+          def was_on_default(base, made):
               """Whether base was on the default branch before the pull request merged.
 
               Not the branch as it is now: a merge brings in everything under the
               head, a base nobody reviewed included.
               """
-              # GitHub's merge always makes a commit. The head itself means the
-              # branch was pushed, and then there is no "before" to compare with.
-              if made == head:
-                  return False
               tip = default_before(made)
               if base == tip:
                   return True
@@ -478,11 +549,22 @@ jobs:
               return status in ("ahead", "identical")
 
 
-          def check_pull(number, head, merged, made):
+          def check_pull(expected, number, head, merged, made, ref, opened):
+              # The head itself as the merge commit: the branch was pushed. There
+              # is no "before" to hold an approval's base against.
+              pushed = made == head
+              if pushed:
+                  findings[f"pushed-as-merge:{number}"] = (
+                      f"#{number} is marked merged, but its head `{head}` was pushed to the default "
+                      "branch, not merged by GitHub")
+
               answered, failed, silent = set(), {}, set()
-              for (reviewer, _, name, created), attempts in review_jobs(head).items():
+              for (reviewer, _, name, created, branch), attempts in review_jobs(head).items():
                   real = [item for item in attempts if item[1] not in NO_ANSWER]
-                  before = [item for item in real if item[0] is not None and item[0] <= merged]
+                  # A pass must be strictly before the merge; a failure in the
+                  # same second is taken.
+                  before = [item for item in real if item[0] is not None
+                            and (item[0] < merged or item[0] == merged and item[1] != "success")]
                   # Only the reviewer's own job is a verdict. Another one can add a
                   # failure and never takes one away.
                   own = name == f"{reviewer} / review"
@@ -493,7 +575,9 @@ jobs:
                       continue
                   # Of two answers within one second, the bad one is taken.
                   latest = max(before, key=lambda item: (item[0], item[1] != "success"))
-                  if own:
+                  # A pass is this pull request's only from its own branch, and
+                  # not from before it existed.
+                  if own and branch == ref and created >= opened:
                       answered.add(reviewer)
                   if latest[1] != "success":
                       failed[reviewer] = max(latest, failed.get(reviewer, latest))
@@ -503,19 +587,37 @@ jobs:
                       f"#{number} merged with `{reviewer}` concluded "
                       f"`{failed[reviewer][1]}` on head `{head}`")
 
+              def codex_missing():
+                  """Why there is no codex-review verdict of this pull request, or None."""
+                  if "codex-review" not in answered:
+                      return (f"#{number} merged without a `codex-review` verdict on head `{head}` "
+                              "before the merge")
+                  if "codex-review" in silent:
+                      return (f"#{number} merged while a `codex-review` run on head `{head}` "
+                              "had not answered")
+                  others = sharing_pulls(number, ref, opened, merged)
+                  if others:
+                      named = ", ".join(f"#{other}" for other in others)
+                      return (f"#{number} shared its head branch with {named} while open: a "
+                              f"`codex-review` pass on head `{head}` cannot be attributed to it")
+                  return None
+
               # codex-review leaves no review object: its job is the verdict.
               if "codex-review" in failed:
                   review_failed("codex-review")
-              elif "codex-review" not in answered or "codex-review" in silent:
-                  findings[f"review-missing:{number}:codex-review"] = (
-                      f"#{number} merged without a `codex-review` verdict on head `{head}` "
-                      "before the merge" if "codex-review" not in answered else
-                      f"#{number} merged while a `codex-review` run on head `{head}` had not answered")
+              elif "codex-review" in expected:
+                  missing = codex_missing()
+                  if missing:
+                      findings[f"review-missing:{number}:codex-review"] = missing
 
-              approved_at, requested, dismissed, off_base = None, False, False, None
+              approved_at, requested, dismissed, off_base, unprovable = None, False, False, None, False
               for at, state, base in claude_reviews(number, head, merged):
                   if state == "APPROVED":
-                      if not was_on_default(base, head, made):
+                      if pushed:
+                          # Reported as pushed, so not also as never approved.
+                          unprovable = True
+                          continue
+                      if not was_on_default(base, made):
                           off_base = base
                           continue
                       approved_at, requested, dismissed = at, False, False
@@ -535,18 +637,28 @@ jobs:
                   approved_at and approved_at > failed["claude-review"][0])
               if claude_failed:
                   review_failed("claude-review")
-              if approved_at is None and off_base:
+              if "claude-review" not in expected or approved_at is not None:
+                  return
+              if off_base:
                   findings[f"review-base:{number}"] = (
                       f"#{number} was approved on head `{head}` against base `{off_base}`, which is "
                       "not known to have been on the default branch before the merge: commits under "
                       "that base may be unreviewed")
-              elif approved_at is None and not requested and not dismissed and not claude_failed:
+              elif not (unprovable or requested or dismissed or claude_failed):
                   findings[f"review-missing:{number}:claude-review"] = (
                       f"#{number} merged without a claude[bot] approval of head `{head}` "
                       "before the merge")
 
 
           def inspect():
+              # Without a readable list nothing is called missing. The rest is
+              # still inspected, and the run is not recorded.
+              expected = []
+              try:
+                  expected = expected_reviewers()
+              except Unknown as err:
+                  unknowns.append(str(err))
+              print(f"Expected reviewers: {', '.join(expected) or 'unknown'}.")
               name, default, event = read_event()
               push = name == "push"
               ref = event.get("ref") if push else os.environ.get("GITHUB_REF")
@@ -642,14 +754,6 @@ jobs:
                   findings[f"direct:{sha}"] = (
                       f"commit `{sha}` reached the default branch without a merged pull request{pusher}")
 
-              try:
-                  if not calls_a_reviewer(after):
-                      findings["no-review-caller"] = (
-                          "NOT REVIEWABLE: no workflow here has a `uses:` line calling `claude-review` "
-                          "or `codex-review`, so nothing merged here is reviewed")
-              except Unknown as err:
-                  unknowns.append(str(err))
-
               # Written now: the pull request checks may use up the rate limit.
               write_issue()
 
@@ -662,28 +766,35 @@ jobs:
                   numbers = numbers[-MAX_PULLS:]
               for number in numbers:
                   try:
-                      check_pull(number, *pulls[number])
+                      check_pull(expected, number, *pulls[number])
                   except Unknown as err:
                       unknowns.append(f"#{number}: {err}")
               print(f"Inspected {len(shas)} commit(s), {len(pulls)} merged pull request(s).")
               return True
 
 
+          def bot_text(item, what):
+              """The body of an issue or comment the Actions bot wrote, else None."""
+              need("user" in item and "body" in item, f"{what}: no author or body")
+              user, body = item["user"], item["body"]
+              need((user is None or isinstance(user, dict) and isinstance(user.get("login"), str))
+                   and (body is None or isinstance(body, str)), f"{what}: malformed entry")
+              return (body or "") if user and user["login"] == BOT else None
+
+
           def load_issue():
               what = "open issues"
               mine = [found for found in listing(f"repos/{REPO}/issues?state=open&per_page=100", what)
                       if "pull_request" not in found
-                      and (found.get("user") or {}).get("login") == BOT
-                      and str(found.get("body") or "").startswith(MARKER)]
+                      and (bot_text(found, what) or "").startswith(MARKER)]
               number, known = None, ""
               if mine:
                   need(all(type(found.get("number")) is int for found in mine), f"{what}: no number")
                   first = min(mine, key=lambda found: found["number"])
                   number, known = first["number"], first["body"]
-                  for comment in listing(f"repos/{REPO}/issues/{number}/comments?per_page=100",
-                                         f"comments of #{number}"):
-                      if (comment.get("user") or {}).get("login") == BOT:
-                          known += "\n" + str(comment.get("body") or "")
+                  where = f"comments of #{number}"
+                  for comment in listing(f"repos/{REPO}/issues/{number}/comments?per_page=100", where):
+                      known += "\n" + (bot_text(comment, where) or "")
               issue["number"], issue["known"] = number, known
 
 
@@ -742,7 +853,7 @@ jobs:
               unknowns.append(str(err))
               applies = True
 
-          if not applies:
+          if not applies and not unknowns:
               print("Not a push to the default branch: nothing to inspect.")
               summarise("NOT APPLICABLE", ["Not a push to the default branch."])
               sys.exit(0)
