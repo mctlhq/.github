@@ -25,6 +25,10 @@ name: Private push detector (reusable)
 #         pull-requests: read
 #
 # The schedule costs Actions minutes of the private repository: keep it daily.
+# Keep the job ids `private-push-detector` and `codex-review` in the callers: a
+# record and a codex-review verdict are only taken from the job of exactly that
+# name. Issues must be enabled, or no finding can be written and no run is
+# recorded.
 #
 # Needs no secret: organisation secrets do not reach private repositories on
 # this plan, so only the caller's GITHUB_TOKEN is used.
@@ -34,12 +38,17 @@ name: Private push detector (reusable)
 #     into it;
 #   - force pushes;
 #   - merged pull requests whose claude-review or codex-review job on the merged
-#     head failed, or gave no verdict before the merge;
+#     head failed;
+#   - merged pull requests without a `codex-review` verdict on the merged head
+#     before the merge;
 #   - merged pull requests without a claude[bot] approval of the merged head
-#     before the merge (where claude-review is expected), with requested
-#     changes, or with a dismissed claude[bot] review and no later approval;
+#     before the merge, with requested changes, or with a dismissed claude[bot]
+#     review and no later approval;
 #   - a repository that calls neither reviewer. That is its own finding and is
 #     never clean.
+# Both reviewers are expected on every merged pull request. What a repository's
+# workflow files say never lowers that: a caller can be added and removed again
+# between two inspections.
 #
 # A push can start no run at all (a skip-ci message, a push made with a
 # workflow's GITHUB_TOKEN, a caller neutered by the pushed commit). So every
@@ -47,8 +56,9 @@ name: Private push detector (reusable)
 # inspection (its "Inspection recorded" step succeeded), not only from the
 # push's own `before`, and the schedule catches up when no push run started.
 # A run records only when everything was read and every finding was written.
-# A caller that stays deleted takes the schedule with it: nothing here can see
-# that.
+# Without such an earlier run the range is not known to be the whole of what is
+# new, which is a finding, also on the very first run. A caller that stays
+# deleted takes the schedule with it: nothing here can see that.
 #
 # Keep three outcomes apart: clean, violation, and unknown. An API error, a
 # short or malformed page, or a truncated push payload is unknown: the job
@@ -107,14 +117,16 @@ jobs:
           MAX_RETRIED = 10
           # Earlier runs looked at for the last recorded inspection.
           MAX_BASELINE_RUNS = 20
-          RECORD_STEP = "Inspection recorded"
+          RECORD_JOB, RECORD_STEP = "private-push-detector / detect", "Inspection recorded"
           DETECTOR = re.compile(
               r"mctlhq/\.github/\.github/workflows/private-push-detector\.yml@", re.IGNORECASE)
           REVIEWERS = ("claude-review", "codex-review")
-          # The events each reviewer really runs on. codex-review on anything
-          # else is a pull request naming it from its own workflow file.
-          REVIEW_EVENTS = {"claude-review": ("pull_request", "issue_comment"),
-                           "codex-review": ("pull_request_target",)}
+          # The event of the run that carries a reviewer's verdict on a pull
+          # request head: the head is that run's head_sha. codex-review on
+          # anything else is a pull request naming it from its own workflow
+          # file. An issue_comment run (`@claude review`) is recorded against
+          # the default branch's head: only its approval answers.
+          EVENT_REVIEWER = {"pull_request": "claude-review", "pull_request_target": "codex-review"}
           EVIDENCE = re.compile(r"Reviewed head=([0-9a-f]{40}) base=")
           REFERENCE = re.compile(
               r"mctlhq/\.github/\.github/workflows/(claude-review|codex-review)\.yml@", re.IGNORECASE)
@@ -177,6 +189,15 @@ jobs:
               return items
 
 
+          def distinct(items, what):
+              """Entries of one listing, each with an id and none twice."""
+              need(all(isinstance(item, dict) and type(item.get("id")) is int for item in items),
+                   f"{what}: malformed entry")
+              # A listing that moved between two pages repeats one row and drops
+              # another, so its row count proves nothing.
+              need(len({item["id"] for item in items}) == len(items), f"{what}: the same entry twice")
+
+
           def counted(path, key, what):
               """A {total_count, <key>: []} listing, complete or not at all."""
               found = pages(path, what)
@@ -184,7 +205,7 @@ jobs:
                        and isinstance(page.get("total_count"), int) for page in found),
                    f"{what}: malformed page")
               items = [item for page in found for item in page[key]]
-              need(all(isinstance(item, dict) for item in items), f"{what}: malformed entry")
+              distinct(items, what)
               total = max(page["total_count"] for page in found)
               need(len(items) >= total, f"{what}: read {len(items)} of {total}")
               return items
@@ -211,8 +232,18 @@ jobs:
               return name, default, event
 
 
+          def called_workflows(run, what):
+              """The paths of the reusable workflows a run calls."""
+              referenced = run.get("referenced_workflows")
+              need(isinstance(referenced, list)
+                   and all(isinstance(entry, dict) and isinstance(entry.get("path"), str)
+                           for entry in referenced),
+                   f"{what}: a run does not list its called workflows")
+              return [entry["path"] for entry in referenced]
+
+
           def last_recorded(default):
-              """(head of the last earlier run that recorded, whether earlier runs exist)."""
+              """Head of the last earlier run that recorded its inspection, or None."""
               what = "earlier detector runs"
               own = os.environ.get("GITHUB_WORKFLOW_REF", "").split("@")[0].rsplit("/", 1)[-1]
               current = os.environ.get("GITHUB_RUN_ID", "")
@@ -223,30 +254,35 @@ jobs:
                                 f"?branch={branch}&status=completed&per_page=50"], what), what)
               need(isinstance(found, dict) and isinstance(found.get("workflow_runs"), list)
                    and isinstance(found.get("total_count"), int), f"{what}: malformed page")
-              need(found["workflow_runs"] or not found["total_count"], f"{what}: short page")
+              runs = found["workflow_runs"]
+              distinct(runs, what)
+              need(len(runs) >= min(found["total_count"], 50), f"{what}: short page")
               earlier = []
-              for run in found["workflow_runs"]:
-                  need(isinstance(run, dict) and type(run.get("id")) is int, f"{what}: malformed run")
-                  if run["id"] < int(current) and run.get("head_branch") == default \
-                          and run.get("event") in ("push", "schedule"):
+              for run in runs:
+                  need(isinstance(run.get("head_branch"), str) and isinstance(run.get("event"), str),
+                       f"{what}: a run has no branch or event")
+                  if run["id"] < int(current) and run["head_branch"] == default \
+                          and run["event"] in ("push", "schedule"):
                       earlier.append(run)
               for run in sorted(earlier, key=lambda run: run["id"], reverse=True)[:MAX_BASELINE_RUNS]:
-                  referenced = run.get("referenced_workflows")
-                  if not any(isinstance(entry, dict) and DETECTOR.match(str(entry.get("path")))
-                             for entry in referenced or []):
+                  if not any(DETECTOR.match(path) for path in called_workflows(run, what)):
                       continue
                   for job in counted(f"repos/{REPO}/actions/runs/{run['id']}/jobs?filter=all&per_page=100",
                                      "jobs", f"jobs of run {run['id']}"):
-                      if not str(job.get("name")).endswith(" / detect"):
+                      need(isinstance(job.get("name"), str), f"{what}: a job has no name")
+                      if job["name"] != RECORD_JOB:
                           continue
                       steps = job.get("steps")
-                      need(steps is None or isinstance(steps, list), f"{what}: malformed steps")
-                      if any(isinstance(step, dict) and step.get("name") == RECORD_STEP
-                             and step.get("conclusion") == "success" for step in steps or []):
+                      need(isinstance(steps, list)
+                           and all(isinstance(step, dict) and isinstance(step.get("name"), str)
+                                   and "conclusion" in step for step in steps),
+                           f"{what}: malformed steps")
+                      if any(step["name"] == RECORD_STEP and step["conclusion"] == "success"
+                             for step in steps):
                           sha = run.get("head_sha")
                           need(isinstance(sha, str) and SHA.fullmatch(sha), f"{what}: no head commit")
-                          return sha, True
-              return None, bool(earlier)
+                          return sha
+              return None
 
 
           def read_range(before, after):
@@ -261,9 +297,10 @@ jobs:
               for page in found:
                   for item in page["commits"]:
                       sha = item.get("sha") if isinstance(item, dict) else None
-                      need(isinstance(sha, str) and SHA.fullmatch(sha), f"{what}: malformed commit")
+                      need(isinstance(sha, str) and SHA.fullmatch(sha)
+                           and isinstance(item.get("parents"), list), f"{what}: malformed commit")
                       shas.append(sha)
-                      if len(item.get("parents") or []) > 1:
+                      if len(item["parents"]) > 1:
                           merges.add(sha)
               need(len(set(shas)) == total, f"{what}: read {len(set(shas))} of {total} commits")
               return status, list(dict.fromkeys(shas)), merges
@@ -288,7 +325,12 @@ jobs:
               return result
 
 
-          def callers_at(ref):
+          def calls_a_reviewer(ref):
+              """Whether a workflow file at ref has a `uses:` line naming a reviewer.
+
+              Read from text, so it only ever adds the finding about the
+              repository as a whole: nothing about a pull request depends on it.
+              """
               what = f"workflows at {ref}"
               # Only a commit that exists can prove that its directory is absent.
               gh([f"repos/{REPO}/commits/{ref}?per_page=1"], f"commit {ref}")
@@ -296,10 +338,10 @@ jobs:
                   entries = parse(gh([f"repos/{REPO}/contents/.github/workflows?ref={ref}"], what), what)
               except Unknown as err:
                   if err.status == 404:
-                      return set()
+                      return False
                   raise
               need(isinstance(entries, list) and len(entries) < 1000, f"{what}: incomplete listing")
-              found = set()
+              calls = False
               for entry in entries:
                   name = entry.get("name") if isinstance(entry, dict) else None
                   need(isinstance(name, str), f"{what}: malformed entry")
@@ -308,96 +350,94 @@ jobs:
                   need(re.fullmatch(r"[A-Za-z0-9_.-]+", name), f"{what}: unexpected file name")
                   text = gh(["-H", "Accept: application/vnd.github.raw",
                              f"repos/{REPO}/contents/.github/workflows/{name}?ref={ref}"], what)
-                  found.update(match.lower() for match in USES.findall(text))
-              return found
+                  calls = bool(USES.search(text)) or calls
+              return calls
 
 
           def review_jobs(head):
               """Review jobs on a head: reviewer, then job name, then (completed_at, conclusion)."""
               jobs = {name: {} for name in REVIEWERS}
-              runs = counted(f"repos/{REPO}/actions/runs?head_sha={head}&per_page=100",
-                             "workflow_runs", f"runs on {head}")
-              for run in runs:
-                  referenced = run.get("referenced_workflows")
-                  need(referenced is None or isinstance(referenced, list), "malformed run")
+              what = f"runs on {head}"
+              for run in counted(f"repos/{REPO}/actions/runs?head_sha={head}&per_page=100",
+                                 "workflow_runs", what):
                   called = set()
-                  for entry in referenced or []:
-                      path = entry.get("path") if isinstance(entry, dict) else None
-                      need(isinstance(path, str), "malformed referenced workflow")
+                  for path in called_workflows(run, what):
                       match = REFERENCE.match(path)
                       if match:
                           called.add(match.group(1).lower())
                   if not called:
                       continue
-                  run_id, event = run.get("id"), run.get("event")
-                  need(type(run_id) is int and isinstance(event, str), "a run has no id or event")
-                  if not any(event in REVIEW_EVENTS[reviewer] for reviewer in called):
+                  event = run.get("event")
+                  need(isinstance(event, str) and run.get("head_sha") == head,
+                       f"{what}: a run has no event or another head")
+                  # The API does not say which call produced a job. The event tells
+                  # the reviewers apart.
+                  reviewer = EVENT_REVIEWER.get(event)
+                  if reviewer not in called:
                       continue
-                  for job in counted(f"repos/{REPO}/actions/runs/{run_id}/jobs?filter=all&per_page=100",
-                                     "jobs", f"jobs of run {run_id}"):
-                      name = job.get("name")
-                      need(isinstance(name, str), "a job has no name")
+                  for job in counted(f"repos/{REPO}/actions/runs/{run['id']}/jobs?filter=all&per_page=100",
+                                     "jobs", f"jobs of run {run['id']}"):
+                      name, status = job.get("name"), job.get("status")
+                      need(isinstance(name, str) and isinstance(status, str), "a job has no name or status")
                       # A called job is always "<calling job> / review".
-                      if not name.endswith(" / review"):
-                          continue
-                      if job.get("status") != "completed":
+                      if not name.endswith(" / review") or status != "completed":
                           continue
                       done, conclusion = job.get("completed_at"), job.get("conclusion")
                       need(isinstance(done, str) and TIME.fullmatch(done)
                            and isinstance(conclusion, str) and re.fullmatch(r"[a-z_]+", conclusion),
                            "malformed review job")
-                      # The API does not say which call produced a job. The events tell
-                      # the reviewers apart; names are kept apart so that no job of
-                      # one name can answer for a failed job of another.
-                      for reviewer in called:
-                          if event in REVIEW_EVENTS[reviewer]:
-                              jobs[reviewer].setdefault(name, []).append((done, conclusion))
+                      jobs[reviewer].setdefault(name, []).append((done, conclusion))
               return jobs
 
 
           def claude_reviews(number, head, merged):
-              """claude[bot]'s reviews of the head before the merge, oldest first: (at, state)."""
+              """claude[bot]'s reviews of the head before the merge, as submitted: (at, state)."""
+              what = f"reviews of #{number}"
               reviews = []
-              for review in listing(f"repos/{REPO}/pulls/{number}/reviews?per_page=100",
-                                    f"reviews of #{number}"):
-                  user = review.get("user")
-                  if not (isinstance(user, dict) and user.get("login") == "claude[bot]"
-                          and user.get("type") == "Bot" and review.get("commit_id") == head
-                          and review.get("state") in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")):
+              for review in listing(f"repos/{REPO}/pulls/{number}/reviews?per_page=100", what):
+                  need("user" in review, f"{what}: no reviewer")
+                  user = review["user"]
+                  # A deleted account is null. A bot is not one.
+                  if user is None:
                       continue
-                  at = review.get("submitted_at")
-                  need(isinstance(at, str) and TIME.fullmatch(at), f"reviews of #{number}: no time")
-                  # GitHub can move an approval onto a head nobody reviewed.
+                  need(isinstance(user, dict) and isinstance(user.get("login"), str)
+                       and isinstance(user.get("type"), str), f"{what}: no reviewer")
+                  if (user["login"], user["type"]) != ("claude[bot]", "Bot"):
+                      continue
+                  commit, state = review.get("commit_id"), review.get("state")
+                  need(isinstance(commit, str) and isinstance(state, str), f"{what}: no commit or state")
+                  if commit != head or state not in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
+                      continue
+                  at, order = review.get("submitted_at"), review.get("id")
+                  need(isinstance(at, str) and TIME.fullmatch(at) and type(order) is int,
+                       f"{what}: no time or id")
+                  # GitHub can move an approval onto a head nobody reviewed: only
+                  # one that names this head counts.
                   named = EVIDENCE.search(str(review.get("body") or ""))
-                  if review["state"] == "APPROVED" and named and named.group(1) != head:
+                  if state == "APPROVED" and not (named and named.group(1) == head):
                       continue
                   if at <= merged:
-                      reviews.append((at, review["state"]))
-              return sorted(reviews)
+                      reviews.append((at, order, state))
+              # Times are whole seconds: the id orders reviews within one.
+              return [(at, state) for at, _, state in sorted(reviews)]
 
 
-          def claude_skipped_itself(number, head):
-              """claude-review ends green without reviewing a pull request that edits its caller."""
-              marker = f"<!-- claude-review:self-edit:{head} -->"
-              found = listing(f"repos/{REPO}/issues/{number}/comments?per_page=100",
-                              f"comments of #{number}")
-              return any((comment.get("user") or {}).get("login") == BOT
-                         and str(comment.get("body") or "").startswith(marker) for comment in found)
-
-
-          def check_pull(number, head, merged, expected):
+          def check_pull(number, head, merged):
               jobs = review_jobs(head)
-              answered, failed = {}, {}
+              answered, failed = set(), {}
               for reviewer in REVIEWERS:
-                  latest = []
-                  for results in jobs[reviewer].values():
-                      before_merge = sorted((at, result) for at, result in results
-                                            if result not in NO_ANSWER and at <= merged)
-                      latest += before_merge[-1:]
-                  answered[reviewer] = bool(latest)
-                  bad = sorted(item for item in latest if item[1] != "success")
-                  if bad:
-                      failed[reviewer] = bad[-1]
+                  for name, results in jobs[reviewer].items():
+                      # Of two answers within one second, the bad one is taken.
+                      latest = sorted((item for item in results
+                                       if item[1] not in NO_ANSWER and item[0] <= merged),
+                                      key=lambda item: (item[0], item[1] != "success"))[-1:]
+                      for item in latest:
+                          # Only the reviewer's own job is a verdict. Another one
+                          # can add a failure and never takes one away.
+                          if name == f"{reviewer} / review":
+                              answered.add(reviewer)
+                          if item[1] != "success":
+                              failed[reviewer] = max(item, failed.get(reviewer, item))
 
               def review_failed(reviewer):
                   findings[f"review-failed:{number}:{reviewer}"] = (
@@ -407,20 +447,20 @@ jobs:
               # codex-review leaves no review object: its job is the verdict.
               if "codex-review" in failed:
                   review_failed("codex-review")
-              elif "codex-review" in expected and not answered["codex-review"]:
+              elif "codex-review" not in answered:
                   findings[f"review-missing:{number}:codex-review"] = (
                       f"#{number} merged without a `codex-review` verdict on head `{head}` "
                       "before the merge")
 
-              if "claude-review" not in expected and not jobs["claude-review"]:
-                  return
-              reviews = claude_reviews(number, head, merged)
-              verdicts = [item for item in reviews if item[1] != "DISMISSED"]
-              verdict = verdicts[-1] if verdicts else (None, None)
-              approved_at = verdict[0] if verdict[1] == "APPROVED" else None
-              dismissed = any(state == "DISMISSED" and (approved_at is None or at >= approved_at)
-                              for at, state in reviews)
-              if verdict[1] == "CHANGES_REQUESTED":
+              approved_at, requested, dismissed = None, False, False
+              for at, state in claude_reviews(number, head, merged):
+                  if state == "APPROVED":
+                      approved_at, requested, dismissed = at, False, False
+                  elif state == "CHANGES_REQUESTED":
+                      approved_at, requested = None, True
+                  else:
+                      dismissed = True
+              if requested:
                   findings[f"changes-requested:{number}"] = (
                       f"#{number} merged while claude[bot] requested changes on head `{head}`")
               if dismissed:
@@ -430,15 +470,10 @@ jobs:
               # A later approval, as from `@claude review`, answers for a failed job.
               if "claude-review" in failed and not (approved_at and approved_at > failed["claude-review"][0]):
                   review_failed("claude-review")
-              elif approved_at is None and verdict[1] is None and not dismissed:
-                  if claude_skipped_itself(number, head):
-                      findings[f"review-missing:{number}:claude-review"] = (
-                          f"#{number} merged unreviewed: `claude-review` skipped itself on head "
-                          f"`{head}` because the pull request edits its caller")
-                  elif "claude-review" in expected:
-                      findings[f"review-missing:{number}:claude-review"] = (
-                          f"#{number} merged without a claude[bot] approval of head `{head}` "
-                          "before the merge")
+              elif approved_at is None and not requested and not dismissed:
+                  findings[f"review-missing:{number}:claude-review"] = (
+                      f"#{number} merged without a claude[bot] approval of head `{head}` "
+                      "before the merge")
 
 
           def inspect():
@@ -467,11 +502,11 @@ jobs:
 
               base, looked = None, False
               try:
-                  base, ran_before = last_recorded(default)
+                  base = last_recorded(default)
                   looked = True
               except Unknown as err:
                   unknowns.append(str(err))
-              if looked and base is None and (ran_before or not push):
+              if looked and base is None:
                   findings[f"no-baseline:{after}"] = (
                       f"no earlier run recorded an inspection: commits before this run's range, "
                       f"ending at `{after}`, may never have been inspected")
@@ -537,19 +572,13 @@ jobs:
                   findings[f"direct:{sha}"] = (
                       f"commit `{sha}` reached the default branch without a merged pull request{pusher}")
 
-              # codex-review runs on pull_request_target, from the branch as it
-              # was before; claude-review runs from the pull request itself.
-              expected = None
               try:
-                  new = callers_at(after)
-                  old = callers_at(base) if base not in (None, after) else new
-                  expected = old | (new & {"claude-review"})
+                  if not calls_a_reviewer(after):
+                      findings["no-review-caller"] = (
+                          "NOT REVIEWABLE: no workflow here has a `uses:` line calling `claude-review` "
+                          "or `codex-review`, so nothing merged here is reviewed")
               except Unknown as err:
                   unknowns.append(str(err))
-              if expected is not None and not expected:
-                  findings["no-review-caller"] = (
-                      "NOT REVIEWABLE: this repository calls neither `claude-review` nor "
-                      "`codex-review`, so nothing merged here is reviewed")
 
               # Written now: the pull request checks may use up the rate limit.
               write_issue()
@@ -564,12 +593,10 @@ jobs:
               for number in numbers:
                   head, merged = pulls[number]
                   try:
-                      check_pull(number, head, merged, expected or set())
+                      check_pull(number, head, merged)
                   except Unknown as err:
                       unknowns.append(f"#{number}: {err}")
-              names = ", ".join(sorted(expected)) if expected else "none" if expected == set() else "unknown"
-              print(f"Inspected {len(shas)} commit(s), {len(pulls)} merged pull request(s). "
-                    f"Reviewers expected: {names}.")
+              print(f"Inspected {len(shas)} commit(s), {len(pulls)} merged pull request(s).")
               return True
 
 
@@ -630,7 +657,8 @@ jobs:
               try:
                   report()
               except Unknown as err:
-                  unknowns.append(f"the issue was not written: {err}")
+                  hint = " (are Issues disabled in this repository?)" if err.status == 410 else ""
+                  unknowns.append(f"the issue was not written: {err}{hint}")
 
 
           def summarise(result, lines):

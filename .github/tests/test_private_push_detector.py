@@ -9,6 +9,7 @@ stand-in `gh` serving canned API responses shaped like the real ones.
 
 from __future__ import annotations
 
+import itertools
 import json
 import os
 import shutil
@@ -34,7 +35,6 @@ EARLIER, LATER = "2026-12-20T11:00:00Z", "2026-12-20T13:00:00Z"
 COMPARE = f"repos/{REPO}/compare/{BEFORE}...{AFTER}?per_page=100"
 RUNS = f"repos/{REPO}/actions/runs?head_sha={HEAD}&per_page=100"
 REVIEWS = f"repos/{REPO}/pulls/7/reviews?per_page=100"
-COMMENTS = f"repos/{REPO}/issues/7/comments?per_page=100"
 ISSUES = f"repos/{REPO}/issues?state=open&per_page=100"
 NEW_ISSUE = f"repos/{REPO}/issues"
 OLD = "1" * 40
@@ -86,32 +86,38 @@ def pull(number=7, head=HEAD, merged=MERGED, base="main"):
             "base": {"ref": base, "repo": {"full_name": REPO}}}
 
 
+IDS = itertools.count(5000)
+
+
 def compare(shas, status="ahead", total=None):
     return {"pages": [{"status": status, "total_commits": len(shas) if total is None else total,
-                       "commits": [{"sha": sha} for sha in shas]}]}
+                       "commits": [{"sha": sha, "parents": [{}]} for sha in shas]}]}
 
 
 def listing(*items):
     return {"pages": [list(items)]}
 
 
-def run(run_id, *reviewers, event=None):
+def run(run_id, *reviewers, event=None, head=HEAD):
     event = event or ("pull_request_target" if reviewers == ("codex-review",) else "pull_request")
-    return {"id": run_id, "event": event, "referenced_workflows": [
+    return {"id": run_id, "event": event, "head_sha": head, "referenced_workflows": [
         {"path": f"mctlhq/.github/.github/workflows/{name}.yml@{'e' * 40}"} for name in reviewers]}
 
 
 def counted(key, *items, total=None):
-    return {"pages": [{"total_count": len(items) if total is None else total, key: list(items)}]}
+    items = [dict(item, id=item.get("id", next(IDS))) for item in items]
+    return {"pages": [{"total_count": len(items) if total is None else total, key: items}]}
 
 
 def job(conclusion="success", name="claude-review / review", at=EARLIER):
     return {"name": name, "status": "completed", "conclusion": conclusion, "completed_at": at}
 
 
-def review(state="APPROVED", at=EARLIER, body="", commit=HEAD):
-    return {"user": {"login": "claude[bot]", "type": "Bot"}, "commit_id": commit,
-            "state": state, "submitted_at": at, "body": body}
+def review(state="APPROVED", at=EARLIER, body=None, commit=HEAD, order=None):
+    return {"id": next(IDS) if order is None else order,
+            "user": {"login": "claude[bot]", "type": "Bot"}, "commit_id": commit, "state": state,
+            "submitted_at": at,
+            "body": f"Reviewed head={commit} base={OLD}" if body is None else body}
 
 
 def detector_run(run_id=900, head=BEFORE, event="push", branch="main"):
@@ -120,15 +126,15 @@ def detector_run(run_id=900, head=BEFORE, event="push", branch="main"):
                                       f"private-push-detector.yml@refs/heads/main"}]}
 
 
-def detector_job(recorded="success"):
-    return {"name": "private-push-detector / detect", "status": "completed",
+def detector_job(recorded="success", name="private-push-detector / detect"):
+    return {"name": name, "status": "completed",
             "steps": [{"name": "Inspect the default branch", "conclusion": "failure"},
                       {"name": "Inspection recorded", "conclusion": recorded}]}
 
 
-def history(*runs):
+def history(*runs, total=None):
     """One page, read without pagination."""
-    return {"json": {"total_count": len(runs), "workflow_runs": list(runs)}}
+    return {"json": {"total_count": len(runs) if total is None else total, "workflow_runs": list(runs)}}
 
 
 def caller(name):
@@ -149,30 +155,30 @@ class Harness(unittest.TestCase):
             "repository": {"default_branch": "main"}, "sender": {"login": "mashkovd"},
             "commits": [{"id": AFTER, "message": "$(touch pwned) ::error::injected"}],
         }
-        # A converged push: one merge commit of one reviewed pull request.
+        # A converged push: one merge commit of one reviewed pull request, after
+        # an earlier run that recorded its inspection of everything up to it.
         self.routes = {
             COMPARE: compare([AFTER]),
             pulls_path(AFTER): listing(pull()),
             RUNS: counted("workflow_runs", run(1, "claude-review"), run(2, "codex-review"),
                           {"id": 3, "referenced_workflows": []}),
-            HISTORY: history(),
+            HISTORY: history(detector_run()),
+            jobs_path(900): counted("jobs", detector_job()),
             jobs_path(1): counted("jobs", job(name="claude-review / gate"), job()),
             jobs_path(2): counted("jobs", job(name="codex-review / review")),
             REVIEWS: listing(review()),
-            COMMENTS: listing(),
             ISSUES: listing(),
             f"POST {NEW_ISSUE}": {"json": {"number": 1}},
         }
         self.callers("claude-review", "codex-review")
 
-    def callers(self, *names, ref=None):
-        for sha in (ref,) if ref else (BEFORE, AFTER):
-            self.routes[f"repos/{REPO}/commits/{sha}?per_page=1"] = {"json": {}}
-            entries = [{"name": f"{name}.yml", "type": "file"} for name in names]
-            self.routes[f"repos/{REPO}/contents/.github/workflows?ref={sha}"] = {"json": entries}
-            for name in names:
-                path = f"repos/{REPO}/contents/.github/workflows/{name}.yml?ref={sha}"
-                self.routes[path] = {"raw": caller(name)}
+    def callers(self, *names):
+        self.routes[f"repos/{REPO}/commits/{AFTER}?per_page=1"] = {"json": {}}
+        entries = [{"name": f"{name}.yml", "type": "file"} for name in names]
+        self.routes[f"repos/{REPO}/contents/.github/workflows?ref={AFTER}"] = {"json": entries}
+        for name in names:
+            path = f"repos/{REPO}/contents/.github/workflows/{name}.yml?ref={AFTER}"
+            self.routes[path] = {"raw": caller(name)}
 
     def detect(self, event_name="push", head=AFTER):
         for name in ("routes.json", "gh.log", "event.json", "summary", "output"):
@@ -309,80 +315,68 @@ class Violations(Harness):
         self.assert_violation("review-missing:7:claude-review", "review-missing:7:codex-review")
 
     def test_claude_requested_changes_with_a_green_job(self):
-        self.routes[REVIEWS] = listing(
-            {"user": {"login": "claude[bot]", "type": "Bot"}, "commit_id": HEAD,
-             "state": "CHANGES_REQUESTED", "submitted_at": EARLIER})
+        self.routes[REVIEWS] = listing(review("CHANGES_REQUESTED"))
         self.assert_violation("changes-requested:7")
 
     def test_later_approval_supersedes_requested_changes(self):
-        review = {"user": {"login": "claude[bot]", "type": "Bot"}, "commit_id": HEAD}
         self.routes[REVIEWS] = listing(
-            dict(review, state="CHANGES_REQUESTED", submitted_at="2026-12-20T10:00:00Z"),
-            dict(review, state="APPROVED", submitted_at=EARLIER))
-        self.assert_clean()
-
-    def test_self_edit_skip_is_green_but_not_a_review(self):
-        self.routes[REVIEWS] = listing()
-        self.routes[COMMENTS] = listing(
-            {"user": {"login": "github-actions[bot]"},
-             "body": f"<!-- claude-review:self-edit:{HEAD} -->\nNo review."})
-        self.assert_violation("review-missing:7:claude-review")
-        self.routes[REVIEWS] = listing(
-            {"user": {"login": "claude[bot]", "type": "Bot"}, "commit_id": HEAD,
-             "state": "APPROVED", "submitted_at": EARLIER})
-        self.assert_clean()
-
-    def test_self_edit_with_a_red_job_is_one_finding(self):
-        self.routes[REVIEWS] = listing()
-        self.routes[jobs_path(1)] = counted("jobs", job("failure"))
-        self.routes[COMMENTS] = listing(
-            {"user": {"login": "github-actions[bot]"}, "body": f"<!-- claude-review:self-edit:{HEAD} -->"})
-        self.assert_violation("review-failed:7:claude-review")
-
-    def test_self_edit_notice_for_an_older_head_or_by_a_person_is_ignored(self):
-        self.routes[COMMENTS] = listing(
-            {"user": {"login": "github-actions[bot]"},
-             "body": f"<!-- claude-review:self-edit:{FEATURE} -->"},
-            {"user": {"login": "someone"}, "body": f"<!-- claude-review:self-edit:{HEAD} -->"})
+            review("CHANGES_REQUESTED", at="2026-12-20T10:00:00Z"), review())
         self.assert_clean()
 
     def test_repository_without_a_review_caller(self):
+        # On a quiet repository the finding about it is the only one.
         self.callers()
-        self.routes[RUNS] = counted("workflow_runs")
-        body = self.assert_violation("no-review-caller")
+        self.routes[HISTORY] = history(detector_run(head=AFTER))
+        self.routes[f"repos/{REPO}/compare/{AFTER}...{AFTER}?per_page=100"] = compare(
+            [], status="identical")
+        self.routes[f"repos/{REPO}"] = {"json": {"default_branch": "main"}}
+        body = self.assert_violation("no-review-caller", event_name="schedule")
         self.assertIn("NOT REVIEWABLE", body)
 
     def test_missing_workflow_directory_is_no_caller(self):
-        for sha in (BEFORE, AFTER):
-            self.routes[f"repos/{REPO}/contents/.github/workflows?ref={sha}"] = {"error": 404}
-        self.routes[RUNS] = counted("workflow_runs")
-        self.assert_violation("no-review-caller")
+        self.routes[f"repos/{REPO}/contents/.github/workflows?ref={AFTER}"] = {"error": 404}
+        self.routes[COMPARE] = compare([AFTER])
+        self.routes[pulls_path(AFTER)] = listing()
+        self.assert_violation("no-review-caller", f"direct:{AFTER}")
 
     def test_commented_out_caller_is_no_caller(self):
         self.callers("claude-review")
-        for sha in (BEFORE, AFTER):
-            self.routes[f"repos/{REPO}/contents/.github/workflows/claude-review.yml?ref={sha}"] = {
-                "raw": "#   uses: mctlhq/.github/.github/workflows/claude-review.yml@main\n"}
-        self.routes[RUNS] = counted("workflow_runs")
-        self.assert_violation("no-review-caller")
+        self.routes[f"repos/{REPO}/contents/.github/workflows/claude-review.yml?ref={AFTER}"] = {
+            "raw": "#   uses: mctlhq/.github/.github/workflows/claude-review.yml@main\n"}
+        self.routes[pulls_path(AFTER)] = listing()
+        self.assert_violation("no-review-caller", f"direct:{AFTER}")
 
-    def test_caller_removed_by_the_push_is_still_expected(self):
-        self.routes[REVIEWS] = listing()
-        self.callers(ref=AFTER)
-        self.routes[RUNS] = counted("workflow_runs")
-        self.assert_violation("review-missing:7:claude-review", "review-missing:7:codex-review")
 
-    def test_only_the_callers_present_are_expected(self):
-        self.callers("claude-review")
+class Expectation(Harness):
+    """Both reviewers are expected, whatever the workflow files say."""
+
+    def setUp(self):
+        super().setUp()
         self.routes[RUNS] = counted("workflow_runs", run(1, "claude-review"))
-        self.assert_clean()
+
+    def test_a_caller_added_and_removed_inside_the_range_is_still_expected(self):
+        # Neither end of the range has a codex-review caller.
+        self.callers("claude-review")
+        self.assert_violation("review-missing:7:codex-review")
+
+    def test_a_flow_style_caller_is_still_expected(self):
+        self.callers("claude-review", "codex-review")
+        self.routes[f"repos/{REPO}/contents/.github/workflows/codex-review.yml?ref={AFTER}"] = {
+            "raw": "jobs: {codex-review: {uses: "
+                   "mctlhq/.github/.github/workflows/codex-review.yml@main}}\n"}
+        self.assert_violation("review-missing:7:codex-review")
+
+    def test_claude_is_expected_without_its_caller_or_a_run(self):
+        self.callers("codex-review")
+        self.routes[RUNS] = counted("workflow_runs", run(2, "codex-review"))
+        self.routes[REVIEWS] = listing()
+        self.assert_violation("review-missing:7:claude-review")
 
 
 class Unknowns(Harness):
     def test_every_failed_read(self):
         converged = dict(self.routes)
-        # COMMENTS is read only when there is no verdict: covered below.
-        reads = [k for k in converged if not k.startswith("POST") and k not in (ISSUES, COMMENTS)]
+        reads = [k for k in converged if not k.startswith("POST") and k != ISSUES]
         for route in reads:
             with self.subTest(route=route):
                 self.routes = dict(converged, **{route: {"error": 502}})
@@ -398,7 +392,7 @@ class Unknowns(Harness):
         self.assert_unknown("HTTP 403")
 
     def test_missing_commit_is_not_an_empty_workflow_directory(self):
-        self.routes[f"repos/{REPO}/commits/{BEFORE}?per_page=1"] = {"error": 404}
+        self.routes[f"repos/{REPO}/commits/{AFTER}?per_page=1"] = {"error": 404}
         self.assert_unknown("HTTP 404")
 
     def test_malformed_body(self):
@@ -434,13 +428,16 @@ class Unknowns(Harness):
         self.assertIn("1 older commits", body)
         self.assertTrue(self.recorded)
 
-    def test_created_or_deleted_branch(self):
-        for field in ("before", "after"):
-            with self.subTest(field=field):
-                original = self.event[field]
-                self.event[field] = "0" * 40
-                self.assert_unknown("default branch was")
-                self.event[field] = original
+    def test_deleted_branch(self):
+        self.event["after"] = "0" * 40
+        self.assert_unknown("default branch was deleted")
+
+    def test_created_branch_without_a_baseline(self):
+        self.event["before"] = "0" * 40
+        self.routes[HISTORY] = history()
+        self.assert_violation(f"no-baseline:{AFTER}")
+        self.assertIn("UNKNOWN: the default branch was created", self.out)
+        self.assertFalse(self.recorded)
 
     def test_not_a_push(self):
         self.assertEqual(self.detect("workflow_dispatch"), 1, self.out)
@@ -466,7 +463,8 @@ class ClaudeApproval(Harness):
     def test_approval_of_another_head_or_after_the_merge_or_by_a_person(self):
         for item in (review(commit=FEATURE), review(at=LATER),
                      dict(review(), user={"login": "someone", "type": "User"}),
-                     review(body=f"Reviewed head={FEATURE} base={OLD}")):
+                     review(body=f"Reviewed head={FEATURE} base={OLD}"),
+                     review(body=""), review(body="LGTM")):
             with self.subTest(item=item):
                 self.routes[REVIEWS] = listing(item)
                 self.assert_violation("review-missing:7:claude-review")
@@ -502,10 +500,33 @@ class ClaudeApproval(Harness):
         self.routes[jobs_path(1)] = counted("jobs", job("failure"))
         self.assert_violation("review-failed:7:claude-review")
 
-    def test_unreadable_comments_without_a_verdict(self):
-        self.routes[REVIEWS] = listing()
-        self.routes[COMMENTS] = {"error": 502}
-        self.assert_unknown("HTTP 502")
+    def test_reviews_within_one_second_are_ordered_as_submitted(self):
+        # The listing order is not relied on: the ids are.
+        self.routes[REVIEWS] = listing(
+            review("CHANGES_REQUESTED", order=2), review(order=1))
+        self.assert_violation("changes-requested:7")
+        self.routes[REVIEWS] = listing(
+            review(order=2), review("CHANGES_REQUESTED", order=1))
+        self.assert_clean()
+
+    def test_dismissed_review_and_approval_within_one_second(self):
+        self.routes[REVIEWS] = listing(review("DISMISSED", order=1), review(order=2))
+        self.assert_clean()
+        self.routes[REVIEWS] = listing(review(order=1), review("DISMISSED", order=2))
+        self.assert_violation("review-dismissed:7")
+
+    def test_a_review_with_a_missing_field_is_unknown(self):
+        # Skipping it would leave the approval before it as the last word.
+        for field in ("user", "commit_id", "state", "submitted_at", "id"):
+            with self.subTest(field=field):
+                broken = review("CHANGES_REQUESTED")
+                del broken[field]
+                self.routes[REVIEWS] = listing(review(), broken)
+                self.assert_unknown("reviews of #7")
+
+    def test_a_review_of_a_deleted_account_is_passed_over(self):
+        self.routes[REVIEWS] = listing(dict(review("CHANGES_REQUESTED"), user=None), review())
+        self.assert_clean()
 
 
 class Attribution(Harness):
@@ -527,11 +548,77 @@ class Attribution(Harness):
         self.routes[jobs_path(1)] = counted(
             "jobs", job("failure", "claude / review", at=self.FAILED),
             job(name="codex / review"))
-        self.assert_violation("review-failed:7:claude-review")
+        # A pull_request run is no codex-review verdict either.
+        self.assert_violation("review-failed:7:claude-review", "review-missing:7:codex-review")
 
     def test_a_local_job_named_review_is_not_a_reviewer(self):
         self.routes[jobs_path(2)] = counted("jobs", job(name="review"))
         self.assert_violation("review-missing:7:codex-review")
+
+    def test_another_called_review_job_is_not_the_verdict(self):
+        self.routes[jobs_path(2)] = counted(
+            "jobs", job("skipped", "codex-review / review"), job(name="other / review"))
+        self.assert_violation("review-missing:7:codex-review")
+
+    def test_two_answers_within_one_second_take_the_bad_one(self):
+        self.routes[jobs_path(2)] = counted(
+            "jobs", job("failure", "codex-review / review"), job(name="codex-review / review"))
+        self.assert_violation("review-failed:7:codex-review")
+
+    def test_an_issue_comment_run_is_not_looked_up(self):
+        # Its jobs have no route: asking for them fails the test.
+        self.routes[RUNS] = counted(
+            "workflow_runs", run(1, "claude-review"), run(2, "codex-review"),
+            run(5, "claude-review", event="issue_comment"))
+        self.assert_clean()
+
+    def test_a_run_of_another_head_is_not_evidence(self):
+        self.routes[RUNS] = counted(
+            "workflow_runs", run(1, "claude-review"), run(2, "codex-review", head=FEATURE))
+        self.assert_unknown("another head")
+
+    def test_missing_fields_of_a_run_or_job_are_unknown(self):
+        converged = dict(self.routes)
+        for field in ("referenced_workflows", "event", "head_sha"):
+            with self.subTest(run=field):
+                broken = run(1, "claude-review")
+                del broken[field]
+                self.routes = dict(converged, **{RUNS: counted("workflow_runs", broken)})
+                self.assert_unknown(f"runs on {HEAD}")
+        for field in ("name", "status"):
+            with self.subTest(job=field):
+                broken = job(name="codex-review / review")
+                del broken[field]
+                self.routes = dict(converged, **{jobs_path(2): counted("jobs", broken)})
+                self.assert_unknown("no name or status")
+
+
+class Listings(Harness):
+    def moved(self, key, first, second):
+        """Two pages that repeat a row while another one fell between them."""
+        return {"pages": [{"total_count": 3, key: [first, second]},
+                          {"total_count": 3, key: [second]}]}
+
+    def test_a_row_on_two_pages_is_not_a_complete_read(self):
+        self.routes[RUNS] = self.moved("workflow_runs", run(1, "claude-review"),
+                                       run(2, "codex-review"))
+        self.assert_unknown("the same entry twice")
+
+    def test_a_job_on_two_pages_is_not_a_complete_read(self):
+        self.routes[jobs_path(2)] = self.moved(
+            "jobs", dict(job(name="x"), id=1), dict(job(name="codex-review / review"), id=2))
+        self.assert_unknown("the same entry twice")
+
+    def test_a_row_without_an_id_is_not_counted(self):
+        self.routes[jobs_path(1)] = {"pages": [{"total_count": 1, "jobs": [job()]}]}
+        self.assert_unknown("malformed entry")
+
+    def test_a_commit_without_parents_is_malformed(self):
+        self.routes[COMPARE] = {"pages": [{"status": "ahead", "total_commits": 1,
+                                           "commits": [{"sha": AFTER}]}]}
+        self.assert_unknown("malformed commit")
+
+
 
 
 class Reconciliation(Harness):
@@ -544,7 +631,6 @@ class Reconciliation(Harness):
         self.routes[f"repos/{REPO}/compare/{OLD}...{AFTER}?per_page=100"] = compare([SKIPPED, AFTER])
         self.routes[pulls_path(SKIPPED)] = listing()
         self.routes[f"repos/{REPO}"] = {"json": {"default_branch": "main"}}
-        self.callers("claude-review", "codex-review", ref=OLD)
 
     def test_commit_of_a_skipped_push_is_found_by_the_next_push(self):
         body = self.assert_violation(f"direct:{SKIPPED}")
@@ -578,6 +664,52 @@ class Reconciliation(Harness):
             detector_run(head=OLD))
         self.routes[jobs_path(950)] = counted("jobs", detector_job("skipped"))
         self.assert_violation(f"direct:{SKIPPED}")
+
+    def test_first_run_is_not_a_clean_baseline(self):
+        # An earlier direct push may have skipped CI: only this push's range is read.
+        self.routes[HISTORY] = history()
+        self.assert_violation(f"no-baseline:{AFTER}")
+        self.assertTrue(self.recorded)
+
+    def test_a_record_from_another_job_is_not_a_record(self):
+        self.routes[HISTORY] = history(detector_run(950, head=AFTER), detector_run(head=OLD))
+        self.routes[jobs_path(950)] = counted("jobs", detector_job(name="lint / detect"))
+        self.assert_violation(f"direct:{SKIPPED}")
+
+    def test_a_short_or_repeated_history_is_unknown(self):
+        for broken, needle in ((history(detector_run(head=OLD), total=2), "short page"),
+                               (history(detector_run(head=OLD), detector_run(head=OLD)),
+                                "the same entry twice")):
+            with self.subTest(needle=needle):
+                self.routes[HISTORY] = broken
+                self.assert_history_unknown(needle)
+
+    def test_missing_fields_in_the_history_are_unknown(self):
+        for field in ("head_branch", "event", "referenced_workflows"):
+            with self.subTest(run=field):
+                broken = detector_run(head=OLD)
+                del broken[field]
+                self.routes[HISTORY] = history(broken)
+                self.assert_history_unknown("earlier detector runs")
+        self.routes[HISTORY] = history(detector_run(head=OLD))
+        for field in ("name", "steps"):
+            with self.subTest(job=field):
+                broken = detector_job()
+                del broken[field]
+                self.routes[jobs_path(900)] = counted("jobs", broken)
+                self.assert_history_unknown("earlier detector runs")
+        broken = detector_job()
+        del broken["steps"][1]["conclusion"]
+        self.routes[jobs_path(900)] = counted("jobs", broken)
+        self.assert_history_unknown("malformed steps")
+
+    def assert_history_unknown(self, needle):
+        # The push's own range is still inspected, so it may report as well.
+        self.assertEqual(self.detect(), 1, self.out)
+        self.assertIn("UNKNOWN: ", self.out)
+        self.assertIn(needle, self.out)
+        self.assertNotIn("no-baseline", json.dumps(self.writes))
+        self.assertFalse(self.recorded)
 
     def test_earlier_runs_but_no_record(self):
         self.routes[jobs_path(900)] = counted("jobs", detector_job("skipped"))
@@ -702,6 +834,7 @@ class Issue(Harness):
         self.assertEqual(self.detect(), 1, self.out)
         self.assertFalse(self.recorded)
         self.assertIn("the issue was not written", self.out)
+        self.assertIn("Issues disabled", self.out)
 
 
 class Shape(unittest.TestCase):
