@@ -39,9 +39,16 @@ ISSUES = f"repos/{REPO}/issues?state=open&per_page=100"
 NEW_ISSUE = f"repos/{REPO}/issues"
 OLD = "1" * 40
 SKIPPED = "2" * 40
+# The merge commit's first parent is BEFORE; an approval names OLD as its base.
+MERGE_COMMIT = f"repos/{REPO}/git/commits/{AFTER}"
+EARLIEST = "2026-12-20T09:00:00Z"
 HISTORY = (f"repos/{REPO}/actions/workflows/private-push-detector.yml/runs"
            "?branch=main&status=completed&per_page=50")
 RUN_ID = 1000
+
+
+def base_path(base, tip=BEFORE):
+    return f"repos/{REPO}/compare/{base}...{tip}?per_page=1"
 
 
 def jobs_path(run_id):
@@ -81,8 +88,8 @@ else:
 """
 
 
-def pull(number=7, head=HEAD, merged=MERGED, base="main"):
-    return {"number": number, "merged_at": merged, "head": {"sha": head},
+def pull(number=7, head=HEAD, merged=MERGED, base="main", made=AFTER):
+    return {"number": number, "merged_at": merged, "head": {"sha": head}, "merge_commit_sha": made,
             "base": {"ref": base, "repo": {"full_name": REPO}}}
 
 
@@ -98,9 +105,10 @@ def listing(*items):
     return {"pages": [list(items)]}
 
 
-def run(run_id, *reviewers, event=None, head=HEAD):
+def run(run_id, *reviewers, event=None, head=HEAD, created=EARLIEST):
     event = event or ("pull_request_target" if reviewers == ("codex-review",) else "pull_request")
-    return {"id": run_id, "event": event, "head_sha": head, "referenced_workflows": [
+    return {"id": run_id, "event": event, "head_sha": head, "created_at": created,
+            "referenced_workflows": [
         {"path": f"mctlhq/.github/.github/workflows/{name}.yml@{'e' * 40}"} for name in reviewers]}
 
 
@@ -167,6 +175,8 @@ class Harness(unittest.TestCase):
             jobs_path(1): counted("jobs", job(name="claude-review / gate"), job()),
             jobs_path(2): counted("jobs", job(name="codex-review / review")),
             REVIEWS: listing(review()),
+            MERGE_COMMIT: {"json": {"parents": [{"sha": BEFORE}, {"sha": HEAD}]}},
+            base_path(OLD): {"json": {"status": "ahead"}},
             ISSUES: listing(),
             f"POST {NEW_ISSUE}": {"json": {"number": 1}},
         }
@@ -579,7 +589,7 @@ class Attribution(Harness):
 
     def test_missing_fields_of_a_run_or_job_are_unknown(self):
         converged = dict(self.routes)
-        for field in ("referenced_workflows", "event", "head_sha"):
+        for field in ("referenced_workflows", "event", "head_sha", "created_at"):
             with self.subTest(run=field):
                 broken = run(1, "claude-review")
                 del broken[field]
@@ -591,6 +601,133 @@ class Attribution(Harness):
                 del broken[field]
                 self.routes = dict(converged, **{jobs_path(2): counted("jobs", broken)})
                 self.assert_unknown("no name or status")
+
+
+class SameHead(Harness):
+    """A run does not say which pull request it reviewed: each is judged alone."""
+
+    FAILED = "2026-12-20T10:00:00Z"
+
+    def two_codex_runs(self, *attempts, created=EARLIEST):
+        """Run 2 is this pull request's, run 4 another one's with the same head, which passed."""
+        self.routes[RUNS] = counted(
+            "workflow_runs", run(1, "claude-review"), run(2, "codex-review", created=created),
+            run(4, "codex-review"))
+        self.routes[jobs_path(2)] = counted("jobs", *attempts)
+        self.routes[jobs_path(4)] = counted("jobs", job(name="codex-review / review"))
+
+    def codex(self, conclusion="success", at=EARLIER):
+        return job(conclusion, "codex-review / review", at)
+
+    def running(self, status="in_progress"):
+        return {"name": "codex-review / review", "status": status, "conclusion": None,
+                "completed_at": None}
+
+    def test_a_pass_from_another_run_does_not_erase_a_failure(self):
+        self.two_codex_runs(self.codex("failure", self.FAILED))
+        self.assert_violation("review-failed:7:codex-review")
+
+    def test_a_rerun_of_the_same_run_recovers_it(self):
+        self.routes[jobs_path(2)] = counted(
+            "jobs", self.codex("failure", self.FAILED), self.codex())
+        self.assert_clean()
+
+    def test_a_pass_from_another_claude_run_does_not_erase_a_failure(self):
+        self.routes[REVIEWS] = listing(review(at=EARLIEST))
+        self.routes[RUNS] = counted(
+            "workflow_runs", run(1, "claude-review"), run(2, "codex-review"), run(4, "claude-review"))
+        self.routes[jobs_path(1)] = counted("jobs", job("failure", at=self.FAILED))
+        self.routes[jobs_path(4)] = counted("jobs", job())
+        self.assert_violation("review-failed:7:claude-review")
+
+    def test_a_run_not_answered_by_the_merge_is_not_answered_by_another(self):
+        for attempt in (self.running(), self.running("queued"), self.codex("failure", LATER),
+                        self.codex(at=LATER)):
+            with self.subTest(attempt=attempt):
+                self.two_codex_runs(attempt)
+                body = self.assert_violation("review-missing:7:codex-review")
+                self.assertIn("had not answered", body)
+
+    def test_a_cancelled_or_skipped_run_is_passed_over(self):
+        for conclusion in ("cancelled", "skipped"):
+            with self.subTest(conclusion=conclusion):
+                self.two_codex_runs(self.codex(conclusion, LATER))
+                self.assert_clean()
+
+    def test_a_run_started_after_the_merge_is_not_waited_for(self):
+        self.two_codex_runs(self.running(), created=LATER)
+        self.assert_clean()
+
+    def test_a_rerun_in_progress_after_the_merge_keeps_the_earlier_answer(self):
+        self.routes[jobs_path(2)] = counted("jobs", self.codex(), self.running())
+        self.assert_clean()
+
+
+class ReviewedBase(Harness):
+    """An approval covers head minus its base: the base must already have been on main."""
+
+    def approved_against(self, base, status):
+        self.routes[REVIEWS] = listing(review(body=f"ok Reviewed head={HEAD} base={base}"))
+        self.routes[base_path(base)] = {"json": {"status": status}}
+
+    def test_a_retargeted_stacked_pull_request_is_reported(self):
+        # The parent branch's commit came in with #7, so GitHub links it to #7,
+        # and after the merge it IS an ancestor of the default branch's head.
+        self.routes[COMPARE] = compare([SKIPPED, AFTER])
+        self.routes[pulls_path(SKIPPED)] = listing(pull())
+        self.approved_against(FEATURE, "diverged")
+        self.routes[base_path(FEATURE, AFTER)] = {"json": {"status": "ahead"}}
+        self.assert_violation("review-base:7")
+
+    def test_a_base_ahead_of_the_default_branch_is_reported(self):
+        self.approved_against(FEATURE, "behind")
+        self.assert_violation("review-base:7")
+
+    def test_a_base_the_default_branch_had_moved_past_is_clean(self):
+        for status in ("ahead", "identical"):
+            with self.subTest(status=status):
+                self.approved_against(FEATURE, status)
+                self.assert_clean()
+
+    def test_the_parent_itself_needs_no_compare(self):
+        self.routes[REVIEWS] = listing(review(body=f"Reviewed head={HEAD} base={BEFORE}"))
+        self.assert_clean()
+        self.assertNotIn(base_path(BEFORE), [call["route"] for call in self.calls])
+
+    def test_an_approval_on_the_default_branch_answers_beside_one_that_is_not(self):
+        self.routes[base_path(FEATURE)] = {"json": {"status": "diverged"}}
+        self.routes[REVIEWS] = listing(
+            review(at=EARLIEST), review(body=f"Reviewed head={HEAD} base={FEATURE}"))
+        self.assert_clean()
+
+    def test_an_off_base_approval_answers_no_failed_job(self):
+        self.approved_against(FEATURE, "diverged")
+        self.routes[jobs_path(1)] = counted("jobs", job("failure", at="2026-12-20T10:00:00Z"))
+        self.assert_violation("review-failed:7:claude-review", "review-base:7")
+
+    def test_a_head_pushed_as_the_merge_commit_is_reported(self):
+        self.routes[pulls_path(AFTER)] = listing(pull(made=HEAD))
+        self.assert_violation("review-base:7")
+
+    def test_an_unreadable_base_is_unknown(self):
+        converged = dict(self.routes)
+        for route, entry, needle in (
+                (MERGE_COMMIT, {"json": {"parents": []}}, "no parent"),
+                (MERGE_COMMIT, {"json": {}}, "no parent"),
+                (base_path(OLD), {"json": {}}, "unknown status"),
+                (base_path(OLD), {"error": 404}, "HTTP 404"),
+                (pulls_path(AFTER), listing(dict(pull(), merge_commit_sha=None)), "malformed field")):
+            with self.subTest(route=route, needle=needle):
+                self.routes = dict(converged, **{route: entry})
+                self.detect()
+                self.assertIn(needle, self.out)
+                self.assertIn("UNKNOWN", self.out)
+                self.assertNotIn("review-base", json.dumps(self.writes))
+                self.assertFalse(self.recorded)
+
+    def test_an_approval_without_a_base_commit_is_not_one(self):
+        self.routes[REVIEWS] = listing(review(body=f"Reviewed head={HEAD} base=main"))
+        self.assert_violation("review-missing:7:claude-review")
 
 
 class Listings(Harness):
