@@ -42,7 +42,7 @@ NEW_ISSUE = f"repos/{REPO}/issues"
 OLD = "1" * 40
 SKIPPED = "2" * 40
 # The merge commit's first parent is BEFORE; an approval names OLD as its base.
-MERGE_COMMIT = f"repos/{REPO}/git/commits/{AFTER}"
+MERGE_COMMIT = f"repos/{REPO}/commits/{AFTER}"
 EARLIEST = "2026-12-20T09:00:00Z"
 HISTORY = (f"repos/{REPO}/actions/workflows/private-push-detector.yml/runs"
            "?branch=main&status=completed&per_page=50")
@@ -98,6 +98,13 @@ def pull(number=7, head=HEAD, merged=MERGED, base="main", made=AFTER, ref=BRANCH
     return {"number": number, "merged_at": merged, "created_at": opened,
             "closed_at": closed or merged, "head": {"sha": head, "ref": ref},
             "merge_commit_sha": made, "base": {"ref": base, "repo": {"full_name": REPO}}}
+
+
+def commit(parents=(BEFORE, HEAD), login="web-flow", verified=True, reason="valid"):
+    """A commit as the API returns it; login None is a committer without an account."""
+    return {"json": {"parents": [{"sha": sha} for sha in parents],
+                     "committer": None if login is None else {"login": login},
+                     "commit": {"verification": {"verified": verified, "reason": reason}}}}
 
 
 IDS = itertools.count(5000)
@@ -180,7 +187,7 @@ class Harness(unittest.TestCase):
             jobs_path(2): counted("jobs", job(name="codex-review / review")),
             REVIEWS: listing(review()),
             SHARING: listing(pull()),
-            MERGE_COMMIT: {"json": {"parents": [{"sha": BEFORE}, {"sha": HEAD}]}},
+            MERGE_COMMIT: commit(),
             base_path(OLD): {"json": {"status": "ahead"}},
             ISSUES: listing(),
             f"POST {NEW_ISSUE}": {"json": {"number": 1}},
@@ -1159,6 +1166,86 @@ class PushedAsMerge(Harness):
         self.routes[SHARING] = {"error": 502}
         body = self.assert_violation("pushed-as-merge:7")
         self.assertIn("may be incomplete", body)
+
+
+class LocalMerge(Harness):
+    """A merge commit made outside GitHub and pushed marks the pull request merged too."""
+
+    FAILED = "2026-12-20T10:00:00Z"
+
+    def setUp(self):
+        super().setUp()
+        self.local = commit(login="someone", verified=False, reason="unsigned")
+
+    def test_a_merge_commit_github_did_not_make_is_reported(self):
+        self.routes[MERGE_COMMIT] = self.local
+        body = self.assert_violation("pushed-as-merge:7")
+        self.assertIn(f"the merge commit `{AFTER}`, which GitHub did not make", body)
+        self.assertTrue(self.recorded)
+
+    def test_the_committer_and_the_signature_are_both_needed(self):
+        for entry in (commit(verified=False, reason="unsigned"), commit(verified=False, reason="invalid"),
+                      commit(login="someone"), commit(login=None, verified=False, reason="no_user"),
+                      commit(parents=(BEFORE, HEAD, FEATURE), login="someone")):
+            with self.subTest(entry=entry):
+                self.routes[MERGE_COMMIT] = entry
+                self.assert_violation("pushed-as-merge:7")
+
+    def test_one_parent_is_a_squash_or_rebase_merge(self):
+        # GitHub does not sign a rebase merge.
+        self.routes[MERGE_COMMIT] = commit(
+            parents=(BEFORE,), login="someone", verified=False, reason="unsigned")
+        self.assert_clean()
+
+    def test_its_unchecked_approval_answers_no_failed_job(self):
+        self.routes[MERGE_COMMIT] = self.local
+        self.routes[jobs_path(1)] = counted("jobs", job("failure", at=self.FAILED))
+        self.assert_violation("pushed-as-merge:7", "review-failed:7:claude-review")
+
+    def test_fields_that_cannot_be_read_are_unknown(self):
+        def without(*path, value=...):
+            broken = commit()
+            node = broken["json"]
+            for key in path[:-1]:
+                node = node[key]
+            if value is ...:
+                del node[path[-1]]
+            else:
+                node[path[-1]] = value
+            return broken
+
+        for entry, needle in (
+                (without("committer"), "no committer"),
+                (without("committer", value={}), "no committer"),
+                (without("commit"), "no signature verification"),
+                (without("commit", "verification"), "no signature verification"),
+                (without("commit", "verification", "verified", value="false"),
+                 "no signature verification"),
+                (commit(verified=False, reason=None), "the signature was not checked"),
+                (commit(verified=False, reason="gpgverify_error"), "the signature was not checked"),
+                (commit(verified=False, reason="gpgverify_unavailable"),
+                 "the signature was not checked"),
+                (without("parents", value=[{"sha": BEFORE}, {}]), "no parent")):
+            with self.subTest(entry=entry):
+                self.routes[MERGE_COMMIT] = entry
+                self.assert_unknown(needle)
+
+    def test_an_unread_merge_commit_hides_no_finding_that_needs_no_approval(self):
+        self.routes[MERGE_COMMIT] = {"error": 502}
+        self.routes[REVIEWS] = listing(review("CHANGES_REQUESTED"))
+        body = self.assert_violation("changes-requested:7")
+        self.assertIn("may be incomplete", body)
+        self.routes[REVIEWS] = listing()
+        self.assert_violation("review-missing:7:claude-review")
+        self.assertFalse(self.recorded)
+
+    def test_an_unread_merge_commit_reports_nothing_an_approval_could_answer(self):
+        self.routes[MERGE_COMMIT] = {"error": 502}
+        self.routes[jobs_path(1)] = counted("jobs", job("failure", at=self.FAILED))
+        self.assert_unknown("HTTP 502")
+        # The base is not held against a default branch nobody read.
+        self.assertFalse([c for c in self.calls if "...None" in str(c["route"])])
+        self.assertEqual(self.out.count("::error::UNKNOWN: "), 1, self.out)
 
 
 class MissingFields(Harness):

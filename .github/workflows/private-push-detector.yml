@@ -40,8 +40,9 @@ name: Private push detector (reusable)
 #   - commits that reached the default branch without a pull request merged
 #     into it;
 #   - force pushes;
-#   - pull requests marked merged because their head was pushed to the default
-#     branch, not merged by GitHub;
+#   - pull requests marked merged by a push, not merged by GitHub: their head
+#     was pushed to the default branch, or their merge commit (two or more
+#     parents) is not one GitHub made and signed as `web-flow`;
 #   - merged pull requests whose claude-review or codex-review job on the merged
 #     head failed;
 #   - merged pull requests without a `codex-review` verdict on the merged head
@@ -64,6 +65,13 @@ name: Private push detector (reusable)
 # yet, that change included, and nothing here reports the narrowing. No workflow
 # file is read, so a repository that calls no reviewer shows up only through the
 # merged pull requests that lack a verdict.
+#
+# A squash or rebase merge has one parent, and a rebase merge is not signed, so
+# the signature is asked of merge commits only. A merge commit that GitHub signed
+# because a token created it through the API cannot be told from the merge
+# button's, whatever it contains. A pull request whose head arrived inside
+# another one's branch can carry a local merge commit of that branch, and is then
+# reported although the other one was merged by GitHub.
 #
 # A pass counts only when it is strictly before the merge. Times are whole
 # seconds, so one in the same second as the merge is not known to be earlier. A
@@ -178,6 +186,8 @@ jobs:
               r"mctlhq/\.github/\.github/workflows/(claude-review|codex-review)\.yml@", re.IGNORECASE)
           # These conclusions say the reviewer gave no answer, not that it failed.
           NO_ANSWER = {"skipped", "cancelled", "neutral"}
+          # Why a signature is unverified when GitHub could not check it.
+          UNCHECKED_SIGNATURE = {"gpgverify_error", "gpgverify_unavailable"}
           MARKER = "<!-- private-push-detector -->"
           BOT = "github-actions[bot]"
 
@@ -522,24 +532,52 @@ jobs:
               return [(at, state, base) for at, order, state, base in sorted(reviews, key=lambda r: r[:2])]
 
 
-          def default_before(made):
-              """The default branch as it was before a merge: its commit's first parent."""
+          def merge_commit(made):
+              """(its first parent, whether it is a merge commit GitHub did not make).
+
+              The first parent is the default branch as it was before GitHub's
+              merge. GitHub signs that merge as `web-flow`; a merge commit pushed
+              from elsewhere marks the pull request merged too. A rebase merge is
+              not signed, so one parent is not judged this way.
+              """
               what = f"merge commit {made}"
-              found = parse(gh([f"repos/{REPO}/git/commits/{made}"], what), what)
+              found = parse(gh([f"repos/{REPO}/commits/{made}"], what), what)
               parents = found.get("parents") if isinstance(found, dict) else None
-              sha = parents[0].get("sha") if isinstance(parents, list) and parents \
-                  and isinstance(parents[0], dict) else None
-              need(isinstance(sha, str) and SHA.fullmatch(sha), f"{what}: no parent")
-              return sha
+              need(isinstance(parents, list) and parents
+                   and all(isinstance(parent, dict) and isinstance(parent.get("sha"), str)
+                           and SHA.fullmatch(parent["sha"]) for parent in parents), f"{what}: no parent")
+              first = parents[0]["sha"]
+              if len(parents) == 1:
+                  return first, False
+              # null says no account has the committer's email; a missing key says nothing.
+              need("committer" in found, f"{what}: no committer")
+              committer = found["committer"]
+              if committer is None:
+                  return first, True
+              need(isinstance(committer, dict) and isinstance(committer.get("login"), str),
+                   f"{what}: no committer")
+              if committer["login"] != "web-flow":
+                  return first, True
+              commit = found.get("commit")
+              signature = commit.get("verification") if isinstance(commit, dict) else None
+              need(isinstance(signature, dict) and isinstance(signature.get("verified"), bool),
+                   f"{what}: no signature verification")
+              if signature["verified"]:
+                  return first, False
+              reason = signature.get("reason")
+              need(isinstance(reason, str) and reason not in UNCHECKED_SIGNATURE,
+                   f"{what}: the signature was not checked")
+              return first, True
 
 
-          def was_on_default(base, made):
+          def was_on_default(base, tip):
               """Whether base was on the default branch before the pull request merged.
+
+              tip is that branch then: the merge commit's first parent.
 
               Not the branch as it is now: a merge brings in everything under the
               head, a base nobody reviewed included.
               """
-              tip = default_before(made)
               if base == tip:
                   return True
               what = f"compare {base}...{tip}"
@@ -550,13 +588,25 @@ jobs:
 
 
           def check_pull(expected, number, head, merged, made, ref, opened):
-              # The head itself as the merge commit: the branch was pushed. There
-              # is no "before" to hold an approval's base against.
-              pushed = made == head
+              # Pushed, not merged by GitHub: the head itself is the merge commit,
+              # or somebody else made it. Neither has a "before" to hold an
+              # approval's base against.
+              pushed, tip, unread = made == head, None, False
               if pushed:
                   findings[f"pushed-as-merge:{number}"] = (
                       f"#{number} is marked merged, but its head `{head}` was pushed to the default "
                       "branch, not merged by GitHub")
+              else:
+                  try:
+                      tip, pushed = merge_commit(made)
+                  except Unknown as err:
+                      # The reviews are still looked at.
+                      unknowns.append(f"#{number}: {err}")
+                      unread = True
+                  if pushed:
+                      findings[f"pushed-as-merge:{number}"] = (
+                          f"#{number} is marked merged by the merge commit `{made}`, which GitHub did "
+                          "not make")
 
               answered, failed, silent = set(), {}, set()
               for (reviewer, _, name, created, branch), attempts in review_jobs(head).items():
@@ -611,13 +661,18 @@ jobs:
                       findings[f"review-missing:{number}:codex-review"] = missing
 
               approved_at, requested, dismissed, off_base, unprovable = None, False, False, None, False
-              for at, state, base in claude_reviews(number, head, merged):
+              reviews = claude_reviews(number, head, merged)
+              # Whether an approval stands cannot be told: nothing it could answer
+              # is reported.
+              if unread and any(state == "APPROVED" for _, state, _ in reviews):
+                  return
+              for at, state, base in reviews:
                   if state == "APPROVED":
                       if pushed:
                           # Reported as pushed, so not also as never approved.
                           unprovable = True
                           continue
-                      if not was_on_default(base, made):
+                      if not was_on_default(base, tip):
                           off_base = base
                           continue
                       approved_at, requested, dismissed = at, False, False
