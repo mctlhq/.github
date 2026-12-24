@@ -486,7 +486,7 @@ jobs:
             no-output)     what="\`codex exec\` exited 0 but wrote no answer file, so codex-review.yml fails every pull request." ;;
             *)             what="The canary could not determine whether Codex works (probe job result: \`$PROBE_RESULT\`). This is an unknown, not a pass." ;;
           esac
-          body=$(printf '%s\n\n- state: `%s`\n- codex version: `%s`\n- detail: %s\n- run: %s\n\ncodex-review.yml is a blocking check in every caller repository. It falls back to another sign-in on credits, quota, rate-limit and auth failures, so pull requests stop merging only when that cannot help. Check the named Codex sign-in of the `codex-reviewer` macOS user on the Mac mini (`CODEX_HOME=~/<sign-in> codex login status`) and its quota. This issue closes itself on the next passing canary run.\n' \
+          body=$(printf '%s\n\n- state: `%s`\n- codex version: `%s`\n- detail: %s\n- run: %s\n\ncodex-review.yml falls back to another sign-in on credits, quota, rate-limit and auth failures. When every usable sign-in is out of credits, quota or rate-limit, the check posts UNAVAILABLE and does not block the merge (same as the Claude usage-limit path). Auth and every other CLI failure still fail the check. Check the named Codex sign-in of the `codex-reviewer` macOS user on the Mac mini (`CODEX_HOME=~/<sign-in> codex login status`) and its quota. This issue closes itself on the next passing canary run.\n' \
             "$what" "$STATE" "$VERSION" "$DETAIL" "$RUN_URL")
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$REPO" --body "$body"
