@@ -2048,9 +2048,10 @@
         "number": 714,
         "repository": "mctlhq/mctl-academy"
       },
-      "state": "open",
+      "state": "closed",
+      "stateReason": "completed",
       "subIssues": [],
-      "updatedAt": "2026-12-13T21:51:01Z"
+      "updatedAt": "2026-12-23T23:23:14Z"
     },
     {
       "blockedBy": [],
@@ -7722,7 +7723,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-23T21:24:05Z",
+    "capturedAt": "2026-12-24T02:44:15Z",
     "mode": "live-capture"
   }
 }
