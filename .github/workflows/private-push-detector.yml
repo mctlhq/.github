@@ -1,0 +1,484 @@
+name: Private push detector (reusable)
+
+# Detective control for private repositories. The organisation is on GitHub
+# Free, so they have no branch protection: nothing stops a direct push, a force
+# push or a merge over a red review. This reports them after the fact. It does
+# not prevent anything.
+#
+# Caller (put it at .github/workflows/private-push-detector.yml in the
+# repository; list its default branch):
+#
+#   name: Private push detector
+#   on:
+#     push:
+#       branches: [main]
+#   permissions: {}
+#   jobs:
+#     private-push-detector:
+#       uses: mctlhq/.github/.github/workflows/private-push-detector.yml@main
+#       permissions:
+#         actions: read
+#         contents: read
+#         issues: write
+#         pull-requests: read
+#
+# Needs no secret: organisation secrets do not reach private repositories on
+# this plan, so only the caller's GITHUB_TOKEN is used.
+#
+# Reported, in one open issue per repository:
+#   - commits that reached the default branch without a pull request merged
+#     into it;
+#   - force pushes;
+#   - merged pull requests whose claude-review or codex-review job on the merged
+#     head failed, or gave no verdict before the merge, or that claude[bot] left
+#     with requested changes, or that claude-review skipped as a self-edit;
+#   - a repository that calls neither reviewer. That is its own finding and is
+#     never clean.
+#
+# Keep three outcomes apart: clean, violation, and unknown. An API error, a
+# short or malformed page, or a truncated push payload is unknown: the job
+# fails, and nothing that could not be read is reported as absent.
+#
+# Event data is read from the event file by the program, never interpolated
+# into the shell or an expression. Only SHAs, numbers, allowlisted words and a
+# validated login are ever written to the log, the summary or the issue.
+
+on:
+  workflow_call:
+
+permissions: {}
+
+# No concurrency group: GitHub keeps one pending run per group and cancels the
+# others, which would leave a push unobserved. Two simultaneous runs can at
+# worst open a second issue.
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # Wait before asking again for a commit's pull request: GitHub links a
+      # commit to its merged pull request shortly after the push, not with it.
+      RETRY_SECONDS: '20'
+    steps:
+      - name: Inspect the push
+        id: inspect
+        shell: bash
+        run: |
+          python3 -I - <<'PY'
+          import json, os, re, subprocess, sys, time
+
+          REPO = os.environ.get("REPO", "")
+          RUN_URL = os.environ.get("RUN_URL", "")
+          SHA = re.compile(r"[0-9a-f]{40}")
+          ZERO = "0" * 40
+          TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
+          # GitHub lists at most this many commits in a push payload.
+          PAYLOAD_LIMIT = 2048
+          # Above this the per-commit lookups would exhaust the token's rate limit.
+          MAX_COMMITS = 500
+          MAX_LINES = 150
+          REVIEWERS = ("claude-review", "codex-review")
+          REFERENCE = re.compile(
+              r"mctlhq/\.github/\.github/workflows/(claude-review|codex-review)\.yml@", re.IGNORECASE)
+          USES = re.compile(
+              r"""^[ \t]*(?:-[ \t]+)?uses[ \t]*:[ \t]*["']?""" + REFERENCE.pattern,
+              re.IGNORECASE | re.MULTILINE)
+          # These conclusions say the reviewer gave no answer, not that it failed.
+          NO_ANSWER = {"skipped", "cancelled", "neutral"}
+          MARKER = "<!-- private-push-detector -->"
+          BOT = "github-actions[bot]"
+
+          findings = {}
+          unknowns = []
+
+
+          class Unknown(Exception):
+              def __init__(self, reason, status=None):
+                  super().__init__(reason)
+                  self.status = status
+
+
+          def need(condition, reason):
+              if not condition:
+                  raise Unknown(reason)
+
+
+          def gh(args, what, payload=None):
+              try:
+                  done = subprocess.run(["gh", "api", *args], capture_output=True, text=True,
+                                        input=None if payload is None else json.dumps(payload))
+              except (OSError, UnicodeError) as err:
+                  raise Unknown(f"{what}: gh did not run ({type(err).__name__})")
+              if done.returncode != 0:
+                  status = re.search(r"\(HTTP (\d{3})\)", done.stderr)
+                  code = int(status.group(1)) if status else None
+                  raise Unknown(f"{what}: HTTP {code or 'status not reported'}", code)
+              return done.stdout
+
+
+          def parse(text, what):
+              try:
+                  return json.loads(text)
+              except ValueError:
+                  raise Unknown(f"{what}: malformed JSON")
+
+
+          def pages(path, what):
+              result = parse(gh(["--paginate", "--slurp", path], what), what)
+              need(isinstance(result, list) and result, f"{what}: not a list of pages")
+              return result
+
+
+          def listing(path, what):
+              found = pages(path, what)
+              need(all(isinstance(page, list) for page in found), f"{what}: a page is not a list")
+              items = [item for page in found for item in page]
+              need(all(isinstance(item, dict) for item in items), f"{what}: malformed entry")
+              return items
+
+
+          def counted(path, key, what):
+              """A {total_count, <key>: []} listing, complete or not at all."""
+              found = pages(path, what)
+              need(all(isinstance(page, dict) and isinstance(page.get(key), list)
+                       and isinstance(page.get("total_count"), int) for page in found),
+                   f"{what}: malformed page")
+              items = [item for page in found for item in page[key]]
+              need(all(isinstance(item, dict) for item in items), f"{what}: malformed entry")
+              total = max(page["total_count"] for page in found)
+              need(len(items) >= total, f"{what}: read {len(items)} of {total}")
+              return items
+
+
+          def read_event():
+              need(os.environ.get("GITHUB_EVENT_NAME") == "push", "the caller did not run on push")
+              try:
+                  with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as handle:
+                      event = json.load(handle)
+              except (KeyError, OSError, ValueError):
+                  raise Unknown("the push event could not be read")
+              need(isinstance(event, dict), "the push event is not an object")
+              repository = event.get("repository")
+              default = repository.get("default_branch") if isinstance(repository, dict) else None
+              need(isinstance(default, str) and default, "the event names no default branch")
+              need(isinstance(event.get("ref"), str), "the event names no ref")
+              return event, default
+
+
+          def read_range(before, after):
+              what = "commit range"
+              found = pages(f"repos/{REPO}/compare/{before}...{after}?per_page=100", what)
+              need(all(isinstance(page, dict) and isinstance(page.get("commits"), list)
+                       for page in found), f"{what}: malformed page")
+              status, total = found[0].get("status"), found[0].get("total_commits")
+              need(status in ("ahead", "behind", "diverged", "identical"), f"{what}: unknown status")
+              need(isinstance(total, int), f"{what}: no commit count")
+              shas = []
+              for page in found:
+                  for item in page["commits"]:
+                      sha = item.get("sha") if isinstance(item, dict) else None
+                      need(isinstance(sha, str) and SHA.fullmatch(sha), f"{what}: malformed commit")
+                      shas.append(sha)
+              need(len(set(shas)) == total, f"{what}: read {len(set(shas))} of {total} commits")
+              return status, list(dict.fromkeys(shas))
+
+
+          def merged_pulls(sha, default):
+              """Pull requests merged into the default branch that carry this commit."""
+              what = f"pull requests of commit {sha}"
+              result = []
+              for pull in listing(f"repos/{REPO}/commits/{sha}/pulls?per_page=100", what):
+                  try:
+                      merged, base = pull["merged_at"], pull["base"]["ref"]
+                      target = pull["base"]["repo"]["full_name"]
+                      number, head = pull["number"], pull["head"]["sha"]
+                  except (KeyError, TypeError):
+                      raise Unknown(f"{what}: a field is missing")
+                  if merged is None or base != default or target.lower() != REPO.lower():
+                      continue
+                  need(isinstance(merged, str) and TIME.fullmatch(merged) and type(number) is int
+                       and isinstance(head, str) and SHA.fullmatch(head), f"{what}: malformed field")
+                  result.append((number, head, merged))
+              return result
+
+
+          def callers_at(ref):
+              what = f"workflows at {ref}"
+              # Only a commit that exists can prove that its directory is absent.
+              gh([f"repos/{REPO}/commits/{ref}?per_page=1"], f"commit {ref}")
+              try:
+                  entries = parse(gh([f"repos/{REPO}/contents/.github/workflows?ref={ref}"], what), what)
+              except Unknown as err:
+                  if err.status == 404:
+                      return set()
+                  raise
+              need(isinstance(entries, list) and len(entries) < 1000, f"{what}: incomplete listing")
+              found = set()
+              for entry in entries:
+                  name = entry.get("name") if isinstance(entry, dict) else None
+                  need(isinstance(name, str), f"{what}: malformed entry")
+                  if not name.endswith((".yml", ".yaml")) or entry.get("type") == "dir":
+                      continue
+                  need(re.fullmatch(r"[A-Za-z0-9_.-]+", name), f"{what}: unexpected file name")
+                  text = gh(["-H", "Accept: application/vnd.github.raw",
+                             f"repos/{REPO}/contents/.github/workflows/{name}?ref={ref}"], what)
+                  found.update(match.lower() for match in USES.findall(text))
+              return found
+
+
+          def review_jobs(head):
+              """Review jobs on a head, per reviewer: (completed_at, conclusion)."""
+              jobs = {name: [] for name in REVIEWERS}
+              runs = counted(f"repos/{REPO}/actions/runs?head_sha={head}&per_page=100",
+                             "workflow_runs", f"runs on {head}")
+              for run in runs:
+                  referenced = run.get("referenced_workflows")
+                  need(referenced is None or isinstance(referenced, list), "malformed run")
+                  called = set()
+                  for entry in referenced or []:
+                      path = entry.get("path") if isinstance(entry, dict) else None
+                      need(isinstance(path, str), "malformed referenced workflow")
+                      match = REFERENCE.match(path)
+                      if match:
+                          called.add(match.group(1).lower())
+                  if not called:
+                      continue
+                  run_id = run.get("id")
+                  need(type(run_id) is int, "a run has no id")
+                  for job in counted(f"repos/{REPO}/actions/runs/{run_id}/jobs?filter=all&per_page=100",
+                                     "jobs", f"jobs of run {run_id}"):
+                      name = job.get("name")
+                      need(isinstance(name, str), "a job has no name")
+                      if name != "review" and not name.endswith(" / review"):
+                          continue
+                      if job.get("status") != "completed":
+                          continue
+                      done, conclusion = job.get("completed_at"), job.get("conclusion")
+                      need(isinstance(done, str) and TIME.fullmatch(done)
+                           and isinstance(conclusion, str) and re.fullmatch(r"[a-z_]+", conclusion),
+                           "malformed review job")
+                      for reviewer in called:
+                          jobs[reviewer].append((done, conclusion))
+              return jobs
+
+
+          def claude_verdict(number, head, merged):
+              """claude[bot]'s last verdict on the head before the merge, or None."""
+              verdicts = []
+              for review in listing(f"repos/{REPO}/pulls/{number}/reviews?per_page=100",
+                                    f"reviews of #{number}"):
+                  user = review.get("user")
+                  if not (isinstance(user, dict) and user.get("login") == "claude[bot]"
+                          and user.get("type") == "Bot" and review.get("commit_id") == head
+                          and review.get("state") in ("APPROVED", "CHANGES_REQUESTED")):
+                      continue
+                  at = review.get("submitted_at")
+                  need(isinstance(at, str) and TIME.fullmatch(at), f"reviews of #{number}: no time")
+                  if at <= merged:
+                      verdicts.append((at, review["state"]))
+              return sorted(verdicts)[-1][1] if verdicts else None
+
+
+          def claude_skipped_itself(number, head):
+              """claude-review ends green without reviewing a pull request that edits its caller."""
+              marker = f"<!-- claude-review:self-edit:{head} -->"
+              found = listing(f"repos/{REPO}/issues/{number}/comments?per_page=100",
+                              f"comments of #{number}")
+              return any((comment.get("user") or {}).get("login") == BOT
+                         and str(comment.get("body") or "").startswith(marker) for comment in found)
+
+
+          def check_pull(number, head, merged, expected):
+              jobs = review_jobs(head)
+              for reviewer in REVIEWERS:
+                  answered = sorted((at, result) for at, result in jobs[reviewer]
+                                    if result not in NO_ANSWER and at <= merged)
+                  if answered:
+                      if answered[-1][1] != "success":
+                          findings[f"review-failed:{number}:{reviewer}"] = (
+                              f"#{number} merged with `{reviewer}` concluded "
+                              f"`{answered[-1][1]}` on head `{head}`")
+                  elif reviewer in expected:
+                      findings[f"review-missing:{number}:{reviewer}"] = (
+                          f"#{number} merged without a `{reviewer}` verdict on head `{head}` "
+                          "before the merge")
+              if "claude-review" not in expected and not jobs["claude-review"]:
+                  return
+              verdict = claude_verdict(number, head, merged)
+              if verdict == "CHANGES_REQUESTED":
+                  findings[f"changes-requested:{number}"] = (
+                      f"#{number} merged while claude[bot] requested changes on head `{head}`")
+              elif verdict is None and f"review-failed:{number}:claude-review" not in findings \
+                      and claude_skipped_itself(number, head):
+                  findings.setdefault(f"review-missing:{number}:claude-review", (
+                      f"#{number} merged unreviewed: `claude-review` skipped itself on head "
+                      f"`{head}` because the pull request edits its caller"))
+
+
+          def inspect():
+              event, default = read_event()
+              if event["ref"] != f"refs/heads/{default}":
+                  return False
+              before, after = event.get("before"), event.get("after")
+              need(isinstance(before, str) and SHA.fullmatch(before)
+                   and isinstance(after, str) and SHA.fullmatch(after), "the event has no commit range")
+              forced, payload = event.get("forced"), event.get("commits")
+              need(isinstance(forced, bool), "the event does not say whether the push was forced")
+              need(after != ZERO, "the default branch was deleted")
+              need(before != ZERO, "the default branch was created: there is no range to inspect")
+
+              sender = event.get("sender")
+              login = sender.get("login") if isinstance(sender, dict) else None
+              if not (isinstance(login, str) and re.fullmatch(r"[A-Za-z0-9-]+(\[bot\])?", login)):
+                  login = "unreported"
+              force_key = f"force-push:{before}:{after}"
+              force_text = f"force push by `{login}`: `{before}` was replaced by `{after}`"
+              if forced:
+                  findings[force_key] = force_text
+
+              status, shas = None, []
+              try:
+                  status, shas = read_range(before, after)
+              except Unknown as err:
+                  unknowns.append(str(err))
+              if status in ("behind", "diverged"):
+                  findings[force_key] = force_text
+
+              if not isinstance(payload, list):
+                  unknowns.append("the push payload has no commit list")
+              elif len(payload) >= PAYLOAD_LIMIT:
+                  unknowns.append(f"the push payload is truncated at {PAYLOAD_LIMIT} commits")
+              elif status is not None:
+                  listed = {item.get("id") for item in payload if isinstance(item, dict)}
+                  if len(listed) != len(payload) or not listed <= set(shas):
+                      unknowns.append("the push payload and the commit range disagree")
+              if status in ("ahead", "diverged") and after not in shas:
+                  unknowns.append("the commit range does not contain the pushed head")
+
+              if len(shas) > MAX_COMMITS:
+                  unknowns.append(f"only {MAX_COMMITS} of {len(shas)} commits were inspected")
+                  shas = shas[-MAX_COMMITS:]
+
+              pulls, pending = {}, shas
+              for attempt in range(3):
+                  if attempt and pending:
+                      time.sleep(float(os.environ.get("RETRY_SECONDS") or 20))
+                  unlinked = []
+                  for sha in pending:
+                      try:
+                          found = merged_pulls(sha, default)
+                      except Unknown as err:
+                          unknowns.append(str(err))
+                          continue
+                      if not found:
+                          unlinked.append(sha)
+                      for number, head, merged in found:
+                          pulls[number] = (head, merged)
+                  pending = unlinked
+              for sha in pending:
+                  findings[f"direct:{sha}"] = (
+                      f"commit `{sha}` reached the default branch without a merged pull request "
+                      f"(pushed by `{login}`)")
+
+              # codex-review runs on pull_request_target, from the branch as it
+              # was before; claude-review runs from the pull request itself.
+              expected = None
+              try:
+                  old, new = callers_at(before), callers_at(after)
+                  expected = old | (new & {"claude-review"})
+              except Unknown as err:
+                  unknowns.append(str(err))
+              if expected is not None and not expected:
+                  findings["no-review-caller"] = (
+                      "NOT REVIEWABLE: this repository calls neither `claude-review` nor "
+                      "`codex-review`, so nothing merged here is reviewed")
+
+              for number, (head, merged) in sorted(pulls.items()):
+                  try:
+                      check_pull(number, head, merged, expected or set())
+                  except Unknown as err:
+                      unknowns.append(f"#{number}: {err}")
+              names = ", ".join(sorted(expected)) if expected else "none" if expected == set() else "unknown"
+              print(f"Inspected {len(shas)} commit(s), {len(pulls)} merged pull request(s). "
+                    f"Reviewers expected: {names}.")
+              return True
+
+
+          def report():
+              what = "open issues"
+              mine = [issue for issue in listing(f"repos/{REPO}/issues?state=open&per_page=100", what)
+                      if "pull_request" not in issue
+                      and (issue.get("user") or {}).get("login") == BOT
+                      and str(issue.get("body") or "").startswith(MARKER)]
+              number, known = None, ""
+              if mine:
+                  need(all(type(issue.get("number")) is int for issue in mine), f"{what}: no number")
+                  first = min(mine, key=lambda issue: issue["number"])
+                  number, known = first["number"], first["body"]
+                  for comment in listing(f"repos/{REPO}/issues/{number}/comments?per_page=100",
+                                         f"comments of #{number}"):
+                      if (comment.get("user") or {}).get("login") == BOT:
+                          known += "\n" + str(comment.get("body") or "")
+              new = [(key, text) for key, text in findings.items() if f"<!-- finding:{key} -->" not in known]
+              if not new:
+                  print(f"Every finding is already recorded in issue #{number}.")
+                  return
+              lines = [f"- {text} <!-- finding:{key} -->" for key, text in new[:MAX_LINES]]
+              if len(new) > MAX_LINES:
+                  lines.append(f"- {len(new) - MAX_LINES} more; see the run log")
+              if unknowns:
+                  lines.append("\nParts of this push could not be observed, so this list may be incomplete.")
+              body = "\n".join([MARKER, "", *lines, "", f"Run: {RUN_URL}"])
+              if number is None:
+                  gh(["-X", "POST", f"repos/{REPO}/issues", "--input", "-"], "create the issue",
+                     {"title": "Private push detector: unreviewed changes on the default branch",
+                      "body": body})
+                  print("Opened an issue.")
+              else:
+                  gh(["-X", "POST", f"repos/{REPO}/issues/{number}/comments", "--input", "-"],
+                     f"comment on #{number}", {"body": body})
+                  print(f"Added {len(new)} finding(s) to issue #{number}.")
+
+
+          def summarise(result, lines):
+              text = "\n".join([f"### Private push detector: {result}", "", *lines]) + "\n"
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+                  out.write(text)
+
+
+          try:
+              applies = inspect()
+          except Unknown as err:
+              unknowns.append(str(err))
+              applies = True
+
+          if not applies:
+              print("Not a push to the default branch: nothing to inspect.")
+              summarise("NOT APPLICABLE", ["Not a push to the default branch."])
+              sys.exit(0)
+
+          if findings:
+              try:
+                  report()
+              except Unknown as err:
+                  unknowns.append(f"the issue was not written: {err}")
+
+          for text in findings.values():
+              print(f"::error::{text}")
+          for reason in unknowns:
+              print(f"::error::UNKNOWN: {reason}")
+          result = "VIOLATION" if findings else "UNKNOWN" if unknowns else "CLEAN"
+          print(f"Result: {result}")
+          summarise(result, [f"- {text}" for text in findings.values()]
+                    + [f"- UNKNOWN: {reason}" for reason in unknowns])
+          sys.exit(1 if findings or unknowns else 0)
+          PY
