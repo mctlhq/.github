@@ -77,7 +77,8 @@ if "seq" in entry:
     seen = sum(1 for line in open(os.environ["GH_LOG"]) if json.loads(line)["route"] == route)
     entry = entry["seq"][min(seen, len(entry["seq"])) - 1]
 if "error" in entry:
-    sys.stderr.write("gh: ::error::echoed-text (HTTP %d)\\n" % entry["error"])
+    said = entry.get("message", "::error::echoed-text")
+    sys.stderr.write("gh: %s (HTTP %d)\\n" % (said, entry["error"]))
     sys.exit(1)
 if "raw" in entry:
     sys.stdout.write(entry["raw"])
@@ -1150,6 +1151,80 @@ class ReplacedCommits(Harness):
         self.routes[f"repos/{REPO}/issues/4/comments?per_page=100"] = listing()
         self.routes[f"POST repos/{REPO}/issues/4/comments"] = {"json": {}}
         self.assert_violation(self.force, f"direct:{SKIPPED}")
+
+
+def unrelated(base, head):
+    """GitHub's answer to a compare of two commits that share no history."""
+    return {"error": 404, "message": f"No common ancestor between {base} and {head}."}
+
+
+class RewrittenHistory(Harness):
+    """The recorded head shares no history with the default branch any more."""
+
+    NEW = "9" * 40
+
+    def setUp(self):
+        super().setUp()
+        self.routes[HISTORY] = history(detector_run(head=OLD))
+        self.routes[self.since(OLD, AFTER)] = unrelated(OLD, AFTER)
+        self.routes[pulls_path(AFTER)] = listing()
+        self.routes[f"repos/{REPO}"] = {"json": {"default_branch": "main"}}
+
+    @staticmethod
+    def since(base, head):
+        return f"repos/{REPO}/compare/{base}...{head}?per_page=100"
+
+    def test_the_rewriting_push_is_reported_and_recorded(self):
+        self.event.update(before=OLD, forced=True)
+        self.assert_violation(f"unrelated:{OLD}:{AFTER}", f"direct:{AFTER}",
+                              f"force-push:{OLD}:{AFTER}:{RUN_ID}")
+        self.assertTrue(self.recorded, self.out)
+
+    def test_a_later_push_has_its_own_commits_inspected(self):
+        self.event["before"] = self.NEW
+        self.event["commits"] = [{"id": FEATURE}, {"id": AFTER}]
+        self.routes[self.since(self.NEW, AFTER)] = compare([FEATURE, AFTER])
+        self.routes[pulls_path(FEATURE)] = listing()
+        self.routes[self.since(OLD, self.NEW)] = unrelated(OLD, self.NEW)
+        self.routes[pulls_path(self.NEW)] = listing(pull())
+        self.assert_violation(f"unrelated:{OLD}:{AFTER}", f"unrelated:{OLD}:{self.NEW}",
+                              f"direct:{FEATURE}", f"direct:{AFTER}")
+        self.assertTrue(self.recorded, self.out)
+
+    def test_the_schedule_looks_at_the_head_and_records(self):
+        self.assert_violation(f"unrelated:{OLD}:{AFTER}", f"direct:{AFTER}", event_name="schedule")
+        self.assertTrue(self.recorded, self.out)
+
+    def test_commits_removed_after_the_rewrite_are_still_inspected(self):
+        # A push that started no run added SKIPPED to the old history.
+        self.event.update(before=SKIPPED, forced=True)
+        self.routes[self.since(SKIPPED, AFTER)] = unrelated(SKIPPED, AFTER)
+        self.routes[self.since(OLD, SKIPPED)] = compare([SKIPPED])
+        self.routes[pulls_path(SKIPPED)] = listing()
+        self.assert_violation(f"unrelated:{OLD}:{AFTER}", f"unrelated:{SKIPPED}:{AFTER}",
+                              f"direct:{AFTER}", f"direct:{SKIPPED}",
+                              f"force-push:{SKIPPED}:{AFTER}:{RUN_ID}")
+        self.assertTrue(self.recorded, self.out)
+
+    def test_any_other_answer_is_unknown_and_the_push_is_still_inspected(self):
+        self.event["before"] = self.NEW
+        self.routes[self.since(self.NEW, AFTER)] = compare([AFTER])
+        self.routes[self.since(OLD, self.NEW)] = compare([self.NEW])
+        self.routes[pulls_path(self.NEW)] = listing(pull())
+        for answer in ({"error": 404}, {"error": 502},
+                       {"error": 502, "message": "No common ancestor between x and y."}):
+            with self.subTest(answer=answer):
+                self.routes[self.since(OLD, AFTER)] = answer
+                self.assert_violation(f"direct:{AFTER}")
+                self.assertIn(f"UNKNOWN: commit range: HTTP {answer['error']}", self.out)
+                self.assertFalse(self.recorded)
+
+    def test_an_approval_base_without_common_history_is_off_the_default_branch(self):
+        self.routes[HISTORY] = history(detector_run())
+        self.routes[pulls_path(AFTER)] = listing(pull())
+        self.routes[base_path(OLD)] = unrelated(OLD, BEFORE)
+        self.assert_violation("review-base:7")
+        self.assertTrue(self.recorded, self.out)
 
 
 class BoundedSearch(Harness):

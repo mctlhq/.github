@@ -40,6 +40,8 @@ name: Private push detector (reusable)
 #   - commits that reached the default branch without a pull request merged
 #     into it;
 #   - force pushes;
+#   - a default branch rewritten onto a history that shares no commit with the
+#     recorded one: what is under the new head is then not all inspected;
 #   - pull requests marked merged by a push, not merged by GitHub: their head
 #     was pushed to the default branch, or their merge commit (two or more
 #     parents) is not one GitHub made and signed as `web-flow`;
@@ -81,6 +83,12 @@ name: Private push detector (reusable)
 # A `before` outside that range (a force push removed what a skipped push added)
 # is inspected too. A run records only when everything was read and every
 # finding was written.
+# Where the range from the record cannot be read, a push's own `before..after`
+# still is. GitHub's "No common ancestor" answer is not a failed read but an
+# observed rewrite: it is a finding, the head alone is looked at, and the run
+# can record, so later pushes are inspected again. Any other error stays
+# unknown, a recorded head GitHub no longer has included: delete the detector's
+# old runs after checking the range by hand.
 # Without such an earlier run the range is not known to be the whole of what is
 # new, which is a finding, also on the very first run. A caller that stays
 # deleted takes the schedule with it: nothing here can see that.
@@ -169,6 +177,10 @@ jobs:
                   self.status = status
 
 
+          class Unrelated(Unknown):
+              """GitHub's answer that two commits share no history: observed, not unread."""
+
+
           def need(condition, reason):
               if not condition:
                   raise Unknown(reason)
@@ -183,7 +195,9 @@ jobs:
               if done.returncode != 0:
                   status = re.search(r"\(HTTP (\d{3})\)", done.stderr)
                   code = int(status.group(1)) if status else None
-                  raise Unknown(f"{what}: HTTP {code or 'status not reported'}", code)
+                  unrelated = code == 404 and "No common ancestor between " in done.stderr
+                  kind = Unrelated if unrelated else Unknown
+                  raise kind(f"{what}: HTTP {code or 'status not reported'}", code)
               return done.stdout
 
 
@@ -338,6 +352,23 @@ jobs:
                    f"{what}: status `{status}` does not fit {total} commits")
               need(total == 0 or after in shas, f"{what}: the head is not among its commits")
               return status, shas, merges
+
+
+          def read_since(base, head):
+              """read_range, with status None where the range was not read.
+
+              Without a common history the head is still a commit to look at.
+              """
+              try:
+                  return read_range(base, head)
+              except Unrelated:
+                  findings[f"unrelated:{base}:{head}"] = (
+                      f"the default branch was rewritten: `{base}` and `{head}` share no history, so "
+                      f"the commits under `{head}` were not all inspected. Check them by hand")
+                  return None, [head], set()
+              except Unknown as err:
+                  unknowns.append(str(err))
+                  return None, [], set()
 
 
           def merged_pulls(sha, default):
@@ -495,7 +526,10 @@ jobs:
               if base == tip:
                   return True
               what = f"compare {base}...{tip}"
-              found = parse(gh([f"repos/{REPO}/compare/{base}...{tip}?per_page=1"], what), what)
+              try:
+                  found = parse(gh([f"repos/{REPO}/compare/{base}...{tip}?per_page=1"], what), what)
+              except Unrelated:
+                  return False
               status = found.get("status") if isinstance(found, dict) else None
               need(status in ("ahead", "behind", "diverged", "identical"), f"{what}: unknown status")
               need(status != "identical", f"{what}: two different commits are not identical")
@@ -613,15 +647,19 @@ jobs:
 
               status, shas, merges = None, [], set()
               if base is not None:
-                  try:
-                      status, shas, merges = read_range(base, after)
-                  except Unknown as err:
-                      unknowns.append(str(err))
+                  status, shas, merges = read_since(base, after)
               elif looked:
                   base, shas = after, [after]
+              # Where the range from the record was not read, the push still says
+              # what it added itself.
+              start = base
+              if status is None and push and before not in (ZERO, base):
+                  start = before
+                  status, found, merges = read_since(before, after)
+                  shas = found or shas
               if status in ("behind", "diverged") and not forced:
-                  findings[f"force-push:{base}:{after}"] = (
-                      f"the default branch was rewritten: `{base}` is not an ancestor of `{after}`")
+                  findings[f"force-push:{start}:{after}"] = (
+                      f"the default branch was rewritten: `{start}` is not an ancestor of `{after}`")
 
               listed = set()
               if push:
@@ -638,16 +676,13 @@ jobs:
               # later range.
               replaced = []
               if push and before not in (ZERO, base, *shas):
-                  try:
-                      _, found, more = read_range(base, before)
-                      replaced = [sha for sha in found if sha not in set(shas)]
-                      merges |= more
-                  except Unknown as err:
-                      unknowns.append(str(err))
+                  _, found, more = read_since(base, before)
+                  replaced = [sha for sha in found if sha not in set(shas)]
+                  merges |= more
               shas = shas + replaced
 
               if len(shas) > MAX_COMMITS:
-                  ranges, key = f"`{base}...{after}`", f"uninspected:{base}:{after}"
+                  ranges, key = f"`{start}...{after}`", f"uninspected:{start}:{after}"
                   if replaced:
                       ranges, key = f"{ranges} and `{base}...{before}`", f"{key}:{before}"
                   findings[key] = (
