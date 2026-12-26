@@ -5,13 +5,13 @@
   },
   "files": {
     "health.json": {
-      "sha256": "b8b8df8e8c2d2ff08a1be9362d8896d3c2cadde860d1085e14712cca22999049"
+      "sha256": "62548f64c7b383a1fd41ad4dee4feaee3b9c9b93cb90ef190ce88b232467317c"
     },
     "ready-set.json": {
-      "sha256": "498ab647009be5c72b17cdee6e707340c6bba089c76b0a8e7b8d128c4d5a5f38"
+      "sha256": "f8ebcbfab1be2fadfeee271a5ffa95521f59ff407f513a5739400993db263482"
     },
     "snapshot.json": {
-      "sha256": "a8384180673ffc47c34f98ea16cfa04e4e184cde0ffa5e9a30e7a633dfb04a92"
+      "sha256": "0c517daf8dd50ab355acd2108a3c659c91ed5b56e34cf3208914e627449b3a52"
     }
   },
   "kind": "RoadmapPublication",
@@ -359,7 +359,7 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-26T10:17:21Z",
+    "capturedAt": "2026-12-26T16:30:48Z",
     "mode": "live-capture"
   },
   "source": {
