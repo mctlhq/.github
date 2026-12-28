@@ -1,0 +1,110 @@
+# Transcribed on 2026-12-28 from mctlhq/mctl-academy#757, its bound-items comment
+# and #758-#763, plus the follow-up #893 that names #757 as its parent. #893 is a
+# dependency of #759 because it states that FDE-2 is not complete while a domain
+# is held.
+#
+# FDE-4 to FDE-6 are `required: false`: the epic's acceptance section covers the
+# MVP and says the full course is not a prerequisite for it. FDE-5 is optional
+# for FDE-6, so there is no edge between them.
+# Listing an item authorizes no implementation, content publication, source
+# allowlist change or release.
+apiVersion: roadmap.mctl.ai/v1alpha1
+kind: EpicDefinition
+metadata:
+  name: academy-fde-course
+  owner: mctl-academy
+  labels:
+    - roadmap
+spec:
+  title: "Forward Deployed AI Engineer: vendor-neutral applied AI deployment course"
+  goal: "Launch an original English-first, vendor-neutral advanced FDE career-preparation track for experienced engineers, from customer discovery through measurable production deployment, that is not an official certification."
+  lifecycle: active
+  github:
+    issue:
+      repository: mctlhq/mctl-academy
+      number: 757
+  phases:
+    - id: mvp
+      title: "MVP: definition, question bank and mock"
+    - id: expansion
+      title: "Case library, interviewer and full bank"
+  workItems:
+    - id: fde-1-definition
+      owner: mctl-academy
+      phase: mvp
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 758
+
+    - id: fde-1b-held-evidence
+      owner: mctl-academy
+      phase: mvp
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 893
+      dependsOn:
+        - fde-1-definition
+
+    - id: fde-2-question-bank
+      owner: mctl-academy
+      phase: mvp
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 759
+      dependsOn:
+        - fde-1-definition
+        - fde-1b-held-evidence
+
+    - id: fde-3-mock-compatibility
+      owner: mctl-academy
+      phase: mvp
+      required: true
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 760
+      dependsOn:
+        - fde-1-definition
+        - fde-2-question-bank
+
+    - id: fde-4-case-library
+      owner: mctl-academy
+      phase: expansion
+      required: false
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 761
+      dependsOn:
+        - fde-1-definition
+
+    - id: fde-5-interviewer
+      owner: mctl-academy
+      phase: expansion
+      required: false
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 762
+      dependsOn:
+        - fde-4-case-library
+
+    - id: fde-6-full-bank-capstone
+      owner: mctl-academy
+      phase: expansion
+      required: false
+      issue:
+        repository: mctlhq/mctl-academy
+        number: 763
+      dependsOn:
+        - fde-1-definition
+        - fde-2-question-bank
+        - fde-3-mock-compatibility
+        - fde-4-case-library
+  completion:
+    mode: allRequired
+  successCriteria:
+    - "Eight domains with weights totalling 100%, a stable course ID, an explicit independent-track disclaimer, and a source map with a capture plan."
+    - "80 eligible questions with the domain quotas, reviewed and evidence-verified."
+    - "Mock availability is computed correctly and never silently repeats questions or relaxes quotas."
+    - "Catalog, practice and progress regressions are green, and existing web and MCP surfaces are tested where supported."

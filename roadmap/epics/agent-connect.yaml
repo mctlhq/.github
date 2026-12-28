@@ -1,0 +1,150 @@
+# Transcribed on 2026-12-28 from mctlhq/.github#453, mctlhq/.github#455,
+# mctlhq/mctl-api#1230-#1232 and the M1 slices mctlhq/mctl-api#1235-#1239 and
+# #1245. M0 is research pull request mctlhq/.github#454 and has no work item. The
+# M1 dark-release changes in mctl-gitops are pull requests, not work items.
+#
+# Lifecycle is `proposed`: #453 says canonical roadmap manifest activation needs a
+# separate reviewed owner GO, and this file does not record one. Listing an item
+# authorizes no implementation, deployment, account linking or pilot.
+apiVersion: roadmap.mctl.ai/v1alpha1
+kind: EpicDefinition
+metadata:
+  name: agent-connect
+  owner: mctl-api
+  labels:
+    - roadmap
+spec:
+  title: "MCTL Agent Connect: governed cross-user AI collaboration over MCP"
+  goal: "Connect your AI to your team's AI: two independent users with their own accounts and native clients share explicitly published project context and exchange requests over one remote MCP endpoint, under a revocable grant."
+  lifecycle: proposed
+  github:
+    issue:
+      repository: mctlhq/.github
+      number: 453
+  phases:
+    - id: first-slice
+      title: "M1-M3 native MCP surface"
+    - id: pilot
+      title: "M4 two-user acceptance"
+    - id: autonomous
+      title: "M5 conditional native autonomous answers"
+  workItems:
+    - id: m1-identity-collaboration
+      owner: mctl-api
+      phase: first-slice
+      required: true
+      issue:
+        repository: mctlhq/mctl-api
+        number: 1230
+
+    - id: m1a-collab-store
+      owner: mctl-api
+      phase: first-slice
+      required: true
+      parent: m1-identity-collaboration
+      issue:
+        repository: mctlhq/mctl-api
+        number: 1235
+
+    - id: m1b-connect-endpoint
+      owner: mctl-api
+      phase: first-slice
+      required: true
+      parent: m1-identity-collaboration
+      issue:
+        repository: mctlhq/mctl-api
+        number: 1236
+
+    - id: m1c-rest-api
+      owner: mctl-api
+      phase: first-slice
+      required: true
+      parent: m1-identity-collaboration
+      issue:
+        repository: mctlhq/mctl-api
+        number: 1237
+      dependsOn:
+        - m1a-collab-store
+        - m1b-connect-endpoint
+
+    - id: m1d-decide-pages
+      owner: mctl-api
+      phase: first-slice
+      required: true
+      parent: m1-identity-collaboration
+      issue:
+        repository: mctlhq/mctl-api
+        number: 1238
+      dependsOn:
+        - m1c-rest-api
+
+    - id: m1e1-mcp-tools
+      owner: mctl-api
+      phase: first-slice
+      required: true
+      parent: m1-identity-collaboration
+      issue:
+        repository: mctlhq/mctl-api
+        number: 1239
+      dependsOn:
+        - m1c-rest-api
+
+    - id: m1e2-wiring
+      owner: mctl-api
+      phase: first-slice
+      required: true
+      parent: m1-identity-collaboration
+      issue:
+        repository: mctlhq/mctl-api
+        number: 1245
+      dependsOn:
+        - m1d-decide-pages
+        - m1e1-mcp-tools
+
+    - id: m2-project-context
+      owner: mctl-api
+      phase: first-slice
+      required: true
+      issue:
+        repository: mctlhq/mctl-api
+        number: 1231
+      dependsOn:
+        - m1-identity-collaboration
+
+    - id: m3-agent-inbox
+      owner: mctl-api
+      phase: first-slice
+      required: true
+      issue:
+        repository: mctlhq/mctl-api
+        number: 1232
+      dependsOn:
+        - m1-identity-collaboration
+        - m2-project-context
+
+    - id: m4-two-user-acceptance
+      owner: .github
+      phase: pilot
+      required: true
+      issue:
+        repository: mctlhq/.github
+        number: 455
+      dependsOn:
+        - m1-identity-collaboration
+        - m2-project-context
+        - m3-agent-inbox
+
+    - id: m5-autonomous-answers
+      title: "Conditional native autonomous answers"
+      owner: mctl-api
+      phase: autonomous
+      required: false
+      dependsOn:
+        - m4-two-user-acceptance
+  completion:
+    mode: allRequired
+  successCriteria:
+    - "Two real consenting non-admin users with separate accounts connect native Claude and Codex on two computers to one remote MCP endpoint, with no local bridge, daemon, CLI or adapter installed."
+    - "A published two-document snapshot yields a grounded answer with validated citations, and an out-of-snapshot question returns insufficient evidence."
+    - "A withheld private fact is not disclosed, an unrelated principal is denied before delivery, revocation during computation fences the result and the next question, and an unavailable recipient returns an explicit status."
+    - "Cross-principal live execution stays disabled while provider policy prohibits it or leaves it unresolved."

@@ -1,0 +1,145 @@
+# Transcribed on 2026-12-28 from mctlhq/mctl-telegram#1554. The epic states that
+# it tracks these issues and does not order or authorize them: each needs its own
+# decision, and the spikes need one before any code. There are therefore no
+# dependsOn edges, and the phases are the epic's own headings, not a sequence.
+#
+# #1219, #1153 and #1220 are listed there as already filed elsewhere and are not
+# part of the batch.
+apiVersion: roadmap.mctl.ai/v1alpha1
+kind: EpicDefinition
+metadata:
+  name: telegram-tool-coverage-batch-2
+  owner: mctl-telegram
+  labels:
+    - roadmap
+spec:
+  title: "Tool coverage batch 2"
+  goal: "Track the second Telegram tool coverage batch after mctl-telegram#1173, chosen by the owner on 2026-11-29."
+  lifecycle: active
+  github:
+    issue:
+      repository: mctlhq/mctl-telegram
+      number: 1554
+  phases:
+    - id: messages
+      title: "Messages"
+    - id: chats
+      title: "Chats and people"
+    - id: access
+      title: "Access, files, pages and docs"
+  workItems:
+    - id: reply-to-message
+      owner: mctl-telegram
+      phase: messages
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1545
+
+    - id: read-message-context
+      owner: mctl-telegram
+      phase: messages
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1546
+
+    - id: scheduled-messages
+      owner: mctl-telegram
+      phase: messages
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1547
+
+    - id: voice-transcription-spike
+      owner: mctl-telegram
+      phase: messages
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1548
+
+    - id: reactions-and-pins
+      owner: mctl-telegram
+      phase: messages
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1549
+
+    - id: chat-info-spike
+      owner: mctl-telegram
+      phase: chats
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1550
+
+    - id: contact-lookup-spike
+      owner: mctl-telegram
+      phase: chats
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1551
+
+    - id: archive-and-mute
+      owner: mctl-telegram
+      phase: chats
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1552
+
+    - id: membership-spike
+      owner: mctl-telegram
+      phase: chats
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1553
+
+    - id: chat-allowlist-spike
+      owner: mctl-telegram
+      phase: access
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1555
+
+    - id: file-links-spike
+      owner: mctl-telegram
+      phase: access
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1556
+
+    - id: web-localisation
+      owner: mctl-telegram
+      phase: access
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1557
+
+    - id: usage-limits-docs
+      owner: mctl-telegram
+      phase: access
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1558
+
+    - id: refresh-token-rotation-test
+      owner: mctl-telegram
+      phase: access
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1559
+  completion:
+    mode: allRequired
+  successCriteria:
+    - "Every issue listed on mctlhq/mctl-telegram#1554 is resolved through its own decision."
