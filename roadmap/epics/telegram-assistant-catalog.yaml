@@ -1,0 +1,164 @@
+# Transcribed on 2026-12-28 from mctlhq/mctl-telegram#1002, its sub-issues
+# (#1018-#1022, #1041-#1047) and the P3.3 reference mctlhq/mctl-api#876.
+# Dependencies are the ones those issue bodies state.
+#
+# Not work items: P0-P2 were merged as pull requests and have no issue; P5
+# managed runtime is epic mctl-telegram#1088 with its own manifest
+# (telegram-managed-runtime); #1016 is delivered inside P4.4 (#1045); user
+# connectors (#1048) and the production registry rollout (#1049) were moved out
+# of this epic.
+# This manifest records the graph. It authorizes no implementation or rollout.
+apiVersion: roadmap.mctl.ai/v1alpha1
+kind: EpicDefinition
+metadata:
+  name: telegram-assistant-catalog
+  owner: mctl-telegram
+  labels:
+    - roadmap
+spec:
+  title: "Assistant catalog: installable Telegram assistants"
+  goal: "Let a user pick an assistant from a catalog and install it into their Telegram account, or build their own, instead of the single recruiter agent configured by a global prompt and an admin-only profile."
+  lifecycle: active
+  github:
+    issue:
+      repository: mctlhq/mctl-telegram
+      number: 1002
+  phases:
+    - id: catalog
+      title: "P3 catalog and install surface"
+    - id: authorship
+      title: "P4 safe user authorship"
+  workItems:
+    - id: p3-1-install-revisions
+      owner: mctl-telegram
+      phase: catalog
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1018
+
+    - id: p3-2-materialized-contract
+      owner: mctl-telegram
+      phase: catalog
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1019
+
+    - id: p3-3-registry-definitions
+      owner: mctl-api
+      phase: catalog
+      required: true
+      issue:
+        repository: mctlhq/mctl-api
+        number: 876
+      dependsOn:
+        - p3-2-materialized-contract
+
+    - id: p3-4-registry-snapshot
+      owner: mctl-telegram
+      phase: catalog
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1020
+      dependsOn:
+        - p3-1-install-revisions
+        - p3-3-registry-definitions
+
+    - id: p3-5-mcp-install-tools
+      owner: mctl-telegram
+      phase: catalog
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1021
+      dependsOn:
+        - p3-4-registry-snapshot
+
+    - id: p3-6-web-preview-acceptance
+      owner: mctl-telegram
+      phase: catalog
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1022
+      dependsOn:
+        - p3-5-mcp-install-tools
+
+    - id: p4-0-tool-enforcement
+      owner: mctl-telegram
+      phase: authorship
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1041
+
+    - id: p4-1-fork-model-spike
+      owner: mctl-telegram
+      phase: authorship
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1042
+      dependsOn:
+        - p4-0-tool-enforcement
+
+    - id: p4-2-private-forks
+      owner: mctl-telegram
+      phase: authorship
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1043
+      dependsOn:
+        - p4-0-tool-enforcement
+        - p4-1-fork-model-spike
+
+    - id: p4-3-fork-promotion
+      owner: mctl-telegram
+      phase: authorship
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1044
+      dependsOn:
+        - p4-0-tool-enforcement
+        - p4-2-private-forks
+
+    - id: p4-4-record-schemas
+      owner: mctl-telegram
+      phase: authorship
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1045
+      dependsOn:
+        - p4-0-tool-enforcement
+
+    - id: p4-5-external-runtime
+      owner: mctl-telegram
+      phase: authorship
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1046
+      dependsOn:
+        - p4-0-tool-enforcement
+
+    - id: p4-6-preview-acceptance
+      owner: mctl-telegram
+      phase: authorship
+      required: true
+      issue:
+        repository: mctlhq/mctl-telegram
+        number: 1047
+      dependsOn:
+        - p4-0-tool-enforcement
+  completion:
+    mode: allRequired
+  successCriteria:
+    - "A user installs a catalog assistant, or forks one, changes its behaviour and reduces its capabilities, while MCTL stays the authority."
+    - "The server refuses a tool the installed definition does not grant."
+    - "A fork reaches guarded only with a passing baseline eval of that exact digest and an explicit owner promotion; a new version drops back to observe."
+    - "Each acceptance scenario listed on mctlhq/mctl-telegram#1002 has a test before the feature it touches goes live."
