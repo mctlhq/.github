@@ -143,8 +143,8 @@ spec:
       phase: interoperability
       required: false
       issue:
-        repository: mctlhq/mctl-api
-        number: 549
+        repository: mctlhq/mctl-internal
+        number: 14
       dependsOn:
         - paid-capabilities-proof
 

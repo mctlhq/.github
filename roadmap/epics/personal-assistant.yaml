@@ -22,7 +22,11 @@ spec:
     approvals for writes, a never-lowerable disclosure class for speech, and
     egress, taint and revocation controls proven by CI security suites before
     any deployment.
-  lifecycle: active
+  # Completed 2026-12-14 (mctl-telegram#1312 closed, all required work items
+  # closed). Phase 3 was accepted as an owner-only pilot; the leak drill, the
+  # /assistants card and test users moved to mctl-telegram#1730 and are not
+  # part of this epic. Completion does not authorize any expansion.
+  lifecycle: completed
   github:
     issue:
       repository: mctlhq/mctl-telegram
