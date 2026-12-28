@@ -1,21 +1,31 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "9cae2732711ada1d0e107ecc524b5a0c54e3757a"
+    "revision": "114a50a39a6951c031d36ae502b99a15d31ca71b"
   },
   "files": {
     "health.json": {
-      "sha256": "26749f5df95fb0f55c986af69899f56b9fc3bb67a69a33991ab0f1e5e7ea0b06"
+      "sha256": "30ef95267f4b91eba3f7a94a39dc0d88e3e95b7c39e1871ab6e8b1d287539c74"
     },
     "ready-set.json": {
-      "sha256": "fa287acce7da545d44a7d1bc45390271a81a3e274cd48b6abde4407d0e1697c0"
+      "sha256": "eb7314e10a1235fd4fed05ff822a36b5c0af5c2cd99c908c302498b0382e8f7a"
     },
     "snapshot.json": {
-      "sha256": "f174643a5c55d0b6d98fcf1411b9f9598e19b6450ed3a646371f11590bb1d958"
+      "sha256": "ec42234c817e29cf663ea59d0a8185c7b2e3508b4c192858f8d1fe8d4390682c"
     }
   },
   "kind": "RoadmapPublication",
   "manifests": [
+    {
+      "epic": {
+        "goal": "Launch an original English-first, vendor-neutral advanced FDE career-preparation track for experienced engineers, from customer discovery through measurable production deployment, that is not an official certification.",
+        "lifecycle": "active",
+        "name": "academy-fde-course",
+        "title": "Forward Deployed AI Engineer: vendor-neutral applied AI deployment course"
+      },
+      "path": "roadmap/epics/academy-fde-course.yaml",
+      "sha256": "fa2c94e4390715486c351b02ee34f863e4ab323e1d31d9c07af57331576b0052"
+    },
     {
       "epic": {
         "goal": "Learn anywhere, progress everywhere: portable native MCP Apps and a single server-authoritative learning runtime shared by Web and external AI hosts, with no mandatory model call per answer.",
@@ -35,6 +45,16 @@
       },
       "path": "roadmap/epics/agent-commerce.yaml",
       "sha256": "c3fb4c959f89144405a6a9738d1b2ad6fdb52aa32240bddbffa4f99ab4e476d7"
+    },
+    {
+      "epic": {
+        "goal": "Connect your AI to your team's AI: two independent users with their own accounts and native clients share explicitly published project context and exchange requests over one remote MCP endpoint, under a revocable grant.",
+        "lifecycle": "proposed",
+        "name": "agent-connect",
+        "title": "MCTL Agent Connect: governed cross-user AI collaboration over MCP"
+      },
+      "path": "roadmap/epics/agent-connect.yaml",
+      "sha256": "764522f6af95d48f22cbbed8eeee082be4c92a465bcb5a1cfe458f6a16e7e1f6"
     },
     {
       "epic": {
@@ -298,6 +318,16 @@
     },
     {
       "epic": {
+        "goal": "Let a user pick an assistant from a catalog and install it into their Telegram account, or build their own, instead of the single recruiter agent configured by a global prompt and an admin-only profile.",
+        "lifecycle": "active",
+        "name": "telegram-assistant-catalog",
+        "title": "Assistant catalog: installable Telegram assistants"
+      },
+      "path": "roadmap/epics/telegram-assistant-catalog.yaml",
+      "sha256": "085ae32bbd5d46632589b922066fc55e706e5cd36a28c31c3d389358204d426b"
+    },
+    {
+      "epic": {
         "goal": "Close the tool-surface, coverage and multi-account gaps found in the 2026-11-07 Chatroost comparison without giving up what differentiates tg.mctl.ai: server-side gates, read-only default, audit and per-chat control. Measure the onboarding funnel before changing it further.",
         "lifecycle": "completed",
         "name": "telegram-competitor-gap",
@@ -325,6 +355,16 @@
       },
       "path": "roadmap/epics/telegram-managed-runtime.yaml",
       "sha256": "09b8d700c54b24e57311e55dca825371eb9580d516fb91f9bcc5edb302d8a19e"
+    },
+    {
+      "epic": {
+        "goal": "Track the second Telegram tool coverage batch after mctl-telegram#1173, chosen by the owner on 2026-11-29.",
+        "lifecycle": "active",
+        "name": "telegram-tool-coverage-batch-2",
+        "title": "Tool coverage batch 2"
+      },
+      "path": "roadmap/epics/telegram-tool-coverage-batch-2.yaml",
+      "sha256": "c508bfe24f63dd8721d258e1ff0163f3ca76cb92537aac508c109ba7bddf6caa"
     },
     {
       "epic": {
@@ -359,12 +399,12 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-28T22:20:52Z",
+    "capturedAt": "2026-12-28T23:13:39Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "9cae2732711ada1d0e107ecc524b5a0c54e3757a"
+    "revision": "114a50a39a6951c031d36ae502b99a15d31ca71b"
   }
 }

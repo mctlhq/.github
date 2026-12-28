@@ -1777,6 +1777,38 @@
       "found": true,
       "parent": null,
       "requested": {
+        "number": 453,
+        "repository": "mctlhq/.github"
+      },
+      "resolved": {
+        "number": 453,
+        "repository": "mctlhq/.github"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-15T23:25:22Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 455,
+        "repository": "mctlhq/.github"
+      },
+      "resolved": {
+        "number": 455,
+        "repository": "mctlhq/.github"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-05T23:24:32Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
         "number": 462,
         "repository": "mctlhq/.github"
       },
@@ -2084,6 +2116,135 @@
       "state": "open",
       "subIssues": [],
       "updatedAt": "2026-12-14T21:57:11Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 757,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 757,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T00:12:45Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 758,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 758,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-12T16:47:00Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 759,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 759,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T00:12:33Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 760,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 760,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T00:12:34Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 761,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 761,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T00:12:37Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 762,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 762,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T00:12:38Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 763,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 763,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T00:12:40Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 893,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "resolved": {
+        "number": 893,
+        "repository": "mctlhq/mctl-academy"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-12T11:01:07Z"
     },
     {
       "blockedBy": [
@@ -4594,6 +4755,23 @@
       "found": true,
       "parent": null,
       "requested": {
+        "number": 876,
+        "repository": "mctlhq/mctl-api"
+      },
+      "resolved": {
+        "number": 876,
+        "repository": "mctlhq/mctl-api"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-10-31T15:02:33Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
         "number": 900,
         "repository": "mctlhq/mctl-api"
       },
@@ -4666,6 +4844,159 @@
       "state": "open",
       "subIssues": [],
       "updatedAt": "2026-11-22T15:45:38Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1230,
+        "repository": "mctlhq/mctl-api"
+      },
+      "resolved": {
+        "number": 1230,
+        "repository": "mctlhq/mctl-api"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T21:45:51Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1231,
+        "repository": "mctlhq/mctl-api"
+      },
+      "resolved": {
+        "number": 1231,
+        "repository": "mctlhq/mctl-api"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-05T17:19:03Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1232,
+        "repository": "mctlhq/mctl-api"
+      },
+      "resolved": {
+        "number": 1232,
+        "repository": "mctlhq/mctl-api"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-05T19:10:33Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1235,
+        "repository": "mctlhq/mctl-api"
+      },
+      "resolved": {
+        "number": 1235,
+        "repository": "mctlhq/mctl-api"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-02T23:37:41Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1236,
+        "repository": "mctlhq/mctl-api"
+      },
+      "resolved": {
+        "number": 1236,
+        "repository": "mctlhq/mctl-api"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T00:16:05Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1237,
+        "repository": "mctlhq/mctl-api"
+      },
+      "resolved": {
+        "number": 1237,
+        "repository": "mctlhq/mctl-api"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T01:39:53Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1238,
+        "repository": "mctlhq/mctl-api"
+      },
+      "resolved": {
+        "number": 1238,
+        "repository": "mctlhq/mctl-api"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T08:28:03Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1239,
+        "repository": "mctlhq/mctl-api"
+      },
+      "resolved": {
+        "number": 1239,
+        "repository": "mctlhq/mctl-api"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T09:01:43Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1245,
+        "repository": "mctlhq/mctl-api"
+      },
+      "resolved": {
+        "number": 1245,
+        "repository": "mctlhq/mctl-api"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-03T09:52:09Z"
     },
     {
       "blockedBy": [
@@ -6967,6 +7298,309 @@
     {
       "blockedBy": [],
       "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "stateReason": "reopened",
+      "subIssues": [
+        {
+          "number": 1018,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        {
+          "number": 1019,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        {
+          "number": 1020,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        {
+          "number": 1021,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        {
+          "number": 1022,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        {
+          "number": 1041,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        {
+          "number": 1042,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        {
+          "number": 1043,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        {
+          "number": 1044,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        {
+          "number": 1045,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        {
+          "number": 1046,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        {
+          "number": 1047,
+          "repository": "mctlhq/mctl-telegram"
+        }
+      ],
+      "updatedAt": "2026-12-11T19:35:03Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1018,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1018,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-10-31T14:29:20Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1019,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1019,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-10-31T14:55:12Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1020,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1020,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-10-31T16:08:11Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1021,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1021,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-10-31T17:46:52Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1022,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1022,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-10-31T18:11:55Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1041,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1041,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-10-31T18:39:45Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1042,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1042,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-10-31T19:28:39Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1043,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1043,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-10-31T20:12:15Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1044,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1044,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-11T22:29:11Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1045,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1045,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-11T22:29:20Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1046,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1046,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-11-02T20:57:44Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": {
+        "number": 1002,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "requested": {
+        "number": 1047,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1047,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-06T18:47:05Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
       "parent": {
         "number": 279,
         "repository": "mctlhq/.github"
@@ -7672,6 +8306,251 @@
       "updatedAt": "2026-11-18T21:50:52Z"
     },
     {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1545,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1545,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-08T21:48:57Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1546,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1546,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-08T22:53:28Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1547,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1547,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-11-29T12:25:22Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1548,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1548,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-11-29T12:25:24Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1549,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1549,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-11T22:07:53Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1550,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1550,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-11-29T12:25:28Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1551,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1551,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-11-29T12:25:29Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1552,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1552,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-08T22:29:38Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1553,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1553,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-11-29T12:25:33Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1554,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1554,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-11T22:07:56Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1555,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1555,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-11-29T12:51:25Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1556,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1556,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-11-29T12:51:27Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1557,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1557,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-11-29T12:51:29Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1558,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1558,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "closed",
+      "stateReason": "completed",
+      "subIssues": [],
+      "updatedAt": "2026-12-08T16:31:31Z"
+    },
+    {
+      "blockedBy": [],
+      "found": true,
+      "parent": null,
+      "requested": {
+        "number": 1559,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "resolved": {
+        "number": 1559,
+        "repository": "mctlhq/mctl-telegram"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-11-29T12:51:44Z"
+    },
+    {
       "blockedBy": [
         {
           "number": 1062,
@@ -7723,7 +8602,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-28T22:20:52Z",
+    "capturedAt": "2026-12-28T23:13:39Z",
     "mode": "live-capture"
   }
 }

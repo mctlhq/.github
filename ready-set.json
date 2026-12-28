@@ -5,6 +5,222 @@
       "apiVersion": "roadmap.mctl.ai/v1alpha1",
       "epic": {
         "issue": {
+          "number": 757,
+          "repository": "mctlhq/mctl-academy"
+        },
+        "manifest": {
+          "path": "roadmap/epics/academy-fde-course.yaml",
+          "sha256": "fa2c94e4390715486c351b02ee34f863e4ab323e1d31d9c07af57331576b0052"
+        },
+        "name": "academy-fde-course"
+      },
+      "items": [
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "fde-1-definition",
+          "issue": {
+            "number": 758,
+            "repository": "mctlhq/mctl-academy"
+          },
+          "phase": "mvp",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "fde-1-definition"
+          ],
+          "externalDependsOn": [],
+          "id": "fde-1b-held-evidence",
+          "issue": {
+            "number": 893,
+            "repository": "mctlhq/mctl-academy"
+          },
+          "phase": "mvp",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [
+            {
+              "id": "fde-1b-held-evidence",
+              "kind": "workItem",
+              "reason": "open",
+              "status": "incomplete"
+            }
+          ],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "fde-1-definition",
+            "fde-1b-held-evidence"
+          ],
+          "externalDependsOn": [],
+          "id": "fde-2-question-bank",
+          "issue": {
+            "number": 759,
+            "repository": "mctlhq/mctl-academy"
+          },
+          "phase": "mvp",
+          "required": true,
+          "state": "blocked"
+        },
+        {
+          "blockers": [
+            {
+              "id": "fde-2-question-bank",
+              "kind": "workItem",
+              "reason": "open",
+              "status": "incomplete"
+            }
+          ],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "fde-1-definition",
+            "fde-2-question-bank"
+          ],
+          "externalDependsOn": [],
+          "id": "fde-3-mock-compatibility",
+          "issue": {
+            "number": 760,
+            "repository": "mctlhq/mctl-academy"
+          },
+          "phase": "mvp",
+          "required": true,
+          "state": "blocked"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "fde-1-definition"
+          ],
+          "externalDependsOn": [],
+          "id": "fde-4-case-library",
+          "issue": {
+            "number": 761,
+            "repository": "mctlhq/mctl-academy"
+          },
+          "phase": "expansion",
+          "required": false,
+          "state": "ready"
+        },
+        {
+          "blockers": [
+            {
+              "id": "fde-4-case-library",
+              "kind": "workItem",
+              "reason": "open",
+              "status": "incomplete"
+            }
+          ],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "fde-4-case-library"
+          ],
+          "externalDependsOn": [],
+          "id": "fde-5-interviewer",
+          "issue": {
+            "number": 762,
+            "repository": "mctlhq/mctl-academy"
+          },
+          "phase": "expansion",
+          "required": false,
+          "state": "blocked"
+        },
+        {
+          "blockers": [
+            {
+              "id": "fde-2-question-bank",
+              "kind": "workItem",
+              "reason": "open",
+              "status": "incomplete"
+            },
+            {
+              "id": "fde-3-mock-compatibility",
+              "kind": "workItem",
+              "reason": "open",
+              "status": "incomplete"
+            },
+            {
+              "id": "fde-4-case-library",
+              "kind": "workItem",
+              "reason": "open",
+              "status": "incomplete"
+            }
+          ],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "fde-1-definition",
+            "fde-2-question-bank",
+            "fde-3-mock-compatibility",
+            "fde-4-case-library"
+          ],
+          "externalDependsOn": [],
+          "id": "fde-6-full-bank-capstone",
+          "issue": {
+            "number": 763,
+            "repository": "mctlhq/mctl-academy"
+          },
+          "phase": "expansion",
+          "required": false,
+          "state": "blocked"
+        }
+      ],
+      "kind": "RoadmapReadySet",
+      "ready": [
+        "fde-1b-held-evidence",
+        "fde-4-case-library"
+      ],
+      "source": {
+        "apiBase": "https://api.github.com",
+        "capturedAt": "2026-12-28T23:13:39Z",
+        "mode": "live-capture"
+      },
+      "summary": {
+        "items": {
+          "blocked": 4,
+          "complete": 1,
+          "ready": 2,
+          "unknown": 0
+        },
+        "required": {
+          "blocked": 2,
+          "complete": 1,
+          "ready": 1,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "apiVersion": "roadmap.mctl.ai/v1alpha1",
+      "epic": {
+        "issue": {
           "number": 634,
           "repository": "mctlhq/mctl-academy"
         },
@@ -384,7 +600,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -629,7 +845,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -643,6 +859,249 @@
           "blocked": 0,
           "complete": 5,
           "ready": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "apiVersion": "roadmap.mctl.ai/v1alpha1",
+      "epic": {
+        "issue": {
+          "number": 453,
+          "repository": "mctlhq/.github"
+        },
+        "manifest": {
+          "path": "roadmap/epics/agent-connect.yaml",
+          "sha256": "764522f6af95d48f22cbbed8eeee082be4c92a465bcb5a1cfe458f6a16e7e1f6"
+        },
+        "name": "agent-connect"
+      },
+      "items": [
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "m1-identity-collaboration",
+          "issue": {
+            "number": 1230,
+            "repository": "mctlhq/mctl-api"
+          },
+          "phase": "first-slice",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "m1a-collab-store",
+          "issue": {
+            "number": 1235,
+            "repository": "mctlhq/mctl-api"
+          },
+          "phase": "first-slice",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "m1b-connect-endpoint",
+          "issue": {
+            "number": 1236,
+            "repository": "mctlhq/mctl-api"
+          },
+          "phase": "first-slice",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "m1a-collab-store",
+            "m1b-connect-endpoint"
+          ],
+          "externalDependsOn": [],
+          "id": "m1c-rest-api",
+          "issue": {
+            "number": 1237,
+            "repository": "mctlhq/mctl-api"
+          },
+          "phase": "first-slice",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "m1c-rest-api"
+          ],
+          "externalDependsOn": [],
+          "id": "m1d-decide-pages",
+          "issue": {
+            "number": 1238,
+            "repository": "mctlhq/mctl-api"
+          },
+          "phase": "first-slice",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "m1c-rest-api"
+          ],
+          "externalDependsOn": [],
+          "id": "m1e1-mcp-tools",
+          "issue": {
+            "number": 1239,
+            "repository": "mctlhq/mctl-api"
+          },
+          "phase": "first-slice",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "m1d-decide-pages",
+            "m1e1-mcp-tools"
+          ],
+          "externalDependsOn": [],
+          "id": "m1e2-wiring",
+          "issue": {
+            "number": 1245,
+            "repository": "mctlhq/mctl-api"
+          },
+          "phase": "first-slice",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "m1-identity-collaboration"
+          ],
+          "externalDependsOn": [],
+          "id": "m2-project-context",
+          "issue": {
+            "number": 1231,
+            "repository": "mctlhq/mctl-api"
+          },
+          "phase": "first-slice",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "m1-identity-collaboration",
+            "m2-project-context"
+          ],
+          "externalDependsOn": [],
+          "id": "m3-agent-inbox",
+          "issue": {
+            "number": 1232,
+            "repository": "mctlhq/mctl-api"
+          },
+          "phase": "first-slice",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "m1-identity-collaboration",
+            "m2-project-context",
+            "m3-agent-inbox"
+          ],
+          "externalDependsOn": [],
+          "id": "m4-two-user-acceptance",
+          "issue": {
+            "number": 455,
+            "repository": "mctlhq/.github"
+          },
+          "phase": "pilot",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "unbound",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "m4-two-user-acceptance"
+          ],
+          "externalDependsOn": [],
+          "id": "m5-autonomous-answers",
+          "phase": "autonomous",
+          "required": false,
+          "state": "unknown"
+        }
+      ],
+      "kind": "RoadmapReadySet",
+      "ready": [
+        "m4-two-user-acceptance"
+      ],
+      "source": {
+        "apiBase": "https://api.github.com",
+        "capturedAt": "2026-12-28T23:13:39Z",
+        "mode": "live-capture"
+      },
+      "summary": {
+        "items": {
+          "blocked": 0,
+          "complete": 9,
+          "ready": 1,
+          "unknown": 1
+        },
+        "required": {
+          "blocked": 0,
+          "complete": 9,
+          "ready": 1,
           "unknown": 0
         }
       }
@@ -878,7 +1337,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -970,7 +1429,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -1145,7 +1604,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -1448,7 +1907,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -1637,7 +2096,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -1823,7 +2282,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -1994,7 +2453,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -2147,7 +2606,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -2425,7 +2884,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -2587,7 +3046,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -2718,7 +3177,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -3190,7 +3649,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -3299,7 +3758,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -3368,7 +3827,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -3578,7 +4037,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -3908,7 +4367,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -4102,7 +4561,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -4257,7 +4716,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -4406,7 +4865,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -4607,7 +5066,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -5044,7 +5503,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -5248,7 +5707,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -5446,7 +5905,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -5751,7 +6210,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -5944,7 +6403,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -6200,7 +6659,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -6214,6 +6673,291 @@
           "blocked": 0,
           "complete": 10,
           "ready": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "apiVersion": "roadmap.mctl.ai/v1alpha1",
+      "epic": {
+        "issue": {
+          "number": 1002,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        "manifest": {
+          "path": "roadmap/epics/telegram-assistant-catalog.yaml",
+          "sha256": "085ae32bbd5d46632589b922066fc55e706e5cd36a28c31c3d389358204d426b"
+        },
+        "name": "telegram-assistant-catalog"
+      },
+      "items": [
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "p3-1-install-revisions",
+          "issue": {
+            "number": 1018,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "catalog",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "p3-2-materialized-contract",
+          "issue": {
+            "number": 1019,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "catalog",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "p3-2-materialized-contract"
+          ],
+          "externalDependsOn": [],
+          "id": "p3-3-registry-definitions",
+          "issue": {
+            "number": 876,
+            "repository": "mctlhq/mctl-api"
+          },
+          "phase": "catalog",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "p3-1-install-revisions",
+            "p3-3-registry-definitions"
+          ],
+          "externalDependsOn": [],
+          "id": "p3-4-registry-snapshot",
+          "issue": {
+            "number": 1020,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "catalog",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "p3-4-registry-snapshot"
+          ],
+          "externalDependsOn": [],
+          "id": "p3-5-mcp-install-tools",
+          "issue": {
+            "number": 1021,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "catalog",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "p3-5-mcp-install-tools"
+          ],
+          "externalDependsOn": [],
+          "id": "p3-6-web-preview-acceptance",
+          "issue": {
+            "number": 1022,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "catalog",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "p4-0-tool-enforcement",
+          "issue": {
+            "number": 1041,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "authorship",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "p4-0-tool-enforcement"
+          ],
+          "externalDependsOn": [],
+          "id": "p4-1-fork-model-spike",
+          "issue": {
+            "number": 1042,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "authorship",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "p4-0-tool-enforcement",
+            "p4-1-fork-model-spike"
+          ],
+          "externalDependsOn": [],
+          "id": "p4-2-private-forks",
+          "issue": {
+            "number": 1043,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "authorship",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "p4-0-tool-enforcement",
+            "p4-2-private-forks"
+          ],
+          "externalDependsOn": [],
+          "id": "p4-3-fork-promotion",
+          "issue": {
+            "number": 1044,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "authorship",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "p4-0-tool-enforcement"
+          ],
+          "externalDependsOn": [],
+          "id": "p4-4-record-schemas",
+          "issue": {
+            "number": 1045,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "authorship",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [
+            "p4-0-tool-enforcement"
+          ],
+          "externalDependsOn": [],
+          "id": "p4-5-external-runtime",
+          "issue": {
+            "number": 1046,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "authorship",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [
+            "p4-0-tool-enforcement"
+          ],
+          "externalDependsOn": [],
+          "id": "p4-6-preview-acceptance",
+          "issue": {
+            "number": 1047,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "authorship",
+          "required": true,
+          "state": "ready"
+        }
+      ],
+      "kind": "RoadmapReadySet",
+      "ready": [
+        "p4-3-fork-promotion",
+        "p4-4-record-schemas",
+        "p4-6-preview-acceptance"
+      ],
+      "source": {
+        "apiBase": "https://api.github.com",
+        "capturedAt": "2026-12-28T23:13:39Z",
+        "mode": "live-capture"
+      },
+      "summary": {
+        "items": {
+          "blocked": 0,
+          "complete": 10,
+          "ready": 3,
+          "unknown": 0
+        },
+        "required": {
+          "blocked": 0,
+          "complete": 10,
+          "ready": 3,
           "unknown": 0
         }
       }
@@ -6442,7 +7186,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -6556,7 +7300,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -6764,7 +7508,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -6778,6 +7522,291 @@
           "blocked": 0,
           "complete": 9,
           "ready": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "apiVersion": "roadmap.mctl.ai/v1alpha1",
+      "epic": {
+        "issue": {
+          "number": 1554,
+          "repository": "mctlhq/mctl-telegram"
+        },
+        "manifest": {
+          "path": "roadmap/epics/telegram-tool-coverage-batch-2.yaml",
+          "sha256": "c508bfe24f63dd8721d258e1ff0163f3ca76cb92537aac508c109ba7bddf6caa"
+        },
+        "name": "telegram-tool-coverage-batch-2"
+      },
+      "items": [
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "archive-and-mute",
+          "issue": {
+            "number": 1552,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "chats",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "chat-allowlist-spike",
+          "issue": {
+            "number": 1555,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "access",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "chat-info-spike",
+          "issue": {
+            "number": 1550,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "chats",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "contact-lookup-spike",
+          "issue": {
+            "number": 1551,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "chats",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "file-links-spike",
+          "issue": {
+            "number": 1556,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "access",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "membership-spike",
+          "issue": {
+            "number": 1553,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "chats",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "reactions-and-pins",
+          "issue": {
+            "number": 1549,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "messages",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "read-message-context",
+          "issue": {
+            "number": 1546,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "messages",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "refresh-token-rotation-test",
+          "issue": {
+            "number": 1559,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "access",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "reply-to-message",
+          "issue": {
+            "number": 1545,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "messages",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "scheduled-messages",
+          "issue": {
+            "number": 1547,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "messages",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "closed",
+            "status": "complete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "usage-limits-docs",
+          "issue": {
+            "number": 1558,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "access",
+          "required": true,
+          "state": "complete"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "voice-transcription-spike",
+          "issue": {
+            "number": 1548,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "messages",
+          "required": true,
+          "state": "ready"
+        },
+        {
+          "blockers": [],
+          "completion": {
+            "reason": "open",
+            "status": "incomplete"
+          },
+          "dependsOn": [],
+          "externalDependsOn": [],
+          "id": "web-localisation",
+          "issue": {
+            "number": 1557,
+            "repository": "mctlhq/mctl-telegram"
+          },
+          "phase": "access",
+          "required": true,
+          "state": "ready"
+        }
+      ],
+      "kind": "RoadmapReadySet",
+      "ready": [
+        "chat-allowlist-spike",
+        "chat-info-spike",
+        "contact-lookup-spike",
+        "file-links-spike",
+        "membership-spike",
+        "refresh-token-rotation-test",
+        "scheduled-messages",
+        "voice-transcription-spike",
+        "web-localisation"
+      ],
+      "source": {
+        "apiBase": "https://api.github.com",
+        "capturedAt": "2026-12-28T23:13:39Z",
+        "mode": "live-capture"
+      },
+      "summary": {
+        "items": {
+          "blocked": 0,
+          "complete": 5,
+          "ready": 9,
+          "unknown": 0
+        },
+        "required": {
+          "blocked": 0,
+          "complete": 5,
+          "ready": 9,
           "unknown": 0
         }
       }
@@ -7078,7 +8107,7 @@
       "ready": [],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -7379,7 +8408,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
@@ -7515,7 +8544,7 @@
       ],
       "source": {
         "apiBase": "https://api.github.com",
-        "capturedAt": "2026-12-28T22:20:52Z",
+        "capturedAt": "2026-12-28T23:13:39Z",
         "mode": "live-capture"
       },
       "summary": {
