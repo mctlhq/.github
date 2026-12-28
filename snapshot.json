@@ -4325,30 +4325,6 @@
       "updatedAt": "2026-10-11T14:16:19Z"
     },
     {
-      "blockedBy": [
-        {
-          "number": 620,
-          "repository": "mctlhq/mctl-agents"
-        }
-      ],
-      "found": true,
-      "parent": {
-        "number": 173,
-        "repository": "mctlhq/.github"
-      },
-      "requested": {
-        "number": 549,
-        "repository": "mctlhq/mctl-api"
-      },
-      "resolved": {
-        "number": 14,
-        "repository": "mctlhq/mctl-internal"
-      },
-      "state": "open",
-      "subIssues": [],
-      "updatedAt": "2026-12-15T23:15:33Z"
-    },
-    {
       "blockedBy": [],
       "found": true,
       "parent": null,
@@ -5910,6 +5886,30 @@
       "state": "open",
       "subIssues": [],
       "updatedAt": "2026-12-19T16:02:28Z"
+    },
+    {
+      "blockedBy": [
+        {
+          "number": 620,
+          "repository": "mctlhq/mctl-agents"
+        }
+      ],
+      "found": true,
+      "parent": {
+        "number": 173,
+        "repository": "mctlhq/.github"
+      },
+      "requested": {
+        "number": 14,
+        "repository": "mctlhq/mctl-internal"
+      },
+      "resolved": {
+        "number": 14,
+        "repository": "mctlhq/mctl-internal"
+      },
+      "state": "open",
+      "subIssues": [],
+      "updatedAt": "2026-12-15T23:15:33Z"
     },
     {
       "blockedBy": [
@@ -7723,7 +7723,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-28T20:54:04Z",
+    "capturedAt": "2026-12-28T22:20:52Z",
     "mode": "live-capture"
   }
 }

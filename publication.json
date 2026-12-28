@@ -1,17 +1,17 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "bcd78798bf86e3c419a9d54473ec9469d25dc9c9"
+    "revision": "9cae2732711ada1d0e107ecc524b5a0c54e3757a"
   },
   "files": {
     "health.json": {
-      "sha256": "a83164026e1a85f39e2d65d20b560db3cf2d2d7c3132d73002cd00e9e51a34ee"
+      "sha256": "26749f5df95fb0f55c986af69899f56b9fc3bb67a69a33991ab0f1e5e7ea0b06"
     },
     "ready-set.json": {
-      "sha256": "266cf08e52dc066cd75dfc9d9fc0815a727ab2e8494a6a92f50533f587528e72"
+      "sha256": "fa287acce7da545d44a7d1bc45390271a81a3e274cd48b6abde4407d0e1697c0"
     },
     "snapshot.json": {
-      "sha256": "32a67b0d9b3ecf6a1190cd3c1717b7c2cfa5142fef0ebdbe13a470bb144617c3"
+      "sha256": "f174643a5c55d0b6d98fcf1411b9f9598e19b6450ed3a646371f11590bb1d958"
     }
   },
   "kind": "RoadmapPublication",
@@ -34,7 +34,7 @@
         "title": "Agent Commerce"
       },
       "path": "roadmap/epics/agent-commerce.yaml",
-      "sha256": "c284c95f9c4cedeb235017a7ff9cf8a5e9d64fb2c81008dfa7da2b800ae6ecbb"
+      "sha256": "c3fb4c959f89144405a6a9738d1b2ad6fdb52aa32240bddbffa4f99ab4e476d7"
     },
     {
       "epic": {
@@ -269,12 +269,12 @@
     {
       "epic": {
         "goal": "A user chats with a dedicated Telegram bot that reads through and acts on the user's own catalog MCP servers (tg and alice first) with delegated tokens held server-side, a server-side connector executor, per-call approvals for writes, a never-lowerable disclosure class for speech, and egress, taint and revocation controls proven by CI security suites before any deployment.",
-        "lifecycle": "active",
+        "lifecycle": "completed",
         "name": "personal-assistant",
         "title": "Personal Assistant, a Bot API bot that calls the user's MCTL MCP servers"
       },
       "path": "roadmap/epics/personal-assistant.yaml",
-      "sha256": "3b5d8b25378d21b44675409663dcdb8c23c484f3aaae9a17f8100af6f6aabdf0"
+      "sha256": "347a6a2cc6db847873acd04b470140a80de2471e1ac4d65ebd335eed74eb15df"
     },
     {
       "epic": {
@@ -359,12 +359,12 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-28T20:54:04Z",
+    "capturedAt": "2026-12-28T22:20:52Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "bcd78798bf86e3c419a9d54473ec9469d25dc9c9"
+    "revision": "9cae2732711ada1d0e107ecc524b5a0c54e3757a"
   }
 }
