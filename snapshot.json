@@ -1695,9 +1695,10 @@
         "number": 349,
         "repository": "mctlhq/.github"
       },
-      "state": "open",
+      "state": "closed",
+      "stateReason": "not_planned",
       "subIssues": [],
-      "updatedAt": "2026-12-28T23:39:13Z"
+      "updatedAt": "2026-12-29T19:02:54Z"
     },
     {
       "blockedBy": [],
@@ -8602,7 +8603,7 @@
   "kind": "GitHubGraphSnapshot",
   "source": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-29T12:49:12Z",
+    "capturedAt": "2026-12-29T19:09:00Z",
     "mode": "live-capture"
   }
 }

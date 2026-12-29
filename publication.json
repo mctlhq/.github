@@ -1,17 +1,17 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "114a50a39a6951c031d36ae502b99a15d31ca71b"
+    "revision": "54e7f866e2c2d101ea7d2bb881802dae56564f80"
   },
   "files": {
     "health.json": {
-      "sha256": "8781262e8d19bdf880cc3d1011b13f0c5ab61899e31c10743045bb161d2aba24"
+      "sha256": "2dc8f48019ddcceb5b154c0398f913979bd1fbe21567d8a3e4499d54d80876d5"
     },
     "ready-set.json": {
-      "sha256": "1dc4dbf3587915d2dee3651871c57768b7f213cab88914cf8a1effbd0084c1ab"
+      "sha256": "d93e6b82a9ffa5d92e0eba8908e7e8494fba8eec2c745507fb865fce55b32a9d"
     },
     "snapshot.json": {
-      "sha256": "bb6ff01b51177e2d8951383bd3266cec0c9d3f0765654c02a4564cedfd31336d"
+      "sha256": "aee46d56dd526bc49b619d3a0dac5ced81977f896258b9f0b92b38e1d43f6827"
     }
   },
   "kind": "RoadmapPublication",
@@ -279,12 +279,12 @@
     {
       "epic": {
         "goal": "Increase evidence-backed, qualified organic discovery and measurable activation across mctl.ai, alice.mctl.ai, academy.mctl.ai, tg.mctl.ai and docs.mctl.ai by coordinating existing SEO, content, developer distribution and measurement work without duplicate roadmaps, unverified product claims or automatic publishing.",
-        "lifecycle": "proposed",
+        "lifecycle": "archived",
         "name": "organic-discovery-growth",
         "title": "MCTL Organic Discovery & Growth"
       },
       "path": "roadmap/epics/organic-discovery-growth.yaml",
-      "sha256": "7be200f4e6a883259fbe26c1c84e8d66c7bfd4bffbd8834c254a3f9ce8df5244"
+      "sha256": "5b5e866afeb32706504f518d5145c40c4d4a09516896a609dce89269a4024910"
     },
     {
       "epic": {
@@ -399,12 +399,12 @@
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-29T12:49:12Z",
+    "capturedAt": "2026-12-29T19:09:00Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "114a50a39a6951c031d36ae502b99a15d31ca71b"
+    "revision": "54e7f866e2c2d101ea7d2bb881802dae56564f80"
   }
 }
