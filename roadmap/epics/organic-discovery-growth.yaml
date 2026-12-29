@@ -1,4 +1,4 @@
-# PROPOSED / REVIEW ONLY. See mctlhq/.github#349 (owner scope 2026-11-15).
+# ARCHIVED (deferred, incomplete). See mctlhq/.github#349 (owner scope 2026-11-15).
 # Planning graph only: all work items are deliberately unbound to avoid
 # duplicating existing spikes or prematurely creating implementation issues.
 # The owner must separately approve graph apply and every DevLoop implementation.
@@ -17,7 +17,11 @@ spec:
     and docs.mctl.ai by coordinating existing SEO, content, developer
     distribution and measurement work without duplicate roadmaps,
     unverified product claims or automatic publishing.
-  lifecycle: proposed
+  # Archived with the DEFER decision on .github#349 (owner, 2026-12-29).
+  # The epic closed incomplete: the work items below stay unbound and are not
+  # delivered by this change. Remaining work: #517 (final D3), #518 (page
+  # insights sharing), #519 (parked scope).
+  lifecycle: archived
   github:
     issue:
       repository: mctlhq/.github
