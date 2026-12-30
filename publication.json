@@ -1,17 +1,17 @@
 {
   "apiVersion": "roadmap.mctl.ai/v1alpha1",
   "evaluator": {
-    "revision": "54e7f866e2c2d101ea7d2bb881802dae56564f80"
+    "revision": "c394fb598d615f5f3ec6c7c5ee744802ec3cf372"
   },
   "files": {
     "health.json": {
-      "sha256": "4c6dabcc63f36bfb5e2d041c45c554bc1a6f26e84fc7f2e1cd2a467b53a358a8"
+      "sha256": "6964c59ae5cf3e58f44d3d3a5d88565c651395ab2f6a57b04d2f06807cf0e96e"
     },
     "ready-set.json": {
-      "sha256": "6b85804b8d95069018dfe7af3507343e2520a31e0c8a6feaf4ef74d6fed6989c"
+      "sha256": "1f1182bcde597c07ea9602c77406077ce1a07c40f7393814299ffc922e9a24d8"
     },
     "snapshot.json": {
-      "sha256": "4816c8b48a4f8f36f3de79352823ad2c40d253e06e2a37e0af4b3c27bdc9f91e"
+      "sha256": "75f0ebfa18606d77d23a82b1f60f2e7fadbfe19d09862e7daf86475735590988"
     }
   },
   "kind": "RoadmapPublication",
@@ -109,12 +109,12 @@
     {
       "epic": {
         "goal": "Let Claude, ChatGPT, Telegram assistants and mctl-support create and manage user-owned at/schedule/event/dependency automations through the existing mctl-api authority, Temporal scheduling and mctl-agents execution layer, with Telegram as the first bounded delivery channel, without duplicating WorkItem execution, identity, policy, budget or approval state.",
-        "lifecycle": "proposed",
+        "lifecycle": "archived",
         "name": "automation-control-plane",
         "title": "Governed Temporal-backed user automations across MCTL surfaces"
       },
       "path": "roadmap/epics/automation-control-plane.yaml",
-      "sha256": "e4956a5652435b304efe01be162b37d2695156b4dd4397fd60035515b2d103e3"
+      "sha256": "639b9e2891fc0f214a7ffbaf4df0a0b729cc49e5f2cd36cfc5cb915880fb1f0b"
     },
     {
       "epic": {
@@ -389,22 +389,22 @@
     {
       "epic": {
         "goal": "Keep each of the six MCTL web surfaces on its existing runtime, while defining and (after separate approvals) verifying consistent navigation accessibility, immutable design-asset delivery, source/live CSP boundaries, and rollback without requiring a cross-framework migration or broad shared JavaScript.",
-        "lifecycle": "active",
+        "lifecycle": "archived",
         "name": "web-platform-contracts",
         "title": "Federated Web Platform Contracts \u2014 header, accessibility, asset integrity and CSP"
       },
       "path": "roadmap/epics/web-platform-contracts.yaml",
-      "sha256": "512a7b5d6a62afdddf7e30b9e20da99a0210e3ab10f2baf7fa910805e430ad1f"
+      "sha256": "b327a540f7013ae125a263de90d02bab49ac8576bd83c2b299b01bc8cf7a95c4"
     }
   ],
   "observation": {
     "apiBase": "https://api.github.com",
-    "capturedAt": "2026-12-30T17:45:45Z",
+    "capturedAt": "2026-12-30T21:16:03Z",
     "mode": "live-capture"
   },
   "source": {
     "ref": "main",
     "repository": "mctlhq/.github",
-    "revision": "54e7f866e2c2d101ea7d2bb881802dae56564f80"
+    "revision": "c394fb598d615f5f3ec6c7c5ee744802ec3cf372"
   }
 }
