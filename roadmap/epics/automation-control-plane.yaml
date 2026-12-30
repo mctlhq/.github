@@ -16,7 +16,10 @@ spec:
     mctl-api authority, Temporal scheduling and mctl-agents execution layer,
     with Telegram as the first bounded delivery channel, without duplicating
     WorkItem execution, identity, policy, budget or approval state.
-  lifecycle: proposed
+  # Archived with the DEFER decision on .github#322 (owner, 2026-12-30). No
+  # runtime work item was delivered. Remaining scope: .github#521 and
+  # mctl-api#1233.
+  lifecycle: archived
   github:
     issue:
       repository: mctlhq/.github

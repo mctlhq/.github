@@ -41,7 +41,7 @@
   spike report for mctlhq/.github#306, proposed verdict REUSE_WORK_ITEM_ID.
 - [Automation control plane](docs/spikes/automation-control-plane.md): decided
   EXTEND_MCTL_API for mctlhq/.github#318 (research PR #319); implementation
-  planning epic #322 remains proposed, with a Go reference model and real
+  planning epic #322 was closed as DEFER on 2026-12-30 (remainder #521), with a Go reference model and real
   Temporal dev-server proof in `docs/spikes/automation-control-plane/`.
 - [Finance Assistant](docs/spikes/finance-assistant.md): read-only personal
   finance for the Assistant Catalog, spike report for mctlhq/.github#325,
@@ -49,7 +49,8 @@
   `docs/spikes/finance-assistant/`.
 - [Web platform unification](docs/spikes/web-platform-unification.md): decided
   STANDARDIZE_CONTRACTS_KEEP_RUNTIMES for mctlhq/.github#328; architecture-only
-  owner verdict, with proposed adoption epic #330 and independently gated followups.
+  owner verdict; adoption epic #330 was closed as DEFER on 2026-12-30
+  (remainder mctlhq/mctl-gitops#3312).
   Live HTTP/browser observations still have explicit unknown/not-run boundaries.
 - [Agent-client compatibility](docs/spikes/agent-client-compatibility.md): draft
   slice S1a for mctlhq/.github#290 (#340); probe, offline tests and a doc-sourced

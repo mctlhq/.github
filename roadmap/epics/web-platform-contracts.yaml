@@ -20,7 +20,10 @@ spec:
     and (after separate approvals) verifying consistent navigation accessibility,
     immutable design-asset delivery, source/live CSP boundaries, and rollback
     without requiring a cross-framework migration or broad shared JavaScript.
-  lifecycle: active
+  # Archived with the DEFER decision on .github#330 (owner, 2026-12-30). The
+  # epic closed incomplete: mctl-gitops#3312 stays open on its own, and the
+  # preview-proof and security-review gate is not met.
+  lifecycle: archived
   github:
     issue:
       repository: mctlhq/.github
