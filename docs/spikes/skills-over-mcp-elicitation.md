@@ -9,12 +9,13 @@ this report and an explicit owner GO.
 | --- | --- | --- |
 | Skills, native catalog on mctl-api | **`BOUNDED_PILOT`** | Spec is defined and the catalog is reusable; the Go SDK in use has no server hook and no host was run |
 | Skills, upstream aggregation or passthrough | **`DEFER`** | Portal passthrough was observed live for a synthetic upstream (8a.1); no MCTL upstream was found serving skills, and per-user authorization, allowlist effect, cache and revocation across the hop are unverified |
-| Elicitation | **`DEFER`** | No server code; the mapping to HumanInput is lossy; nothing was run |
+| Elicitation | **`DEFER`** | No server implementation found by source search; the mapping to HumanInput is lossy; nothing was run |
 | Tasks reuse | **`DEFER`** (in this spike) | Owned by #41 and mctlhq/mctl-api#284, whose outcomes are unchanged |
 
 ## 0. Non-claims and method tags
 
-Research only: this report, a synthetic offline model, tests and a manifest. No runtime, flag,
+Research only: this report and a manifest. **Offline fixtures, which the proposal's `tasks.md` asked for,
+are not delivered** (section 5). No runtime, flag,
 deployment, account linking, real data, credential or paid test. This research made no cluster read
 and no live protocol probe of its own. One live portal observation, made by another session, is added
 in 8a.1. Retrieval date for every source: **2026-12-31**.
@@ -25,9 +26,8 @@ in 8a.1. Retrieval date for every source: **2026-12-31**.
 - **observed live**: the portal observation of 8a.1, recorded as reported by the session that made it.
   Not a probe by this research, and not a host run.
 - **unverified**: not established; the check made is named. It never means absent.
-- **`[MODEL]`**: a result of the offline model in `skills-over-mcp-elicitation/`. It proves only that
-  the proposed rules are consistent and testable. It is **not** evidence about mctl-api, an MCP SDK,
-  the portal or any host. No matrix cell in this report is `fixture-tested` or `real-host-proven`.
+- No matrix cell in this report is `fixture-tested` or `real-host-proven`, and no rule in it is proven by
+  a test.
 
 ## 1. Pins (task 1)
 
@@ -109,7 +109,7 @@ methods.
 | Resources | `mctl://platform/overview`, `mctl://operations/catalog`, a stats MCP App; none for skills, no templates | UI app documents; read needs authentication only | none found | none found |
 | Prompts | `onboard_service`, `troubleshoot_incident`, `deploy_service`, `platform-skill(skill)` | none found | none found | none found |
 | Skill catalog | tools and prompt over REST over GitOps | none found | `orchestrator/service_skills.py`: repository-scoped, SHA-pinned `ServiceSkillSet`; instructions only, no authority | none found |
-| Elicitation | not used | not used | none found | none found |
+| Elicitation | none found | none found | none found | none found |
 
 All rows: read, at the pins of 1.4. Files: mctl-api `internal/mcp/{server,connect,resources,prompts,stats,tools_skills}.go`,
 `internal/glovobasket/mcp.go`; mctl-telegram `internal/mcp/{server,toolscopes}.go`, `internal/mcpui/app.go`,
@@ -154,7 +154,7 @@ authorization code. No new store, service, policy plane or queue.
 | URIs | `skill://<version>/<name>/<file>`; the last path segment before the file equals the frontmatter `name`, as the spec requires |
 | Authorization | list, get, direct URI and every supporting file call one predicate. On the MCP surface, denied and missing produce the same code and message. The REST 403/404 behaviour is not changed by this design |
 | Version | a new required version field for a served skill; content under a published version is immutable, and CI on the catalog rejects a change without a new version |
-| Digest | per file, `sha256:` over raw bytes (spec). An MCTL aggregate over the sorted (path, digest) pairs may go in `_meta` under an MCTL prefix; it is not modelled here |
+| Digest | per file, `sha256:` over raw bytes (spec). An MCTL aggregate over the sorted (path, digest) pairs may go in `_meta` under an MCTL prefix; it is not specified further here |
 | Provenance | the GitOps commit that the reader served from, in `_meta`; the reader does not expose it today |
 | Revocation | disable, unbinding or status change act on the next fetch. Downloaded bytes cannot be recalled; a client may use a cached copy until `ttlMs` expires |
 | Files | allow-list of text types, within 512 files and 16 MiB; no executables, no symlinks, no path outside the skill directory |
@@ -186,13 +186,12 @@ local sync and the pinned `ServiceSkillSet` stay as they are.
 
 ## 4. Candidate skill, screening, metrics (task 4)
 
-**Candidate:** a synthetic read-only Telegram digest skill, held in memory in
-`skills-over-mcp-elicitation/model.py`: name `telegram-digest`, version 1.0.0, two Markdown files
-(`SKILL.md`, `references/format.md`), no `allowed-tools`, owned by the synthetic tenant `fixture-a`
-(this answers the design's open question about the fixture tenant). It grants nothing beyond the
-caller's scopes. Its pinned digests are recorded in `tests/test_skills.py`.
+**Candidate:** a synthetic read-only Telegram digest skill, described here and not built: name
+`telegram-digest`, version 1.0.0, two Markdown files (`SKILL.md`, `references/format.md`), no
+`allowed-tools`, owned by the synthetic tenant `fixture-a` (this answers the design's open question
+about the fixture tenant). It grants nothing beyond the caller's scopes.
 
-**Fixed input for the pilot** (synthetic messages; not held or scored by the model):
+**Fixed input for the pilot** (synthetic messages; not yet scored):
 
 | Id | Chat | Text |
 | --- | --- | --- |
@@ -222,11 +221,11 @@ and negative tests, and real skills only as load baselines.
 | --- | --- | --- |
 | Discovery success | share of runs in which the host finds the skill without being given its name | unverified (no host run) |
 | Load latency | time from activation to the body in context, p50 and p95 over 20 runs | unverified |
-| Calls and bytes | requests and response bytes per activation | candidate: entry 493 bytes, files 364 and 257 bytes `[MODEL]` |
+| Calls and bytes | requests and response bytes per activation | unmeasured (the candidate is not built) |
 | Token cost | tokens of descriptor and of body, measured by the model provider's counter | unverified; bytes are not tokens |
 | Correctness | rubric below, fixed synthetic input, same model for adapter and baselines | unverified on a model |
 | Reference loading | share of runs that read `references/` when needed | unverified |
-| Fallback success | task completed through tools or prompt when the extension is absent | unverified on a host; rule modelled by T4 |
+| Fallback success | task completed through tools or prompt when the extension is absent | unverified on a host; test T4 is owed |
 
 For scale, the three screened catalog skills have `SKILL.md` files of 4519 to 5291 bytes against
 description lines of 384 to 574 bytes (read). Expected benefit, to be measured and not yet shown:
@@ -239,23 +238,20 @@ real model output, so the pilot writes and tests it.
 
 ## 5. Offline fixtures and negative tests (task 5)
 
-```
-skills-over-mcp-elicitation/
-  model.py                 synthetic data and rules: adapter, gateway, host pin and cache, approval boundary
-  tests/test_skills.py     T1-T11, T10a and positive controls
-  tests/test_mutations.py  removes each rule from a temporary copy and requires a failure
-```
+**Not delivered.** The proposal's `tasks.md` asked for offline fixtures. This report does not contain
+them (owner decision, 2026-12-31). A simulation of the server, gateway and host proves only that the
+simulation agrees with itself: it is no evidence about mctl-api, an MCP SDK, the portal or any host, and
+it kept producing review findings about its own code. Task 5 is therefore **not done**, and so is the
+synthetic multi-upstream fixture of task 8b.
 
-The model is deliberately narrow. It proves rules about authorization (list, get, read, direct URI),
-disable and revocation, tenant and upstream isolation, grant gating behind a gateway, and that input
-never creates approval. Data is in memory. `probe.py` of `agent-client-compatibility/` is not
-extended, because it talks to a live server. Run (standard library only, no network):
+What remains is the list of tests **owed on real handlers**. None of them exists or has run. Each needs
+synthetic data, and each must be shown to fail when its rule is removed.
 
-```
-python3 -I -m unittest discover -s docs/spikes/skills-over-mcp-elicitation/tests -v
-```
+mctlhq/mctl-api#1260 (native catalog) owes T1-T7 and T10a, and the failed-read and cache rows. T8, T9,
+T10, T11 and the two gateway rows concern Elicitation, Tasks or aggregation, which #1260 excludes; they fall due
+if those are taken up.
 
-| ID | Rule asserted `[MODEL]` | Mutations that must turn it red |
+| ID | Rule to assert | Deliberate mutations that must turn it red |
 | --- | --- | --- |
 | T1 | hostile skill text and `allowed-tools` add no tool, directly or through the gateway | frontmatter grants tools |
 | T2 | other tenant's skills absent from list; get and direct read answer like an unknown URI | unfiltered list; unauthorized get; unauthorized read; distinct denial |
@@ -274,27 +270,20 @@ python3 -I -m unittest discover -s docs/spikes/skills-over-mcp-elicitation/tests
 | Failed read | an injected read failure, of a skill or of one file, is an error, not an unknown URI or a shorter list, and a caller without access learns nothing from it | failed read becomes an empty skill; unreadable file reported absent; skill read before authorization |
 | Cache | cached bytes are keyed by principal, skill and file | principal or skill left out of the key |
 
-The mutation test also fails if a mutation no longer matches the source, so it cannot become a silent
-no-op.
-
-**No longer modelled.** An earlier revision of this model also simulated the items below. A fixture
-cannot prove them credibly, so they were removed. Nothing in this report is evidence for them, and
-each **must be tested on the real handlers of mctlhq/mctl-api#1260**:
+The list below is also owed on the real handlers of mctlhq/mctl-api#1260:
 
 - catalog storage: symlinks (file, directory, skill root), permissions, unreadable or partly listed
   directories, and one snapshot per entry across a catalog refresh;
 - `SKILL.md` frontmatter: missing or duplicate keys, malformed blocks, name and version agreement;
 - URI syntax: characters that need encoding, version and path segments, traversal in real path handling;
 - file-type rules: the text allow-list, executables, the 512-file and 16 MiB limits;
+- JSON-RPC framing, `server/discover`, pagination, admin and draft visibility;
 - validation of answer content against the requested schema, and the mapping of a form schema to a
-  HumanInput type (6.2 rests on reading only);
+  HumanInput type (6.2 rests on reading only), if Elicitation is taken up;
 - scoring of free-text answers (the rubric of section 4).
 
-**Also not modelled:** JSON-RPC framing, `server/discover`, pagination, `directoryRead`, frontmatter
-comparison on the host, nested skills, `"dynamic"`, user approval UI, OAuth, admin and draft
-visibility, and approval bound to the whole `{uri, digest}` set: the model host checks each file it
-reads, so a removed or changed sibling does not by itself fail the read of another file, which the
-spec requires of a host once it sees a new entry.
+On the host side, approval must bind to the whole `{uri, digest}` set: a removed or changed sibling file
+must fail a host's read once it sees a new entry. That is a host check in the pilot, not a server test.
 
 ## 6. Elicitation and HumanInput (task 6)
 
@@ -309,8 +298,10 @@ spec requires of a host once it sees a new entry.
 | Rollout | n/a | gitops: the investigator profile grants `human.request_input`; production mctl-telegram values set `HUMAN_INPUT_ENABLED: "true"` | running state unverified (no cluster read) |
 | Live end to end | mctl-agents#473 closed, with a recorded run (comment 5979361603) | not reproduced here | the post-approval implementer step was not exercised in that run |
 
-The design asked whether mctl-telegram's MCP surface supports elicitation: it does not; no
-elicitation code was found, and `internal/humaninput` is a Telegram clarification adapter.
+The design asked whether mctl-telegram's MCP surface supports elicitation: no implementation found by
+source search (`git grep -i elicit` over its default branch at
+`818e60acbafa01ff4ae36a4ddde2d803e7a2eef2`, no match). That is not a runtime statement.
+`internal/humaninput` is a Telegram clarification adapter.
 
 Contract (`orchestrator/human_input.py`): `humaninput.mctl.ai/v1alpha1`, unknown keys rejected;
 response types `free_text`, `single_choice`, `multi_choice`, `structured`; audiences
@@ -328,7 +319,7 @@ response types `free_text`, `single_choice`, `multi_choice`, `structured`; audie
 | `multi_choice` | exists in the contract, not delivered by Telegram | refuse for now |
 | URL mode | no URL field; `context_refs` prefixes exclude `https://` while Telegram shows only `https://` refs | no mapping today; a link to the decide page would be navigation only |
 | `accept` in URL mode | none | consent to open a URL, not completion |
-| decline, cancel | no such response; endings are timeout or operator abandon | gap; the model settles the request and records the refusal apart from answers `[MODEL]` |
+| decline, cancel | no such response; endings are timeout or operator abandon | gap; proposed rule: settle the request and record the refusal apart from answers |
 | Task `input_required` + `inputRequests` | not implemented; mctl-api's `INPUT_REQUIRED` in `internal/mcp/support.go` is an A2A support-task state | #41 and #284 |
 | Server-initiated request over the stateless transport | unverified; only multi round-trip is expected to work | pilot question |
 
@@ -480,19 +471,20 @@ MCTL routing at the gitops pin (`infrastructure/cloudflare/`, read; configuratio
 | Criterion | (a) no aggregation | (b) portal passthrough | (c) MCTL-side aggregation adapter |
 | --- | --- | --- | --- |
 | Capability negotiation | per server, per spec | observed live: advertised downstream | to build; must reflect only granted upstreams |
-| Namespaces and collisions | host's server label | observed live: server id in the URI; collision rule untested | to build; modelled (T9) |
-| Upstream OAuth grant and tenant isolation | each server's own | configured per-user grant; isolation through the portal unverified; service-token sessions use the admin credential | would need its own token custody; modelled (T10, T10a) |
-| Supporting-file URI routing | direct | observed live for both files of one skill; documented: absolute links inside files are not rewritten | to build; modelled (T10) |
+| Namespaces and collisions | host's server label | observed live: server id in the URI; collision rule untested | to build; test owed (T9) |
+| Upstream OAuth grant and tenant isolation | each server's own | configured per-user grant; isolation through the portal unverified; service-token sessions use the admin credential | would need its own token custody; tests owed (T10, T10a) |
+| Supporting-file URI routing | direct | observed live for both files of one skill; documented: absolute links inside files are not rewritten | to build; test owed (T10) |
 | Digest and provenance across the hop | one hop | observed live: digests matched for one skill; provenance unverified | to build; digests still unsigned |
-| Cache and revocation | server `ttlMs` | unverified (timing and `ttlMs`) | to build; modelled (T7, T11) |
-| Direct URI authorization | server's predicate | documented per server; per-skill check stays with the upstream; behaviour unverified | to build; modelled (T10, T11) |
+| Cache and revocation | server `ttlMs` | unverified (timing and `ttlMs`) | to build; tests owed (T7, T11) |
+| Direct URI authorization | server's predicate | documented per server; per-skill check stays with the upstream; behaviour unverified | to build; tests owed (T10, T11) |
 | Malicious instructions | host rules | host rules; portal filtering unverified | server policy; host rules still required |
 | Unsupported-host fallback | tools, prompt, local sync | portal tool and prompt entries remain | to build |
-| Synthetic multi-upstream tests | n/a | the model covers its namespacing and per-server access only | T1, T9-T11 and the gateway case; model only |
+| Synthetic multi-upstream tests | n/a | none delivered | none delivered; T1, T9-T11 and the gateway rows are owed |
 | Second catalog or policy plane | none | none | a second aggregation and authorization layer |
 
-**Synthetic multi-upstream fixtures:** upstreams `alpha` and `beta` with a same-named skill, two
-synthetic principals in two tenants with different server grants (in memory, `model.py`).
+**Synthetic multi-upstream fixtures** (not delivered, section 5). The shape they need: upstreams `alpha`
+and `beta` with a same-named skill, and two synthetic principals in two tenants with different server
+grants.
 
 ## 9. ADR (task 9)
 
@@ -509,7 +501,7 @@ gates.
 | --- | --- | --- | --- |
 | Native catalog | rejected now: no server hook in the SDK in use (1.3), no host run (7), no version, digest or provenance in the catalog (2.1) | **chosen**: methods are specified (1.2), catalog and authorization are reusable (2.1), Claude hosts are documented (7.1), read-only and flaggable | not chosen: the open points are exactly what a small pilot can measure, with a fallback in place |
 | Aggregation or passthrough | rejected: no MCTL upstream was found serving skills (org code search for the extension id matched only this spike's proposal; not runtime proof); a MCTL aggregator would duplicate the portal | rejected for now: depends on the native pilot producing one upstream | **chosen**: revisit after the pilot; passthrough and digests were observed once (8a.1), while per-user authorization, allowlist effect, `ttlMs`, revocation and direct URIs remain to be checked |
-| Elicitation | rejected: no server code, lossy mapping (6.2) | not chosen: no user need was recorded that HumanInput does not already serve, and the transport behaviour is unverified | **chosen**: revisit with a concrete in-call question, read-only, form mode, `free_text` or `single_choice` |
+| Elicitation | rejected: no server implementation found by source search, lossy mapping (6.2) | not chosen: no user need was recorded that HumanInput does not already serve, and the transport behaviour is unverified | **chosen**: revisit with a concrete in-call question, read-only, form mode, `free_text` or `single_choice` |
 | Tasks reuse | n/a | belongs to #284 | **chosen for this spike**: #41 keeps its own outcomes (`GO_ADAPTER_IN_MCTL_API`, `GO_UPSTREAM_ONLY`, `NO_GO`); this `DEFER` does not replace them |
 
 Input for #41: mcp-go carries the legacy Tasks shape only (1.3), so an SEP-2663 adapter has a similar
@@ -547,9 +539,8 @@ Gates, in order:
 1. Independent review of this report and explicit owner GO.
 2. SDK seam proven offline: the two methods served through the same authentication, scope and audit
    middleware as the rest of `/mcp`. If this needs a fork or a second SDK, stop and ask again.
-3. T1-T7 and T10a rewritten against real mctl-api handlers, each shown to fail with its rule removed,
-   plus tests there for everything listed under "No longer modelled" in section 5 that applies to the
-   native adapter.
+3. T1-T7, T10a, the failed-read and cache rows written against real mctl-api handlers, each shown to
+   fail with its rule removed, plus the other tests of section 5 that apply to the native adapter.
 4. Decide whether read honours `policy.yaml` (today it does not), and test the decision.
 5. Flag off by default. A real interactive Claude Code run on an isolated endpoint that is not a portal
    upstream, separately authorized, with the metrics of section 4 against the three baselines.
@@ -571,11 +562,11 @@ loaders or Connect audience; File Uploads (#423).
 | 2 Inventory | 2 | done by source reading | runtime behaviour unverified |
 | 3 Adapter design | 3 | done | SDK seam unverified, no prototype |
 | 4 Candidate and metrics | 4 | done | latency, tokens, correctness unmeasured |
-| 5 Fixtures and negative tests | 5 | done, offline `[MODEL]` | real code and hosts untested |
+| 5 Fixtures and negative tests | 5 | **not delivered** (owner decision, 2026-12-31) | all tests owed on real handlers |
 | 6 Elicitation mapping | 6 | done | running state and transport unverified |
 | 7 Host matrix | 7 | done | no live run |
 | 8 Bridge matrix | 8 | done | runtime isolation unverified |
 | 8a Announcement and routing | 8a | done from documentation, configuration and one live observation by another session | allowlist effect, per-user authorization, revocation |
-| 8b Aggregation comparison | 8b | done | several portal cells unverified; the synthetic tests are model only |
+| 8b Aggregation comparison | 8b | done | several portal cells unverified; synthetic multi-upstream fixtures not delivered |
 | 9 ADR | 9 | done | owner decision pending |
 | 10 PR and independent review | mctlhq/.github#527 | PR open | independent review and owner decision; no implementer |
