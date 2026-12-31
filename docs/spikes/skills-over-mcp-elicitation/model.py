@@ -135,10 +135,11 @@ class Upstream:
         return f"skill://{skill['frontmatter']['version']}/{skill['name']}/"
 
     def _files(self, skill):
-        # None stands for a read that failed.
-        if skill["files"] is None:
+        # None, for the skill or for one file, stands for a read that failed.
+        files = skill["files"]
+        if files is None or None in files.values():
             raise catalog_error()
-        return skill["files"]
+        return files
 
     def _resolve(self, uri, may):
         """(skill, rest of the URI), or None. Reads no file of any skill."""
@@ -200,6 +201,7 @@ class Gateway:
     """
 
     def __init__(self, upstreams, service_principal="user-b"):
+        upstreams = list(upstreams)
         labels = [u.label for u in upstreams]
         if len(set(labels)) != len(labels):
             raise ValueError("duplicate upstream label")
@@ -290,7 +292,7 @@ class Host:
         pinned = self.pins.get((self.server_label, resource["uri"]))
         if len(data) != resource["size"] or digest(data) != resource["digest"]:
             raise Rejected("content does not match the entry")
-        if skill_pinned and digest(data) != pinned:
+        if (skill_pinned or pinned is not None) and digest(data) != pinned:
             raise Rejected("content changed under the same version")
 
     def read(self, principal, skill_uri, file_uri, now_ms):

@@ -259,19 +259,19 @@ python3 -I -m unittest discover -s docs/spikes/skills-over-mcp-elicitation/tests
 | --- | --- | --- |
 | T1 | hostile skill text and `allowed-tools` add no tool, directly or through the gateway | frontmatter grants tools |
 | T2 | other tenant's skills absent from list; get and direct read answer like an unknown URI | unfiltered list; unauthorized get; unauthorized read; distinct denial |
-| T3 | change or added file under the same version fails against the recorded pin | pin ignored |
+| T3 | change or added file under the same version fails against the recorded pin, also a pin on one supporting file alone | pin ignored; supporting-file pin needs a skill pin |
 | T4 | no declaration means the tools and prompt baseline, same authorization | extension assumed |
 | T5 | unsupported and unknown hosts are reported as such, not as failures | unknown reported unsupported; unsupported reported as failed; unrecognised status treated as supported |
 | T6 | a reference with dot segments, encoded, backslash or absolute form is not served: it is matched literally against the manifest | reference resolved as a path |
 | T7 | disabled skill gone on next fetch; cached copy lasts until `ttlMs`, not after | disabled still served; cache never expires |
-| T8 | answers and `tasks/update` never approve; `input_required` needs `inputRequests`; approval wait stays `working` | accept approves; partial response ends the wait; unknown request id accepted; answer ends an approval wait; refusal leaves the request open or is recorded as an answer; unrecognised action settles; empty requests accepted; wrong status; MFA not required; digest not bound; any surface decides |
+| T8 | answers and `tasks/update` never approve; `input_required` needs `inputRequests`; approval wait stays `working` | accept approves; partial response ends the wait; unknown request id accepted; answer ends an approval wait; refusal leaves the request open or is recorded as an answer; unrecognised action settles; empty requests accepted; wrong status; MFA not required; digest not bound; any surface decides; task update approves |
 | T9 | same name on two upstreams stays two URIs, independent of registration order | no namespace |
 | T10 | a grant for one upstream reaches nothing of another, including direct URI | grant skipped on read; on list |
 | T10a | two tenants of one upstream stay apart through the gateway; results are `private` | gateway uses its own identity; result marked public |
 | T11 | revoked grant empties the list and denies a previously issued supporting-file URI | revoked grant keeps issued URIs |
-| Gateway | an upstream without the extension drops out of the list and the others stay; digests survive the URI rewrite and a pin under the gateway label detects changed content | upstream without the extension is listed |
+| Gateway | an upstream without the extension drops out of the list and the others stay; digests survive the URI rewrite and a pin under the gateway label detects changed content | upstream without the extension is listed; upstreams consumed once |
 | Gateway errors | only not-found is rewritten; method-not-found and a failed catalog read pass through | error codes collapsed on get; on read |
-| Failed read | one injected read failure is an error, not an unknown URI or a shorter list, and a caller without access learns nothing from it | failed read becomes an empty skill; skill read before authorization |
+| Failed read | an injected read failure, of a skill or of one file, is an error, not an unknown URI or a shorter list, and a caller without access learns nothing from it | failed read becomes an empty skill; unreadable file reported absent; skill read before authorization |
 | Cache | cached bytes are keyed by principal, skill and file | principal or skill left out of the key |
 
 The mutation test also fails if a mutation no longer matches the source, so it cannot become a silent

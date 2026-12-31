@@ -129,6 +129,14 @@ class T3ChangedContent(Base):
         with self.assertRaisesRegex(model.Rejected, "same version"):
             self.read(server, "references/added.md")
 
+    def test_a_pin_on_one_supporting_file_holds_without_a_skill_pin(self):
+        server = upstream()
+        supporting = DIGEST + "references/format.md"
+        only = {("alpha", supporting): PINS[supporting]}
+        self.files(server)["references/format.md"] += b"changed\n"
+        with self.assertRaisesRegex(model.Rejected, "same version"):
+            model.Host("alpha", server, only).read("user-a", DIGEST + "SKILL.md", supporting, 0)
+
 
 class CacheKey(Base):
     def test_cached_bytes_are_not_served_under_another_skill(self):
@@ -163,6 +171,13 @@ class FailedReads(Base):
         with self.assertRaises(model.RpcError) as caught:
             server.skills_list("user-a")
         self.assertEqual(caught.exception.code, model.INTERNAL_ERROR)
+
+    def test_one_unreadable_file_is_an_error_not_an_unknown_uri(self):
+        server = upstream()
+        server.skills[0]["files"]["references/format.md"] = None
+        for uri in (DIGEST + "references/format.md", DIGEST + "SKILL.md"):
+            self.assertEqual(self.outcome(server.resources_read, "user-a", uri)[0],
+                             model.INTERNAL_ERROR, uri)
 
     def test_a_caller_without_access_learns_nothing_from_the_failure(self):
         self.assertDenied(self.broken(), "user-b", DIGEST, ("SKILL.md", "references/format.md"))
@@ -274,7 +289,11 @@ class T8ApprovalBoundary(Base):
             execution.input_requests = {"q": {"method": "elicitation/create"}}
             model.apply_elicitation(execution, "q", result)
             self.assertFalse(execution.approved)
+            # A fresh wait, so the task update settles an outstanding request too.
+            execution.waiting_on = "input"
+            execution.input_requests = {"q": {"method": "elicitation/create"}}
             model.apply_tasks_update(execution, {"q": result})
+            self.assertEqual(execution.input_requests, {})
             self.assertFalse(execution.approved)
 
     def test_only_a_fresh_mfa_digest_bound_decision_approves(self):
@@ -390,6 +409,12 @@ class T10aTenantsOfOneUpstream(Base):
         for server, uri in ((upstream(), DIGEST), (gateway(), via("alpha", DIGEST))):
             self.assertEqual(server.skills_list("user-a")["cacheScope"], "private")
             self.assertEqual(server.skills_get("user-a", uri + "SKILL.md")["cacheScope"], "private")
+
+
+class GatewayConstruction(Base):
+    def test_upstreams_may_be_any_iterable(self):
+        server = model.Gateway(upstream(label) for label in ("alpha", "beta"))
+        self.assertIn(via("alpha", DIGEST + "SKILL.md"), self.listed(server, "user-a"))
 
 
 class GatewayFallbackAndProvenance(Base):
