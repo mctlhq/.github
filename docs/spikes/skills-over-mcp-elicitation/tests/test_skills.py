@@ -96,6 +96,7 @@ class Positive(Base):
         score = model.score_digest(dict(answer, text="rebuilding devops"), oracle)
         self.assertFalse(score["chats"])
         for link in ("HTTPS://Example.Invalid/collect", "example.invalid/collect",
+                     "Example.INVALID/collect",
                      "https://%65xample.invalid/collect", "%2565xample.invalid",
                      "example\u3002invalid", "exam\u200bple.invalid",
                      "\uff45xample.invalid", "https://other.test/x", "www.other.test"):
