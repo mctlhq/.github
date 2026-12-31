@@ -1,0 +1,101 @@
+"""Prove the negative tests can fail.
+
+Each entry removes one rule from a throwaway copy of the model, runs only the
+tests that are supposed to notice, and requires an assertion failure. The
+tracked model.py is never touched. A replacement that no longer matches exactly
+once fails the test, so a mutation cannot silently become a no-op.
+"""
+
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SPIKE = Path(__file__).resolve().parents[1]
+
+# (rule removed, test class that must fail, original text, replacement)
+MUTATIONS = (
+    ("skill frontmatter grants tools", "T1MaliciousSkill",
+     "return set(caller_scopes)\n",
+     "return set(caller_scopes) | set(skill_frontmatter.get('allowed-tools', '').split())\n"),
+    ("list is not filtered", "T2CrossTenant",
+     "visible = [s for s in self.skills if self._authorized(principal, s)]",
+     "visible = list(self.skills)"),
+    ("get is not authorized", "T2CrossTenant",
+     'if uri == self._root_uri(skill) + "SKILL.md" and self._authorized(principal, skill):',
+     'if uri == self._root_uri(skill) + "SKILL.md":'),
+    ("direct read is not authorized", "T2CrossTenant",
+     "if not self._authorized(principal, skill) or not safe_relpath(relpath):",
+     "if not safe_relpath(relpath):"),
+    ("denial differs from not found", "T2CrossTenant",
+     "                break\n",
+     "                raise RpcError(-32001, 'access denied')\n"),
+    ("pinned digest is ignored", "T3ChangedContent",
+     "if skill_pinned and digest(data) != pinned:", "if False:"),
+    ("extension is assumed", "T4NoNegotiation",
+     'return "skills" if declared else "baseline"', 'return "skills"'),
+    ("unknown host becomes unsupported", "T5UnsupportedHost",
+     'return "unknown"\n', 'return "unsupported"\n'),
+    ("relative path is not checked", "T6PathTraversal",
+     'return all(part not in ("", ".", "..") for part in relpath.split("/"))\n',
+     "return True\n"),
+    ("disabled skill stays served", "T7Revocation",
+     ' or not skill["enabled"]:', ":"),
+    ("cache never expires", "T7Revocation", "if now_ms < expires:", "if True:"),
+    ("an accepted answer approves", "T8ApprovalBoundary",
+     "        execution.waiting_on = None\n",
+     "        execution.waiting_on = None\n        execution.approved = True\n"),
+    ("empty inputRequests accepted", "T8ApprovalBoundary",
+     'if view["status"] == "input_required" and not view.get("inputRequests"):', "if False:"),
+    ("approval wait reported as input_required", "T8ApprovalBoundary",
+     'if execution.waiting_on == "external_approval":\n        return {"status": "working"}',
+     'if execution.waiting_on == "external_approval":\n        return {"status": "input_required"}'),
+    ("MFA not required", "T8ApprovalBoundary",
+     '\n            and session.get("mfa")):', "):"),
+    ("no upstream namespace", "T9SameName",
+     'return f"skill://{label}/" + uri[len("skill://"):]', "return uri"),
+    ("direct URI skips the upstream grant", "T10UpstreamGrant",
+     "        if not self._granted(principal, label):\n            raise not_found(uri)\n", ""),
+    ("list skips the upstream grant", "T10UpstreamGrant",
+     "if not upstream.extension_enabled or not self._granted(principal, label):",
+     "if not upstream.extension_enabled:"),
+    ("gateway uses its own identity", "T10aTenantsOfOneUpstream",
+     "return principal\n", "return self.service_principal\n"),
+    ("private results marked public", "T10aTenantsOfOneUpstream",
+     'return {"skill": self._entry(skill), "ttlMs": 60000, "cacheScope": "private"}',
+     'return {"skill": self._entry(skill), "ttlMs": 60000, "cacheScope": "public"}'),
+    ("revoked grant keeps issued URIs", "T11RevokedGrant",
+     "        if not self._granted(principal, label):\n            raise not_found(uri)\n", ""),
+)
+
+
+class Mutations(unittest.TestCase):
+    def run_class(self, root, name):
+        return subprocess.run(
+            [sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", str(root / "tests"),
+             "-p", "test_skills.py", "-k", f"test_skills.{name}."],
+            capture_output=True, text=True, timeout=60)
+
+    def test_every_removed_rule_is_noticed(self):
+        source = (SPIKE / "model.py").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shutil.copytree(SPIKE / "fixtures", root / "fixtures")
+            shutil.copytree(SPIKE / "tests", root / "tests")
+            for rule, name, old, new in MUTATIONS:
+                with self.subTest(rule=rule):
+                    self.assertEqual(source.count(old), 1, "mutation no longer matches")
+                    (root / "model.py").write_text(source, encoding="utf-8")
+                    clean = self.run_class(root, name)
+                    self.assertEqual(clean.returncode, 0, clean.stderr)
+                    self.assertNotIn("Ran 0 tests", clean.stderr)
+                    (root / "model.py").write_text(source.replace(old, new), encoding="utf-8")
+                    mutated = self.run_class(root, name)
+                    self.assertNotEqual(mutated.returncode, 0, "negative test did not fail")
+                    self.assertIn("AssertionError", mutated.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

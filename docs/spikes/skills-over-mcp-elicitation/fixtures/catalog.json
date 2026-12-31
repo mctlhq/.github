@@ -1,0 +1,16 @@
+{
+  "principals": {
+    "user-a": {"tenant": "fixture-a", "scopes": ["read_messages"], "grants": ["alpha"]},
+    "user-b": {"tenant": "fixture-b", "scopes": ["read_messages"], "grants": ["alpha", "beta"]}
+  },
+  "upstreams": {
+    "alpha": [
+      {"dir": "telegram-digest", "visibility": "tenant", "tenant": "fixture-a", "enabled": true},
+      {"dir": "inbox-helper", "visibility": "public", "tenant": null, "enabled": true},
+      {"dir": "tenant-b-runbook", "visibility": "tenant", "tenant": "fixture-b", "enabled": true}
+    ],
+    "beta": [
+      {"dir": "telegram-digest", "visibility": "public", "tenant": null, "enabled": true}
+    ]
+  }
+}

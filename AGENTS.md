@@ -60,3 +60,7 @@
   only, DEFER stands.
 - [Agent Connect: native-MCP collaboration](docs/spikes/agent-connect-native-mcp.md):
   feasibility report for mctlhq/.github#453, proposed only; decision pending owner.
+- [Skills over MCP and Elicitation](docs/spikes/skills-over-mcp-elicitation.md):
+  research report for mctlhq/.github#397, proposed only (native Skills
+  `BOUNDED_PILOT`, the rest `DEFER`), with a stdlib Python reference model in
+  `docs/spikes/skills-over-mcp-elicitation/`.
