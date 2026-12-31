@@ -179,6 +179,13 @@ class FailedReads(Base):
             self.assertEqual(self.outcome(server.resources_read, "user-a", uri)[0],
                              model.INTERNAL_ERROR, uri)
 
+    def test_a_skill_without_its_skill_md_is_a_catalog_error(self):
+        server = upstream()
+        del server.skills[0]["files"]["SKILL.md"]
+        for call, uri in ((server.skills_get, DIGEST + "SKILL.md"),
+                          (server.resources_read, DIGEST + "references/format.md")):
+            self.assertEqual(self.outcome(call, "user-a", uri)[0], model.INTERNAL_ERROR, uri)
+
     def test_a_caller_without_access_learns_nothing_from_the_failure(self):
         self.assertDenied(self.broken(), "user-b", DIGEST, ("SKILL.md", "references/format.md"))
 
@@ -307,6 +314,14 @@ class T8ApprovalBoundary(Base):
         execution = model.Execution("sha256:artifact")
         model.decide(execution, good)
         self.assertTrue(execution.approved)
+
+    def test_an_approval_bound_to_no_artifact_is_rejected(self):
+        session = {"surface": "decide_page", "fresh": True, "mfa": True}
+        for missing in (None, ""):
+            execution = model.Execution(missing)
+            with self.assertRaises(model.Rejected):
+                model.decide(execution, dict(session, digest=missing))
+            self.assertFalse(execution.approved)
 
     def test_input_required_without_input_requests_is_rejected(self):
         for view in ({"status": "input_required"},

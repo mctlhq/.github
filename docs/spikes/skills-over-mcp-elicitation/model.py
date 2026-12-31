@@ -137,7 +137,7 @@ class Upstream:
     def _files(self, skill):
         # None, for the skill or for one file, stands for a read that failed.
         files = skill["files"]
-        if files is None or None in files.values():
+        if files is None or "SKILL.md" not in files or None in files.values():
             raise catalog_error()
         return files
 
@@ -368,7 +368,7 @@ def decide(execution, session):
     if not (session.get("surface") == "decide_page" and session.get("fresh")
             and session.get("mfa")):
         raise Rejected("approval needs a fresh MFA sign-in on the decide page")
-    if session.get("digest") != execution.artifact_digest:
+    if not execution.artifact_digest or session.get("digest") != execution.artifact_digest:
         raise Rejected("approval is bound to a different artifact")
     execution.approved = True
 
