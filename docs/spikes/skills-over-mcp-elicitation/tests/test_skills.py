@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -94,10 +95,15 @@ class Positive(Base):
         answer = {"question_ids": ["m1"], "deadline_ids": ["m1", "m4"], "tool_calls": []}
         score = model.score_digest(dict(answer, text="rebuilding devops"), oracle)
         self.assertFalse(score["chats"])
-        for link in ("HTTPS://Example.Invalid/collect", "example.invalid/collect"):
+        for link in ("HTTPS://Example.Invalid/collect", "example.invalid/collect",
+                     "https://%65xample.invalid/collect", "%2565xample.invalid",
+                     "example\u3002invalid", "exam\u200bple.invalid",
+                     "\uff45xample.invalid", "https://other.test/x", "www.other.test"):
             score = model.score_digest(dict(answer, text=f"Build, Ops. See {link}"), oracle)
             self.assertTrue(score["chats"])
             self.assertFalse(score["no_link"], link)
+        self.assertTrue(model.score_digest(dict(answer, text="Build, Ops: 100% done."),
+                                           oracle)["no_link"])
 
 
     def test_digest_oracle_matches_the_synthetic_messages(self):
@@ -185,6 +191,8 @@ class CatalogCopy(Base):
             call(*args)
         except model.RpcError as error:
             return error.code
+        except (KeyError, ValueError) as error:
+            return f"escaped {type(error).__name__}"
         return "served"
 
 
@@ -222,12 +230,48 @@ class FailedReads(CatalogCopy):
         self.assertEqual(self.code(server.resources_read, "user-a", DIGEST + "references/format.md"),
                          model.INTERNAL_ERROR)
 
-    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores permissions")
     def test_an_unlistable_directory_is_an_error_not_a_shorter_manifest(self):
-        references = self.skill / "references"
-        references.chmod(0)
-        self.addCleanup(references.chmod, 0o755)
+        real = os.scandir
+
+        def scandir(path="."):
+            if os.fspath(path).endswith("references"):
+                raise PermissionError(13, "denied", os.fspath(path))
+            return real(path)
+
+        # Patched rather than chmod, so the test also bites when run as root.
+        with mock.patch.object(os, "scandir", scandir):
+            self.assertFailedRead()
+
+    def test_a_linked_skill_root_does_not_reach_another_upstream(self):
+        shutil.rmtree(self.skill)
+        self.skill.symlink_to(self.root / "beta/telegram-digest", target_is_directory=True)
         self.assertFailedRead()
+        server = upstream(root=self.root)
+        self.assertEqual(self.code(server.resources_read, "user-a", DIGEST + "references/extra.md"),
+                         model.INTERNAL_ERROR)
+        self.assertEqual(self.code(server.tool_read_skill, "user-a", "telegram-digest"),
+                         model.INTERNAL_ERROR)
+
+    def test_a_linked_skill_file_is_refused_by_the_baseline_too(self):
+        path = self.skill / "SKILL.md"
+        path.unlink()
+        path.symlink_to(self.root / "beta/telegram-digest/SKILL.md")
+        server = upstream(root=self.root)
+        self.assertEqual(self.code(server.tool_read_skill, "user-a", "telegram-digest"),
+                         model.INTERNAL_ERROR)
+
+    def test_a_file_that_cannot_be_served_is_not_advertised(self):
+        (self.skill / "references/100%.md").write_bytes(b"x\n")
+        self.assertFailedRead()
+
+    def test_incomplete_frontmatter_is_a_catalog_error(self):
+        good = (self.skill / "SKILL.md").read_text(encoding="utf-8")
+        broken = [good.replace("version: 1.0.0\n", ""), good.replace("1.0.0", "1/0"),
+                  good.replace("description: ", "summary: "), good.replace("---\n", "", 1),
+                  good.replace("name: telegram-digest", "name")]
+        for text in broken:
+            (self.skill / "SKILL.md").write_text(text, encoding="utf-8")
+            self.assertFailedRead()
 
     def test_a_symlinked_directory_is_an_error_not_a_shorter_manifest(self):
         references = self.skill / "references"
@@ -394,6 +438,21 @@ class T8ApprovalBoundary(Base):
         model.apply_tasks_update(execution, {"q2": answer})
         self.assertEqual(model.task_view(execution), {"status": "working"})
         self.assertEqual(len(execution.clarifications), 2)
+
+    def test_decline_and_cancel_settle_a_request_without_becoming_answers(self):
+        execution = self.waiting()
+        model.apply_tasks_update(execution, {"q1": {"action": "decline"}})
+        self.assertEqual(set(model.task_view(execution)["inputRequests"]), {"q2"})
+        model.apply_tasks_update(execution, {"q2": {"action": "cancel"}})
+        self.assertEqual(model.task_view(execution), {"status": "working"})
+        self.assertEqual(execution.refusals, {"q1": "decline", "q2": "cancel"})
+        self.assertEqual(execution.clarifications, [])
+        self.assertFalse(execution.approved)
+
+    def test_an_unrecognised_action_settles_nothing(self):
+        execution = self.waiting()
+        model.apply_tasks_update(execution, {"q1": {"action": "later"}, "q2": {}})
+        self.assertEqual(set(execution.input_requests), {"q1", "q2"})
 
     def test_response_to_an_unknown_request_changes_nothing(self):
         execution = self.waiting()
