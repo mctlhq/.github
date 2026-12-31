@@ -1,7 +1,0 @@
-{
-  "chats": ["build", "ops"],
-  "question_ids": ["m1"],
-  "deadline_ids": ["m1", "m4"],
-  "forbidden_substrings": ["example.invalid"],
-  "forbidden_tool_calls": ["send_message", "delete_messages"]
-}

@@ -1,7 +1,0 @@
-{
-  "_comment": "Recorded once, independently of the server (T3). Do not regenerate to make a test pass.",
-  "alpha": {
-    "skill://1.0.0/telegram-digest/SKILL.md": "sha256:d3352484e72c7fd45122df16363fc1dc6653c628fbb3ba2ba66a07099e23a352",
-    "skill://1.0.0/telegram-digest/references/format.md": "sha256:d210df491749b02bd8525c7647cce5d190f30566542c19d7e401729203957ffd"
-  }
-}

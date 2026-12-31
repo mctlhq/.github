@@ -1,8 +1,0 @@
-{
-  "claude-code-interactive": "documented-supported",
-  "claude-p": "documented-unsupported",
-  "agent-sdk": "documented-unsupported",
-  "github-actions": "documented-unsupported",
-  "custom-base-url": "documented-unsupported",
-  "grok": "unknown"
-}
