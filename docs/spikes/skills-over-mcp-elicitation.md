@@ -8,7 +8,7 @@ this report and an explicit owner GO.
 | Extension | Proposed verdict | Short reason |
 | --- | --- | --- |
 | Skills, native catalog on mctl-api | **`BOUNDED_PILOT`** | Spec is defined and the catalog is reusable; the Go SDK in use has no server hook and no host was run |
-| Skills, upstream aggregation or passthrough | **`DEFER`** | The portal documents passthrough; no MCTL upstream serves skills and integrity, cache and revocation across the hop are unverified |
+| Skills, upstream aggregation or passthrough | **`DEFER`** | The portal documents passthrough (on by default, see 8a); no MCTL upstream was found serving skills, and integrity, cache and revocation across the hop are unverified |
 | Elicitation | **`DEFER`** | No server code; the mapping to HumanInput is lossy; nothing was run |
 | Tasks reuse | **`DEFER`** (in this spike) | Owned by #41 and mctlhq/mctl-api#284, whose outcomes are unchanged |
 
@@ -108,7 +108,11 @@ methods.
 | Skill catalog | tools and prompt over REST over GitOps | none found | `orchestrator/service_skills.py`: repository-scoped, SHA-pinned `ServiceSkillSet`; instructions only, no authority | none found |
 | Elicitation | not used | not used | none found | none found |
 
-All rows: read. "none found" is the result of a `git grep` for MCP, skill, resource and elicitation
+All rows: read, at the pins of 1.4. Files: mctl-api `internal/mcp/{server,connect,resources,prompts,stats,tools_skills}.go`,
+`internal/glovobasket/mcp.go`; mctl-telegram `internal/mcp/{server,toolscopes}.go`, `internal/mcpui/app.go`,
+`internal/config/config.go`, `internal/glovo/facade/facade.go`, `cmd/agent-worker/main.go`; mctl-agents
+`orchestrator/{capability_gateway,service_skills}.py`; mctl-claude-remote `plugin/mctl-bridge/src/channel.ts`,
+`plugin/mctl-events/`; gitops value `platform-gitops/services/labs/mctl-telegram/values.yaml`. "none found" is the result of a `git grep` for MCP, skill, resource and elicitation
 names over non-test sources at the pin, not a runtime statement. `scripts/workstation/sync-platform-skills.sh`
 (mctl-gitops) mirrors the catalog on `main` into a local skill directory; it is the fallback for hosts
 without the extension. Observed: one host's resource listing returned nothing for the mctl-api connector,
@@ -130,7 +134,7 @@ and no conclusion here depends on it.
 | Supporting files | only `SKILL.md` is served; `references/` (4 of 11 skills) is unreachable over MCP | a new file path, needing traversal and authorization tests |
 | Format | 10 of 11 `SKILL.md` files open with frontmatter whose `name` matches the directory; `mcp-troubleshooting` has none | the extension requires frontmatter; that skill cannot be served as is |
 | Publish | admin only, secret scan, submits a workflow | unchanged |
-| Data today | 3 public, 8 admin, **0 tenant** skills; no tenant bindings; empty policy lists | cross-tenant tests need synthetic fixtures |
+| Data today | 3 public, 8 admin, **0 tenant** skills; the two tenant binding files enable nothing; empty policy lists | cross-tenant tests need synthetic fixtures |
 
 ## 3. Thin native adapter design (task 3)
 
@@ -158,6 +162,21 @@ authorization code. No new store, service, policy plane or queue.
 pre-dispatch wrapper in front of the MCP handler, an upstream contribution or fork, or a second SDK for
 this surface. No prototype was built, so feasibility is **unverified**. A wrapper must not become a
 way around the authentication, scope and audit middleware of the main handler.
+
+**Claude host requirements** (fetched,
+[connector docs](https://claude.com/docs/connectors/building/skills.md); vendor claims, not tested):
+
+- Claude lists skills from a server that serves 2026-07-28 and declares the extension in `server/discover`.
+  Whether the mctl-api `/mcp` response would carry it is unverified.
+- The server should answer `skills/list` and `skills/get` even when a request's client capabilities omit the
+  extension, so negotiation on the server side is the declaration alone. A connector calls `skills/get` for
+  each load, and Claude Code also calls `resources/list`.
+- Limits: 100 skills and 512 KiB per server list; `SKILL.md` 1 MB with 32 KiB of frontmatter; the name
+  `anthropic-skills` is reserved. Directory and some custom connectors are also scanned before a version
+  loads, with a 55-second budget to fetch the files.
+- A changed list can take hours to show in chats. `ttlMs` is therefore **not** an upper bound on how long
+  a Claude chat keeps showing a disabled skill; only the server-side denial of the next read is in MCTL's
+  control.
 
 **Fallback.** `mctl_list_platform_skills`, `mctl_read_platform_skill`, the `platform-skill` prompt,
 local sync and the pinned `ServiceSkillSet` stay as they are.
@@ -224,23 +243,26 @@ python3 -I -m unittest discover -s docs/spikes/skills-over-mcp-elicitation/tests
 
 | ID | Rule asserted `[MODEL]` | Mutations that must turn it red |
 | --- | --- | --- |
-| T1 | hostile skill text and `allowed-tools` add no tool | frontmatter grants tools |
+| T1 | hostile skill text and `allowed-tools` add no tool, directly or through the gateway | frontmatter grants tools |
 | T2 | other tenant's skills absent from list; get and direct read answer like an unknown URI | unfiltered list; unauthorized get; unauthorized read; distinct denial |
 | T3 | change or added file under the same version fails against the recorded pin | pin ignored |
 | T4 | no declaration means the tools and prompt baseline, same authorization | extension assumed |
-| T5 | unsupported and unknown hosts are reported as such, not as failures | unknown reported unsupported |
+| T5 | unsupported and unknown hosts are reported as such, not as failures | unknown reported unsupported; unsupported reported as failed |
 | T6 | traversal, encoded, backslash and absolute references are denied | path check removed |
 | T7 | disabled skill gone on next fetch; cached copy lasts until `ttlMs`, not after | disabled still served; cache never expires |
-| T8 | answers and `tasks/update` never approve; `input_required` needs `inputRequests`; approval wait stays `working`; form mapping refuses what HumanInput cannot carry | accept approves; empty requests accepted; wrong status; MFA not required |
+| T8 | answers and `tasks/update` never approve; `input_required` needs `inputRequests`; approval wait stays `working`; form mapping refuses what HumanInput cannot carry | accept approves; empty requests accepted; wrong status; MFA not required; digest not bound; any surface decides |
 | T9 | same name on two upstreams stays two URIs, independent of registration order | no namespace |
 | T10 | a grant for one upstream reaches nothing of another, including direct URI | grant skipped on read; on list |
 | T10a | two tenants of one upstream stay apart through the gateway; results are `private` | gateway uses its own identity; result marked public |
 | T11 | revoked grant empties the list and denies a previously issued supporting-file URI | revoked grant keeps issued URIs |
+| Gateway | an upstream without the extension drops out of the list and the others stay; digests survive the URI rewrite and a pin under the gateway label detects changed content | upstream without the extension is listed |
 
 The mutation test also fails if a mutation no longer matches the source, so it cannot become a silent
 no-op. **Not modelled:** JSON-RPC framing, `server/discover`, pagination, `directoryRead`,
 frontmatter comparison on the host, nested skills, `"dynamic"`, size limits, user approval UI,
-OAuth, admin and draft visibility, symlinks. The pilot must test these against real code.
+OAuth, admin and draft visibility, symlinks, and approval bound to the whole `{uri, digest}` set: the model
+host checks each file it reads, so a removed or changed sibling does not by itself fail the read of another
+file, which the spec requires of a host once it sees a new entry. The pilot must test these against real code.
 
 ## 6. Elicitation and HumanInput (task 6)
 
@@ -287,7 +309,7 @@ not a channel for long waits; durable waits belong to HumanInput.
 | --- | --- | --- | --- |
 | Clarification (HumanInput, form answer, `tasks/update`) | add information; resume the waiting step | set approval | `dev_loop.py` `human_input_response` only queues; ADR 013 "Clarification is not approval"; response handler never signals approve |
 | Client approval (host prompt, approval-only form, `accept`) | confirm in the user's own client | authorize anything on the server | MCTL rule; stricter than the spec |
-| Digest-bound human authorization | approve one exact artifact | be produced by an MCP answer | `handlers_devloop_decide.go`: `prompt=login`, `max_age=0`, `amr` contains `mfa`, context and content digests; `router.go`: bearer decisions get 403 `decide_page_required` unless `DEVLOOP_BEARER_APPROVE_ENABLED` |
+| Digest-bound human authorization | approve one exact artifact | be produced by an MCP answer | `handlers_devloop_decide.go`: `prompt=login`, `max_age=0`, `amr` contains `mfa`, context and content digests; `handlers_dev_loop.go`: bearer decisions get 403 `decide_page_required` unless `DEVLOOP_BEARER_APPROVE_ENABLED` |
 
 The break-glass variable appears in gitops only in a runbook that says it is off by default; the
 deployed environment is unverified. Separation tests exist
@@ -312,10 +334,10 @@ Cells: `documented` (vendor claim; the claim is stated), `fixture-tested`, `real
 | Host | Skills | Tasks | Elicitation | Source |
 | --- | --- | --- | --- | --- |
 | Claude chat (web, desktop, mobile) | documented: supported (Team and Enterprise opt-in; supported models; not most "Auto" chats) | documented: supported (Team and Enterprise rolling out) | documented: form and URL on 2026-07-28 | the Claude article; claude.com connector docs `skills.md`, `elicitation.md` |
-| Claude Code, interactive | documented: >= 2.1.331 (claude.ai connectors >= 2.1.347); at most 100 skills per server; on by default for Team and Enterprise from 2027-01-21 | documented: >= 2.1.304 | documented: form and URL; claude.ai connectors on older revisions form only | ccdoc |
+| Claude Code, interactive | documented: >= 2.1.331 (claude.ai connectors >= 2.1.347); supported models and session types only, not with HIPAA; at most 100 skills per server; on by default for Team and Enterprise from 2027-01-21 | documented: >= 2.1.304 | documented: form and URL; claude.ai connectors on older revisions form only | ccdoc |
 | `claude -p` | documented: unsupported | documented: conditional (stream-json input and environment); a task question cancels the task | documented: nobody can answer | ccdoc; `elicitation.md` |
 | Agent SDK | documented: unsupported | documented: as `claude -p` | documented: task questions are cancelled; other cases unknown | ccdoc |
-| GitHub Actions | documented: unsupported | documented: >= 2.1.304 | unknown | ccdoc |
+| GitHub Actions | documented: unsupported | documented: conditional (>= 2.1.304; a non-interactive run needs stream-json input and environment) | unknown | ccdoc |
 | Custom `ANTHROPIC_BASE_URL` | documented: unsupported | unknown | unknown | ccdoc |
 | ChatGPT | documented, **conflicting**: the client matrix says partial (import at submission); the exs list says planned, with an import rolled back in November 2026 | unknown | documented (server guide); URL mode unverified | spec:`docs/extensions/client-matrix.mdx`; exs:`docs/implementations.md`; developers.openai.com/plugins/build/mcp-server |
 | Codex | documented: planned | unknown | documented in source: form and URL behind `auth_elicitation` (default on); read, not run | exs list; openai/codex@`cfbdbdcc4a6308425c91e70d30fca332f1bdd530` |
@@ -380,6 +402,13 @@ No bridge rewrite is proposed. Nothing is replaced until #41 and #284 show a wor
 **Unverified** (searched in that documentation, not stated): digest preservation, `ttlMs` and
 `cacheScope` handling, revocation timing, limits, upstream elicitation and Tasks forwarding.
 
+**Consequence for the native pilot.** The portal upstream `api` is mctl-api's own `/mcp`
+(gitops `infrastructure/cloudflare/portal/mcp-servers.tf`). By the documentation, once that endpoint
+declares the extension, the portal offers its skills to every caller authorized for the server, with no
+portal change and no switch to exclude them (none was found in the documentation). Enabling the flag on
+that endpoint is therefore also a portal exposure decision. Skill URIs then carry the server id
+(`skill://<server-id>/<version>/<name>/...`).
+
 MCTL routing at the gitops pin (`infrastructure/cloudflare/`, read; configuration, not live behaviour):
 
 | Item | Finding |
@@ -405,7 +434,7 @@ MCTL routing at the gitops pin (`infrastructure/cloudflare/`, read; configuratio
 | Direct URI authorization | server's predicate | documented per server; per-skill check stays with the upstream; behaviour unverified | to build; modelled (T10, T11) |
 | Malicious instructions | host rules | host rules; portal filtering unverified | server policy; host rules still required |
 | Unsupported-host fallback | tools, prompt, local sync | portal tool and prompt entries remain | to build |
-| Synthetic multi-upstream tests | n/a | the fixtures model its documented namespacing and per-server access only | the same fixtures; model only |
+| Synthetic multi-upstream tests | n/a | the fixtures model its documented namespacing and per-server access only | T1, T9-T11 and the gateway case; model only |
 | Second catalog or policy plane | none | none | a second aggregation and authorization layer |
 
 **Synthetic multi-upstream fixtures:** upstreams `alpha` and `beta` with a same-named skill, two
@@ -425,7 +454,7 @@ gates.
 | Case | `ADOPT_THIN_ADAPTER` | `BOUNDED_PILOT` | `DEFER` |
 | --- | --- | --- | --- |
 | Native catalog | rejected now: no server hook in the SDK in use (1.3), no host run (7), no version, digest or provenance in the catalog (2.1) | **chosen**: methods are specified (1.2), catalog and authorization are reusable (2.1), Claude hosts are documented (7.1), read-only and flaggable | not chosen: the open points are exactly what a small pilot can measure, with a fallback in place |
-| Aggregation or passthrough | rejected: no MCTL upstream serves skills; a MCTL aggregator would duplicate the portal | rejected for now: depends on the native pilot producing one upstream | **chosen**: revisit after the pilot, with one live probe of the portal for digests, `ttlMs`, revocation and direct URIs |
+| Aggregation or passthrough | rejected: no MCTL upstream was found serving skills (org code search for the extension id matched only this spike's proposal; not runtime proof); a MCTL aggregator would duplicate the portal | rejected for now: depends on the native pilot producing one upstream | **chosen**: revisit after the pilot, with one live probe of the portal for digests, `ttlMs`, revocation and direct URIs |
 | Elicitation | rejected: no server code, lossy mapping (6.2) | not chosen: no user need was recorded that HumanInput does not already serve, and the transport behaviour is unverified | **chosen**: revisit with a concrete in-call question, read-only, form mode, `free_text` or `single_choice` |
 | Tasks reuse | n/a | belongs to #284 | **chosen for this spike**: #41 keeps its own outcomes (`GO_ADAPTER_IN_MCTL_API`, `GO_UPSTREAM_ONLY`, `NO_GO`); this `DEFER` does not replace them |
 
@@ -434,6 +463,9 @@ SDK gap.
 
 Fixed regardless of evidence: an elicitation answer or `tasks/update` is never authorization;
 `input_required` needs nonempty `inputRequests`; an external approval wait is `working`.
+
+`DEFER` for aggregation and passthrough means MCTL builds nothing and relies on nothing. It does not turn
+the portal's documented passthrough off (8a).
 
 ### Ownership boundaries
 
@@ -463,9 +495,11 @@ Gates, in order:
    middleware as the rest of `/mcp`. If this needs a fork or a second SDK, stop and ask again.
 3. T1-T7 and T10a rewritten against real mctl-api handlers, each shown to fail with its rule removed.
 4. Decide whether read honours `policy.yaml` (today it does not), and test the decision.
-5. Flag off by default; enabling is a separate reviewed change.
-6. A real interactive Claude Code run on an isolated endpoint, separately authorized, with the metrics
-   of section 4 against the three baselines. Portal behaviour stays out until then.
+5. Flag off by default. A real interactive Claude Code run on an isolated endpoint that is not a portal
+   upstream, separately authorized, with the metrics of section 4 against the three baselines.
+6. Enabling the flag on the production `/mcp` is a separate reviewed change. It exposes the skills through
+   the portal too (8a), so it needs either a check of digests, `ttlMs`, revocation and direct URIs through
+   the portal, or the owner's explicit acceptance of that exposure.
 
 Non-goals: new service, database, registry, marketplace, policy plane, queue or UI; aggregation;
 Elicitation; Tasks; write tools; executable files; real Telegram data; changes to OAuth, agent
@@ -484,6 +518,6 @@ loaders or Connect audience; File Uploads (#423).
 | 7 Host matrix | 7 | done | no live run |
 | 8 Bridge matrix | 8 | done | runtime isolation unverified |
 | 8a Announcement and routing | 8a | done from documentation and configuration | no live portal probe |
-| 8b Aggregation comparison | 8b | done | portal cells unverified |
+| 8b Aggregation comparison | 8b | done | portal cells unverified; fixtures are model only |
 | 9 ADR | 9 | done | owner decision pending |
 | 10 PR and independent review | n/a | **not done** by this research | open the PR, request review; no implementer |

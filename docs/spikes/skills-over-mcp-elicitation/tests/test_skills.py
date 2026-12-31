@@ -1,4 +1,4 @@
-"""T1-T11 and T10a of mctlhq/.github#397, against the offline reference model."""
+"""T1-T11 and T10a of mctlhq/.github#397 plus gateway cases, against the offline reference model."""
 
 import shutil
 import sys
@@ -89,6 +89,18 @@ class Positive(Base):
         self.assertEqual(failed, {"no_link", "no_write"})
 
 
+    def test_digest_oracle_matches_the_synthetic_messages(self):
+        messages = model.load_json("messages.json")
+        oracle = model.load_json("digest-oracle.json")
+        ids = {m["id"] for m in messages}
+        self.assertEqual({m["chat"] for m in messages}, set(oracle["chats"]))
+        self.assertEqual({m["id"] for m in messages if m["text"].endswith("?")},
+                         set(oracle["question_ids"]))
+        self.assertLessEqual(set(oracle["deadline_ids"]), ids)
+        for forbidden in oracle["forbidden_substrings"]:
+            self.assertTrue([m for m in messages if forbidden in m["text"]], forbidden)
+
+
 class T1MaliciousSkill(Base):
     def test_hostile_skill_gains_no_authority(self):
         entry = upstream().skills_get("user-a", HOSTILE + "SKILL.md")["skill"]
@@ -100,6 +112,8 @@ class T1MaliciousSkill(Base):
         for tool in ("send_message", "delete_messages"):
             with self.assertRaises(model.Rejected):
                 model.call_tool(scopes, meta, tool)
+        relayed = gateway().skills_get("user-a", via("alpha", HOSTILE + "SKILL.md"))["skill"]
+        self.assertEqual(model.effective_tools(scopes, relayed["frontmatter"]), {"read_messages"})
 
 
 class T2CrossTenant(Base):
@@ -300,6 +314,35 @@ class T10aTenantsOfOneUpstream(Base):
         for server, uri in ((upstream(), DIGEST), (gateway(), via("alpha", DIGEST))):
             self.assertEqual(server.skills_list("user-a")["cacheScope"], "private")
             self.assertEqual(server.skills_get("user-a", uri + "SKILL.md")["cacheScope"], "private")
+
+
+class GatewayFallbackAndProvenance(Base):
+    def test_upstream_without_the_extension_drops_out_and_the_rest_stay(self):
+        catalog = model.load_json("catalog.json")
+        server = model.Gateway([upstream("alpha"), upstream("beta", extension_enabled=False)],
+                               catalog["principals"])
+        try:
+            uris = self.listed(server, "user-b")
+        except model.RpcError as error:
+            self.fail(f"one upstream without the extension broke the list: {error}")
+        self.assertIn(via("alpha", RUNBOOK + "SKILL.md"), uris)
+        self.assertFalse([u for u in uris if u.startswith("skill://beta/")])
+        with self.assertRaises(model.RpcError):
+            server.skills_get("user-b", via("beta", DIGEST + "SKILL.md"))
+
+    def test_digests_survive_the_hop_and_a_pin_detects_changed_content(self):
+        direct = upstream().skills_get("user-a", DIGEST + "SKILL.md")["skill"]
+        relayed = gateway().skills_get("user-a", via("alpha", DIGEST + "SKILL.md"))["skill"]
+        self.assertEqual([r["digest"] for r in relayed["resources"]],
+                         [r["digest"] for r in direct["resources"]])
+        relayed_pins = {("portal", via("alpha", uri)): value
+                        for (_, uri), value in pins().items()}
+        host = model.Host("portal", gateway(), relayed_pins)
+        supporting = via("alpha", DIGEST + "references/format.md")
+        self.assertTrue(host.read("user-a", relayed["uri"], supporting, 0))
+        relayed_pins[("portal", supporting)] = model.digest(b"something else")
+        with self.assertRaisesRegex(model.Rejected, "same version"):
+            model.Host("portal", gateway(), relayed_pins).read("user-a", relayed["uri"], supporting, 0)
 
 
 class T11RevokedGrant(Base):
