@@ -210,7 +210,11 @@ class Gateway:
         self.service_principal = service_principal
 
     def capabilities(self):
-        return {"resources": {}, "extensions": {EXTENSION: {}}}
+        # Advertise the extension only if an upstream actually serves it.
+        caps = {"resources": {}}
+        if any(u.extension_enabled for u in self.upstreams.values()):
+            caps["extensions"] = {EXTENSION: {}}
+        return caps
 
     def _granted(self, principal, label):
         return label in self.grants.get(principal, set())
@@ -331,11 +335,17 @@ def call_tool(caller_scopes, skill_frontmatter, tool):
 class Execution:
     def __init__(self, artifact_digest):
         self.artifact_digest = artifact_digest
-        self.approved = False
+        self.approved_digest = None
         self.clarifications = []
         self.waiting_on = None
         self.input_requests = {}
         self.refusals = {}
+
+    @property
+    def approved(self):
+        # Approval belongs to one artifact: a changed digest is not approved.
+        return (self.approved_digest is not None
+                and self.approved_digest == self.artifact_digest)
 
 
 def apply_elicitation(execution, request_id, result):
@@ -370,7 +380,7 @@ def decide(execution, session):
         raise Rejected("approval needs a fresh MFA sign-in on the decide page")
     if not execution.artifact_digest or session.get("digest") != execution.artifact_digest:
         raise Rejected("approval is bound to a different artifact")
-    execution.approved = True
+    execution.approved_digest = execution.artifact_digest
 
 
 def task_view(execution):

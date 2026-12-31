@@ -196,6 +196,11 @@ class GatewayErrorCodes(Base):
         self.assertEqual(self.outcome(server.skills_get, "user-b", via("beta", DIGEST + "SKILL.md"))[0],
                          model.METHOD_NOT_FOUND)
 
+    def test_skills_are_advertised_only_when_an_upstream_serves_them(self):
+        silent = model.Gateway([upstream("beta", extension_enabled=False)])
+        self.assertNotIn("extensions", silent.capabilities())
+        self.assertIn("extensions", model.Gateway([upstream()]).capabilities())
+
     def test_an_upstream_failure_is_not_reported_as_absent(self):
         broken = upstream()
         broken.skills[0]["files"] = None
@@ -322,6 +327,12 @@ class T8ApprovalBoundary(Base):
             with self.assertRaises(model.Rejected):
                 model.decide(execution, dict(session, digest=missing))
             self.assertFalse(execution.approved)
+
+    def test_approval_does_not_follow_a_changed_artifact(self):
+        execution = model.Execution("sha256:a")
+        model.decide(execution, {"surface": "decide_page", "fresh": True, "mfa": True, "digest": "sha256:a"})
+        execution.artifact_digest = "sha256:b"
+        self.assertFalse(execution.approved)
 
     def test_input_required_without_input_requests_is_rejected(self):
         for view in ({"status": "input_required"},
