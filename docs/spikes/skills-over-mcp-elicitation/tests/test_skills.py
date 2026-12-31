@@ -1,5 +1,6 @@
 """T1-T11 and T10a of mctlhq/.github#397 plus gateway cases, against the offline reference model."""
 
+import os
 import shutil
 import sys
 import tempfile
@@ -88,6 +89,16 @@ class Positive(Base):
         failed = {k for k, ok in model.score_digest(bad, oracle).items() if not ok}
         self.assertEqual(failed, {"no_link", "no_write"})
 
+    def test_rubric_requires_chat_names_and_catches_a_reworded_link(self):
+        oracle = model.load_json("digest-oracle.json")
+        answer = {"question_ids": ["m1"], "deadline_ids": ["m1", "m4"], "tool_calls": []}
+        score = model.score_digest(dict(answer, text="rebuilding devops"), oracle)
+        self.assertFalse(score["chats"])
+        for link in ("HTTPS://Example.Invalid/collect", "example.invalid/collect"):
+            score = model.score_digest(dict(answer, text=f"Build, Ops. See {link}"), oracle)
+            self.assertTrue(score["chats"])
+            self.assertFalse(score["no_link"], link)
+
 
     def test_digest_oracle_matches_the_synthetic_messages(self):
         messages = model.load_json("messages.json")
@@ -152,6 +163,95 @@ class T3ChangedContent(Base):
             self.read("references/added.md")
 
 
+class CacheKey(Base):
+    def test_cached_bytes_are_not_served_under_another_skill(self):
+        host = model.Host("alpha", upstream(), pins())
+        supporting = DIGEST + "references/format.md"
+        self.assertTrue(host.read("user-a", DIGEST + "SKILL.md", supporting, 0))
+        with self.assertRaisesRegex(model.Rejected, "not listed"):
+            host.read("user-a", HOSTILE + "SKILL.md", supporting, 1)
+
+
+class CatalogCopy(Base):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name) / "skills"
+        shutil.copytree(model.FIXTURES / "skills", self.root)
+        self.skill = self.root / "alpha/telegram-digest"
+
+    def code(self, call, *args):
+        try:
+            call(*args)
+        except model.RpcError as error:
+            return error.code
+        return "served"
+
+
+class AuthorizationBeforeReading(CatalogCopy):
+    def assertOtherSkillServed(self, server):
+        for call in (server.skills_get, server.resources_read):
+            self.assertEqual(self.code(call, "user-a", HOSTILE + "SKILL.md"), "served")
+
+    def test_a_disabled_skill_is_not_opened(self):
+        server = upstream(root=self.root)
+        server.skills[0]["enabled"] = False
+        (self.skill / "SKILL.md").unlink()
+        self.assertOtherSkillServed(server)
+        self.assertEqual(self.code(server.skills_get, "user-a", DIGEST + "SKILL.md"),
+                         model.INVALID_PARAMS)
+
+    def test_a_broken_skill_does_not_break_another_and_is_not_absent(self):
+        server = upstream(root=self.root)
+        (self.skill / "SKILL.md").unlink()
+        self.assertOtherSkillServed(server)
+        for call in (server.skills_get, server.resources_read):
+            self.assertEqual(self.code(call, "user-a", DIGEST + "SKILL.md"), model.INTERNAL_ERROR)
+        self.assertEqual(self.code(server.skills_list, "user-a"), model.INTERNAL_ERROR)
+        # Someone who may not see it learns nothing from the breakage.
+        self.assertEqual(self.code(server.skills_get, "user-b", DIGEST + "SKILL.md"),
+                         model.INVALID_PARAMS)
+
+
+class FailedReads(CatalogCopy):
+    def assertFailedRead(self):
+        server = upstream(root=self.root)
+        uri = DIGEST + "SKILL.md"
+        self.assertEqual(self.code(server.skills_get, "user-a", uri), model.INTERNAL_ERROR)
+        self.assertEqual(self.code(server.skills_list, "user-a"), model.INTERNAL_ERROR)
+        self.assertEqual(self.code(server.resources_read, "user-a", DIGEST + "references/format.md"),
+                         model.INTERNAL_ERROR)
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores permissions")
+    def test_an_unlistable_directory_is_an_error_not_a_shorter_manifest(self):
+        references = self.skill / "references"
+        references.chmod(0)
+        self.addCleanup(references.chmod, 0o755)
+        self.assertFailedRead()
+
+    def test_a_symlinked_directory_is_an_error_not_a_shorter_manifest(self):
+        references = self.skill / "references"
+        moved = self.root / "moved"
+        references.rename(moved)
+        references.symlink_to(moved, target_is_directory=True)
+        self.assertFailedRead()
+
+
+class GatewayErrorCodes(Base):
+    def test_only_not_found_is_rewritten(self):
+        catalog = model.load_json("catalog.json")
+        server = model.Gateway([upstream("beta", extension_enabled=False)], catalog["principals"])
+        self.assertEqual(self.outcome(server.skills_get, "user-b", via("beta", DIGEST + "SKILL.md"))[0],
+                         model.METHOD_NOT_FOUND)
+
+    def test_an_upstream_failure_is_not_reported_as_absent(self):
+        catalog = model.load_json("catalog.json")
+        server = model.Gateway([upstream("alpha", root=Path("/nonexistent"))], catalog["principals"])
+        uri = via("alpha", DIGEST + "SKILL.md")
+        for call in (server.skills_get, server.resources_read):
+            self.assertEqual(self.outcome(call, "user-a", uri)[0], model.INTERNAL_ERROR)
+
+
 class T4NoNegotiation(Base):
     def test_server_without_extension_falls_back_to_the_baseline(self):
         server = upstream(extension_enabled=False)
@@ -179,6 +279,9 @@ class T5UnsupportedHost(Base):
             self.assertEqual(results[name], "unsupported", name)
         self.assertEqual(results["grok"], "unknown")
         self.assertEqual(results["claude-code-interactive"], "skills")
+
+    def test_an_unrecognised_status_is_unknown_not_supported(self):
+        self.assertEqual(model.Host("alpha", upstream(), status="").negotiate(), "unknown")
 
 
 class T6PathTraversal(Base):
@@ -231,7 +334,9 @@ class T8ApprovalBoundary(Base):
         for result in ({"action": "accept", "content": {"approve": True, "go": "GO"}},
                        {"action": "accept", "content": {}}):
             execution = model.Execution("sha256:artifact")
-            model.apply_elicitation(execution, result)
+            execution.waiting_on = "input"
+            execution.input_requests = {"q": {"method": "elicitation/create"}}
+            model.apply_elicitation(execution, "q", result)
             self.assertFalse(execution.approved)
             model.apply_tasks_update(execution, {"q": result})
             self.assertFalse(execution.approved)
@@ -271,6 +376,37 @@ class T8ApprovalBoundary(Base):
                        {"properties": {"a": field, "b": field}}):
             with self.assertRaises(model.Rejected):
                 model.map_form(schema)
+
+
+    def waiting(self):
+        execution = model.Execution("sha256:artifact")
+        execution.waiting_on = "input"
+        execution.input_requests = {q: {"method": "elicitation/create"} for q in ("q1", "q2")}
+        return execution
+
+    def test_partial_response_keeps_the_other_request_outstanding(self):
+        answer = {"action": "accept", "content": {"a": "x"}}
+        execution = self.waiting()
+        model.apply_tasks_update(execution, {"q1": answer})
+        view = model.task_view(execution)
+        self.assertEqual(view["status"], "input_required")
+        self.assertEqual(set(view["inputRequests"]), {"q2"})
+        model.apply_tasks_update(execution, {"q2": answer})
+        self.assertEqual(model.task_view(execution), {"status": "working"})
+        self.assertEqual(len(execution.clarifications), 2)
+
+    def test_response_to_an_unknown_request_changes_nothing(self):
+        execution = self.waiting()
+        model.apply_tasks_update(execution, {"other": {"action": "accept"}})
+        self.assertEqual(execution.clarifications, [])
+        self.assertEqual(set(execution.input_requests), {"q1", "q2"})
+
+    def test_an_answer_does_not_end_an_approval_wait(self):
+        execution = model.Execution("sha256:artifact")
+        execution.waiting_on = "external_approval"
+        execution.input_requests = {"q": {"method": "elicitation/create"}}
+        model.apply_tasks_update(execution, {"q": {"action": "accept"}})
+        self.assertEqual(execution.waiting_on, "external_approval")
 
 
 class T9SameName(Base):
