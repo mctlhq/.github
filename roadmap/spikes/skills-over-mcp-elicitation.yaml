@@ -1,0 +1,24 @@
+# Research only. The verdicts in the report are proposals; the owner records the
+# decision after an independent review. mctlhq/mctl-api#1260 stays gated.
+apiVersion: roadmap.mctl.ai/v1alpha1
+kind: SpikeDefinition
+metadata:
+  name: skills-over-mcp-elicitation
+  owner: mctlhq/.github
+spec:
+  title: Skills over MCP and Elicitation, governed research and PoC scope
+  question: >-
+    Can MCTL adopt server-delivered Skills over MCP and MCP Elicitation without
+    a second registry, executor, queue or UI platform, and what is the smallest
+    governed PoC?
+  lifecycle: proposed
+  github:
+    issue:
+      repository: mctlhq/.github
+      number: 397
+  outcomes:
+    - ADOPT_THIN_ADAPTER
+    - BOUNDED_PILOT
+    - DEFER
+  evidence:
+    report: docs/spikes/skills-over-mcp-elicitation.md
