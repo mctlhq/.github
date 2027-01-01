@@ -29,6 +29,8 @@ joined = ' '.join(args)
 if '-X' in args and 'PATCH' in args:
     sys.exit(1 if os.environ.get('FAKE_PATCH_FAIL') else 0)
 if args[:2] == ['pr', 'comment']:
+    if os.environ.get('FAKE_POST_FAIL'):
+        sys.stderr.write('error connecting to api.github.com\n'); sys.exit(1)
     body = args[args.index('--body-file') + 1]
     with open(os.environ['FAKE_COMMENT'], 'w') as out:
         out.write(open(body).read())
@@ -75,7 +77,7 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None, post_fail=False, skip_paths=''):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
             for name, body in (('gh', FAKE_GH), ('codex', codex)):
@@ -93,7 +95,7 @@ class Override(unittest.TestCase):
                 'REPO': 'mctlhq/example', 'PR': '7',
                 'HEAD_SHA': HEAD, 'BASE_SHA': 'c' * 40,
                 'HEAD_REPO': 'mctlhq/example', 'HEAD_REF': 'fix/x',
-                'AUTHOR': 'mashkovd', 'SKIP_PATHS': '', 'CONVENTIONS': '',
+                'AUTHOR': 'mashkovd', 'SKIP_PATHS': skip_paths, 'CONVENTIONS': '',
                 'MAX_DIFF_BYTES': '400000',
                 'FAKE_LOG': str(log), 'FAKE_COMMENT': str(comment),
                 'FAKE_OVERRIDES': overrides, 'FAKE_NOW_HEAD': now_head,
@@ -103,6 +105,8 @@ class Override(unittest.TestCase):
                 Path(tmp, name, 'auth.json').write_text('{}')
             if profile:
                 env['CODEX_PROFILE'] = profile
+            if post_fail:
+                env['FAKE_POST_FAIL'] = '1'
             if comments_fail:
                 env['FAKE_COMMENTS_FAIL'] = '1'
             if list_fail:
@@ -293,6 +297,57 @@ echo -n '{response}' > review.md
                 self.assertEqual(self.tries, ['.codex'])
                 self.assertIn('hint: quota', proc.stdout)
                 self.assertIn('.codex-mashkovd=skipped', proc.stdout)
+
+    def test_a_verdict_that_cannot_be_published_fails_the_check(self):
+        # A PASS nobody can read on the pull request is not a passing review
+        # (mctlhq/mctl-alice run 53187008144: green, no verdict for the head).
+        for name, failures in (
+            ('no earlier comment', {}),
+            ('comments unreadable', {'list_fail': True}),
+            ('edit and new comment fail', {'old_id': '99', 'patch_fail': True}),
+        ):
+            with self.subTest(name):
+                proc, comment, _ = self.run_gate(codex=self.codex_with(), post_fail=True, **failures)
+                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                self.assertEqual(comment, '')
+                self.assertIn('Could not publish the Codex review comment (verdict PASS)', self.summary)
+
+    def test_an_unpublished_fail_verdict_says_so(self):
+        proc, _, _ = self.run_gate(post_fail=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn('Could not publish the Codex review comment (verdict FAIL)', self.summary)
+        self.assertNotIn('Review the Codex comment', self.summary)
+
+    def test_a_new_comment_replaces_one_that_cannot_be_edited(self):
+        proc, comment, _ = self.run_gate(codex=self.codex_with(), old_id='99', patch_fail=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn('VERDICT: PASS head=' + HEAD, comment)
+
+    def test_override_does_not_land_when_the_comment_cannot_be_posted(self):
+        proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n', post_fail=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn('re-run to apply the override', proc.stdout)
+        self.assertEqual(comment, '')
+
+    def test_skip_paths_pass_only_what_they_match(self):
+        proc, _, calls = self.run_gate(skip_paths=r'\.txt$')
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn('review skipped', proc.stdout)
+        proc, comment, _ = self.run_gate(skip_paths=r'\.md$')
+        self.assertIn('VERDICT: FAIL', comment)
+
+    def test_a_broken_skip_paths_regex_is_not_a_match(self):
+        proc, _, _ = self.run_gate(skip_paths='(')
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertNotIn('review skipped', proc.stdout)
+        self.assertIn('Could not match skip_paths', proc.stdout)
+
+    def test_a_moved_head_is_not_skipped(self):
+        # The file list is the PR's current one, so it may describe a newer head.
+        proc, _, _ = self.run_gate(skip_paths=r'\.txt$', now_head=OTHER)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertNotIn('review skipped', proc.stdout)
+        self.assertIn('PR head moved', proc.stdout)
 
     def test_reviewer_is_pinned_and_matches_the_canary(self):
         self.run_gate()

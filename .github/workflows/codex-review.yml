@@ -148,12 +148,11 @@ jobs:
           cd "$work"
 
           # One comment per PR, updated on each run; its VERDICT line names the
-          # head it belongs to. If the old comment cannot be found or edited,
-          # post a new one (the check result does not depend on the comment).
-          # Best effort by default: post a new comment when the old one cannot be
-          # found or edited. With "strict" (the override's audit trail) nothing
-          # is written unless the old verdict is replaced in place or provably
-          # absent, and any failure returns non-zero.
+          # head it belongs to. By default a new comment is posted when the old
+          # one cannot be found or edited. With "strict" (the override's audit
+          # trail) nothing is written unless the old verdict is replaced in place
+          # or provably absent. In both modes a verdict that could not be written
+          # returns non-zero, and the check fails.
           publish_comment() {
             local mode="${1:-}" ids old_id listed=0
             ids="$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
@@ -167,7 +166,7 @@ jobs:
               fi
               if [ "$mode" = strict ]; then return 1; fi
             fi
-            gh pr comment "$PR" --repo "$REPO" --body-file comment.md || [ "$mode" != strict ]
+            gh pr comment "$PR" --repo "$REPO" --body-file comment.md
           }
 
           # Fork and trust gates come before every early exit, so no skip below
@@ -244,9 +243,25 @@ jobs:
           gh api --paginate "repos/$REPO/pulls/$PR/files" \
             --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > files.txt
 
-          if [ -n "$SKIP_PATHS" ] && ! grep -Evq -- "$SKIP_PATHS" files.txt; then
-            echo "Only paths covered by deterministic gates changed; Codex review skipped."
-            exit 0
+          # grep: 0 = a path outside skip_paths, 1 = none, >1 = could not tell
+          # (a bad regex or a read error), which must not pass as "none".
+          if [ -n "$SKIP_PATHS" ]; then
+            outside=0
+            grep -Evq -- "$SKIP_PATHS" files.txt || outside=$?
+            if [ "$outside" -gt 1 ]; then
+              echo "::error::Could not match skip_paths against the changed files."
+              exit 1
+            fi
+            if [ "$outside" -eq 1 ]; then
+              # The list is the PR's current one; it must be this head's.
+              now_head="$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)"
+              if [ "$now_head" != "$HEAD_SHA" ]; then
+                echo "::error::PR head moved from $HEAD_SHA to $now_head while reading the file list; the run for the new head reviews it."
+                exit 1
+              fi
+              echo "Only paths covered by deterministic gates changed; Codex review skipped."
+              exit 0
+            fi
           fi
 
           gh api -H 'Accept: application/vnd.github.v3.diff' "repos/$REPO/pulls/$PR" > pr.diff
@@ -531,7 +546,10 @@ jobs:
             echo "_Head commit \`$HEAD_SHA\`_"
             echo "<!-- VERDICT: $result head=$HEAD_SHA -->"
           } > comment.md
-          publish_comment
+          # A verdict that is not on the pull request is not a review of this
+          # head, so a failed write fails the check whatever the verdict was.
+          publish_comment \
+            || review_error "Could not publish the Codex review comment (verdict $result). Re-run this check."
 
           if [ "$result" != "PASS" ]; then
             if [ "$verdict_rc" -gt 1 ] || [ "$p12_rc" -gt 1 ] || [ "$pub_rc" -gt 1 ]; then
