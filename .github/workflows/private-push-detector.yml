@@ -133,6 +133,24 @@ jobs:
       # commit to its merged pull request shortly after the push, not with it.
       RETRY_SECONDS: '20'
     steps:
+      - name: Ensure gh supports paginated JSON on ARC
+        if: runner.environment == 'self-hosted'
+        shell: bash
+        env:
+          GH_TOKEN: ''
+        run: |
+          set -euo pipefail
+          if gh api --help | grep -F -- '--slurp' >/dev/null; then
+            exit 0
+          fi
+          dir=$(mktemp -d "$RUNNER_TEMP/gh.XXXXXXXX")
+          cd "$dir"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --max-time 45 \
+            https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz -o gh.tar.gz
+          echo '09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e  gh.tar.gz' | sha256sum -c -
+          tar -xzf gh.tar.gz --strip-components=2 gh_2.108.0_linux_amd64/bin/gh
+          ./gh api --help | grep -F -- '--slurp' >/dev/null
+          echo "$dir" >> "$GITHUB_PATH"
       - name: Inspect the default branch
         id: inspect
         shell: bash
