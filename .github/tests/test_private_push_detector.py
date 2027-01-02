@@ -1327,5 +1327,15 @@ class Shape(unittest.TestCase):
         self.assertNotIn("inputs.", WORKFLOW.read_text(encoding="utf-8"))
 
 
+class RunnerRoutingTest(unittest.TestCase):
+    def test_only_trusted_private_events_can_opt_in(self):
+        self.assertEqual(
+            WORKFLOW_DOC["jobs"]["detect"]["runs-on"],
+            "${{ vars.ARC_SERVICE_CHECKS == 'true' && github.event.repository.private && "
+            "(github.event_name == 'push' || github.event_name == 'schedule') "
+            "&& 'mctlhq-linux' || 'ubuntu-latest' }}",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

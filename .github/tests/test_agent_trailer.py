@@ -307,5 +307,15 @@ class WorkflowShapeTest(unittest.TestCase):
         self.assertIn("head.repo.full_name == github.repository", LABEL["if"])
 
 
+class RunnerRoutingTest(unittest.TestCase):
+    def test_only_trusted_private_events_can_opt_in(self):
+        self.assertEqual(
+            WORKFLOW_DOC["jobs"]["check"]["runs-on"],
+            "${{ vars.ARC_SERVICE_CHECKS == 'true' && github.event.repository.private && "
+            "(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) "
+            "&& 'mctlhq-linux' || 'ubuntu-latest' }}",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
