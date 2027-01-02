@@ -29,6 +29,8 @@ joined = ' '.join(args)
 if '-X' in args and 'PATCH' in args:
     sys.exit(1 if os.environ.get('FAKE_PATCH_FAIL') else 0)
 if args[:2] == ['pr', 'comment']:
+    if os.environ.get('FAKE_COMMENT_FAIL'):
+        sys.exit(1)
     body = args[args.index('--body-file') + 1]
     with open(os.environ['FAKE_COMMENT'], 'w') as out:
         out.write(open(body).read())
@@ -75,7 +77,7 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None, comment_fail=False):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
             for name, body in (('gh', FAKE_GH), ('codex', codex)):
@@ -117,6 +119,8 @@ class Override(unittest.TestCase):
                 env['FAKE_OLD_ID'] = old_id
             if patch_fail:
                 env['FAKE_PATCH_FAIL'] = '1'
+            if comment_fail:
+                env['FAKE_COMMENT_FAIL'] = '1'
             proc = subprocess.run(['bash', '-c', GATE], env=env, capture_output=True, text=True, timeout=60)
             calls = log.read_text()
             self.prompt = Path(tmp, 'prompt.txt').read_text() if Path(tmp, 'prompt.txt').exists() else ''
@@ -130,12 +134,8 @@ class Override(unittest.TestCase):
 
     def test_cli_failures_block_without_echoing_private_logs(self):
         for rc, error, hint in (
-            (1, "ERROR: Your workspace is out of credits. Ask your workspace owner to refill in order to continue.", "credits"),
-            (1, "ERROR: You've hit your usage limit.", "quota"),
-            (1, "ERROR: unexpected status 429 Too Many Requests", "rate-limit"),
             (1, "ERROR: unexpected status 401 Unauthorized", "auth"),
             (1, "Logged out", "auth"),
-            (1, "[2026-12-13T08:00:00Z] \033[31mERROR:\033[0m Your workspace is out of credits.", "credits"),
             (1, "ERROR: Connection timed out", "connection"),
             (126, "", "cli-not-executable"),
             (127, "", "cli-missing"),
@@ -160,8 +160,64 @@ exit {rc}
                     self.assertNotIn('PRIVATE_DATA', output)
                     self.assertNotIn('::warning::PRIVATE_DATA', output)
                 self.assertNotIn('PRIVATE_DATA', proc.stderr)
-                if hint == 'credits':
-                    self.assertIn('refill credits', self.summary)
+
+    def test_capacity_failures_are_transient_and_do_not_echo_private_logs(self):
+        for rc, error, hint in (
+            (1, "ERROR: Your workspace is out of credits. Ask your workspace owner to refill in order to continue.", "credits"),
+            (1, "ERROR: You've hit your usage limit.", "quota"),
+            (1, "ERROR: unexpected status 429 Too Many Requests", "rate-limit"),
+            (1, "[2026-12-13T08:00:00Z] \033[31mERROR:\033[0m Your workspace is out of credits.", "credits"),
+        ):
+            with self.subTest(hint=hint, error=error[:40]):
+                cli = f"""#!/bin/bash
+cat >&2 <<'LOG'
+model: PRIVATE_DATA
+::warning::PRIVATE_DATA
+{error}
+ERROR: Review failed
+LOG
+exit {rc}
+"""
+                proc, comment, _ = self.run_gate(codex=cli)
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertIn('treating as non-blocking', proc.stdout)
+                self.assertIn(f'VERDICT: UNAVAILABLE head={HEAD} reason={hint}', comment)
+                self.assertNotIn('VERDICT: PASS', comment)
+                self.assertNotIn('PRIVATE_DATA', proc.stdout + proc.stderr + comment + self.summary)
+                self.assertIn(f'hint: {hint}', self.summary)
+
+    def test_auth_mixed_with_quota_still_fails(self):
+        proc, comment, _ = self.run_gate(
+            codex=self.codex_with(main='ERROR: unexpected status 401 Unauthorized',
+                                  spare="You've hit your usage limit."),
+            signed_in=self.BOTH)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertNotIn('UNAVAILABLE', comment)
+        self.assertIn('hint: auth', proc.stdout)
+
+    def test_capacity_rerun_does_not_clear_fail_on_same_head(self):
+        prev_body = (
+            '<!-- codex-review -->\n### Codex review: FAIL\n\n'
+            f'_Head commit `{HEAD}`_\n<!-- VERDICT: FAIL head={HEAD} -->\n'
+        )
+        cli = '''#!/bin/bash
+echo "ERROR: You've hit your usage limit." >&2
+exit 1
+'''
+        proc, comment, _ = self.run_gate(codex=cli, prev=prev_body)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn('already reported FAIL', proc.stdout)
+        self.assertIn('VERDICT: FAIL', prev_body)
+
+    def test_unavailable_notice_must_land(self):
+        cli = '''#!/bin/bash
+echo "ERROR: You've hit your usage limit." >&2
+exit 1
+'''
+        proc, comment, _ = self.run_gate(codex=cli, comment_fail=True)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertEqual(comment, '')
+        self.assertIn('Could not post the UNAVAILABLE notice', proc.stdout)
 
     def test_unavailable_log_is_not_an_unknown_cli_error(self):
         proc, comment, _ = self.run_gate(codex='#!/bin/bash\nrm codex.log\nexit 1\n')
@@ -272,13 +328,13 @@ echo -n '{response}' > review.md
         self.assertEqual(proc.returncode, 0, proc.stdout)
         self.assertEqual(self.tries, ['.codex-mashkovd', '.codex'])
 
-    def test_both_exhausted_fails_the_check(self):
+    def test_both_exhausted_is_transient(self):
         limit = "You've hit your usage limit."
         proc, comment, _ = self.run_gate(codex=self.codex_with(main=limit, spare=limit), signed_in=self.BOTH)
-        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertEqual(self.tries, ['.codex', '.codex-mashkovd'])
-        self.assertIn('Sign-ins tried: .codex=quota .codex-mashkovd=quota.', proc.stdout)
-        self.assertEqual(comment, '')
+        self.assertIn('Sign-ins tried: .codex=quota .codex-mashkovd=quota', self.summary)
+        self.assertIn(f'VERDICT: UNAVAILABLE head={HEAD} reason=quota', comment)
 
     def test_other_failures_do_not_spend_the_second_sign_in(self):
         proc, _, _ = self.run_gate(codex=self.codex_with(main='error: connection reset'), signed_in=self.BOTH)
@@ -288,11 +344,12 @@ echo -n '{response}' > review.md
     def test_a_spare_that_is_not_set_up_is_skipped(self):
         for profile in (None, '.codex-mashkovd'):
             with self.subTest(profile=profile):
-                proc, _, _ = self.run_gate(codex=self.codex_with(main="You've hit your usage limit."), profile=profile)
-                self.assertNotEqual(proc.returncode, 0)
+                proc, comment, _ = self.run_gate(codex=self.codex_with(main="You've hit your usage limit."), profile=profile)
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
                 self.assertEqual(self.tries, ['.codex'])
                 self.assertIn('hint: quota', proc.stdout)
-                self.assertIn('.codex-mashkovd=skipped', proc.stdout)
+                self.assertIn('.codex-mashkovd=skipped', self.summary)
+                self.assertIn(f'VERDICT: UNAVAILABLE head={HEAD} reason=quota', comment)
 
     def test_reviewer_is_pinned_and_matches_the_canary(self):
         self.run_gate()
