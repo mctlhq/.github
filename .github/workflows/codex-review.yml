@@ -115,7 +115,6 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      BASE_REF: ${{ github.event.pull_request.base.ref }}
       HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       AUTHOR: ${{ github.event.pull_request.user.login }}
@@ -240,15 +239,19 @@ jobs:
           # --- owner override (end) ---
 
           # A skip passes the head without review, so it is decided on the files
-          # of exactly this base and head. The PR files API reads the PR's
-          # current state, which a push and a force-push back can change under
-          # an unchanged head. The first line says whether the list can be
+          # of exactly this head against the base branch as it is now: the
+          # event's BASE_SHA is stale once that branch advances or the pull
+          # request is retargeted. The PR files API reads the PR's current
+          # head, which a push and a force-push back can change under an
+          # unchanged SHA. The first line says whether the list can be
           # trusted to be whole: compare returns at most 300 files, and a name
           # with a newline would split into several paths. Both sides of a
           # rename count, so moving code into a skipped path is still reviewed.
           # Anything short of a whole list that matches gets a normal review.
           if [ -n "$SKIP_PATHS" ]; then
-            gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA?per_page=1" --jq '
+            base_ref="$(gh api "repos/$REPO/pulls/$PR" --jq '.base.ref | split("/") | map(@uri) | join("/")')"
+            base_tip="$(gh api "repos/$REPO/git/ref/heads/$base_ref" --jq '.object.sha // error("no base sha")')"
+            gh api "repos/$REPO/compare/$base_tip...$HEAD_SHA?per_page=1" --jq '
               if (.files | type) != "array" then error("no files list") else
                 [.files[] | .filename, (.previous_filename // empty)] as $paths
                 | (if (.files | length) > 0 and (.files | length) < 300
@@ -266,14 +269,8 @@ jobs:
                 exit 1
               fi
               if [ "$outside" -eq 1 ]; then
-                # BASE_SHA is the event's. A pull request retargeted since
-                # then holds a diff against another base: review that one.
-                now_base="$(gh api "repos/$REPO/pulls/$PR" --jq .base.ref)"
-                if [ "$now_base" = "$BASE_REF" ]; then
-                  echo "Only paths covered by deterministic gates changed; Codex review skipped."
-                  exit 0
-                fi
-                echo "The base branch changed from $BASE_REF to $now_base; Codex reviews the current diff."
+                echo "Only paths covered by deterministic gates changed; Codex review skipped."
+                exit 0
               fi
             fi
           fi
