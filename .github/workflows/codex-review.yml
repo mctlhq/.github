@@ -249,8 +249,13 @@ jobs:
           # rename count, so moving code into a skipped path is still reviewed.
           # Anything short of a whole list that matches gets a normal review.
           if [ -n "$SKIP_PATHS" ]; then
-            base_ref="$(gh api "repos/$REPO/pulls/$PR" --jq '.base.ref | split("/") | map(@uri) | join("/")')"
-            base_tip="$(gh api "repos/$REPO/git/ref/heads/$base_ref" --jq '.object.sha // error("no base sha")')"
+            # Chained with && because errexit does not reach into $(...).
+            read_base_tip() {
+              local ref
+              ref="$(gh api "repos/$REPO/pulls/$PR" --jq '.base.ref | split("/") | map(@uri) | join("/")')" &&
+                gh api "repos/$REPO/git/ref/heads/$ref" --jq '.object.sha // error("no base sha")'
+            }
+            base_tip="$(read_base_tip)"
             gh api "repos/$REPO/compare/$base_tip...$HEAD_SHA?per_page=1" --jq '
               if (.files | type) != "array" then error("no files list") else
                 [.files[] | .filename, (.previous_filename // empty)] as $paths
@@ -269,8 +274,13 @@ jobs:
                 exit 1
               fi
               if [ "$outside" -eq 1 ]; then
-                echo "Only paths covered by deterministic gates changed; Codex review skipped."
-                exit 0
+                # The base may have moved while the files were compared.
+                now_tip="$(read_base_tip)"
+                if [ "$now_tip" = "$base_tip" ]; then
+                  echo "Only paths covered by deterministic gates changed; Codex review skipped."
+                  exit 0
+                fi
+                echo "The base branch moved during the check; Codex reviews the current diff."
               fi
             fi
           fi

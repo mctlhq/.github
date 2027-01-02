@@ -58,7 +58,11 @@ for marker, name in (('.base.ref', 'BASE'), ('/git/ref/heads/', 'TIP')):
         if os.environ.get(f'FAKE_{name}_FAIL'):
             sys.stderr.write('HTTP 502\n'); sys.exit(1)
         jq = args[args.index('--jq') + 1]
-        sys.exit(subprocess.run(['jq', '-r', jq, os.environ[f'FAKE_{name}']]).returncode)
+        fixture = os.environ[f'FAKE_{name}']
+        # The branch may move between the first read of its tip and the next.
+        if name == 'TIP' and os.environ.get('FAKE_TIP_NEXT') and open(log).read().count(marker) > 1:
+            fixture = os.environ['FAKE_TIP_NEXT']
+        sys.exit(subprocess.run(['jq', '-r', jq, fixture]).returncode)
 if '/compare/' in joined:
     if os.environ.get('FAKE_COMPARE_FAIL'):
         sys.stderr.write('HTTP 502\n'); sys.exit(1)
@@ -91,7 +95,7 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None, post_fail=False, skip_paths='', compare=None, compare_fail=False, now_base='main', base_fail=False, tip=None, tip_fail=False):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None, post_fail=False, skip_paths='', compare=None, compare_fail=False, now_base='main', base_fail=False, tip=None, tip_fail=False, tip_next=None):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
             for name, body in (('gh', FAKE_GH), ('codex', codex)):
@@ -130,6 +134,9 @@ class Override(unittest.TestCase):
             for key, value in (('BASE', {'base': {'ref': now_base}}), ('TIP', tip)):
                 Path(tmp, f'{key}.json').write_text(json.dumps(value))
                 env[f'FAKE_{key}'] = str(Path(tmp, f'{key}.json'))
+            if tip_next is not None:
+                Path(tmp, 'TIP_NEXT.json').write_text(json.dumps(tip_next))
+                env['FAKE_TIP_NEXT'] = str(Path(tmp, 'TIP_NEXT.json'))
             if base_fail:
                 env['FAKE_BASE_FAIL'] = '1'
             if tip_fail:
@@ -429,6 +436,15 @@ echo -n '{response}' > review.md
                 self.assertNotIn('review skipped', proc.stdout)
                 self.assertNotIn('/compare/', calls)
                 self.assertEqual(comment, '')
+
+    def test_a_base_that_moved_during_the_check_is_reviewed(self):
+        self.assert_reviewed(None, tip_next={'object': {'sha': 'e' * 40}})
+
+    def test_an_unreadable_second_base_read_fails_the_check(self):
+        proc, comment, _ = self.run_gate(skip_paths=r'\.txt$', tip_next={'object': {}})
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        self.assertNotIn('review skipped', proc.stdout)
+        self.assertEqual(comment, '')
 
     def test_reviewer_is_pinned_and_matches_the_canary(self):
         self.run_gate()
