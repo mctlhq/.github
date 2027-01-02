@@ -3,6 +3,7 @@
 The gate's script is read straight out of the workflow file and run for real,
 with `gh` and `codex` as stand-ins, so nothing here talks to GitHub or Codex.
 """
+import json
 import os
 from pathlib import Path
 import stat
@@ -18,9 +19,10 @@ JOB = REVIEW['jobs']['review']
 GATE = JOB['steps'][0]['run']
 HEAD = 'a' * 40
 OTHER = 'b' * 40
+TIP = 'd' * 40
 
 FAKE_GH = r'''#!/usr/bin/env python3
-import os, sys
+import os, subprocess, sys
 args = sys.argv[1:]
 log = os.environ['FAKE_LOG']
 with open(log, 'a') as f:
@@ -29,6 +31,8 @@ joined = ' '.join(args)
 if '-X' in args and 'PATCH' in args:
     sys.exit(1 if os.environ.get('FAKE_PATCH_FAIL') else 0)
 if args[:2] == ['pr', 'comment']:
+    if os.environ.get('FAKE_POST_FAIL'):
+        sys.stderr.write('error connecting to api.github.com\n'); sys.exit(1)
     body = args[args.index('--body-file') + 1]
     with open(os.environ['FAKE_COMMENT'], 'w') as out:
         out.write(open(body).read())
@@ -49,6 +53,22 @@ if '/comments' in joined and '--jq' in args:
             sys.stderr.write('HTTP 502\n'); sys.exit(1)
         sys.stdout.write(os.environ.get('FAKE_OVERRIDES', ''))
     sys.exit(0)
+for marker, name in (('.base.ref', 'BASE'), ('/git/ref/heads/', 'TIP')):
+    if marker in joined:
+        if os.environ.get(f'FAKE_{name}_FAIL'):
+            sys.stderr.write('HTTP 502\n'); sys.exit(1)
+        jq = args[args.index('--jq') + 1]
+        fixture = os.environ[f'FAKE_{name}']
+        # The branch may move between the first read of its tip and the next.
+        if name == 'TIP' and os.environ.get('FAKE_TIP_NEXT') and open(log).read().count(marker) > 1:
+            fixture = os.environ['FAKE_TIP_NEXT']
+        sys.exit(subprocess.run(['jq', '-r', jq, fixture]).returncode)
+if '/compare/' in joined:
+    if os.environ.get('FAKE_COMPARE_FAIL'):
+        sys.stderr.write('HTTP 502\n'); sys.exit(1)
+    # The workflow's own jq program runs on the fixture.
+    jq = args[args.index('--jq') + 1]
+    sys.exit(subprocess.run(['jq', '-r', jq, os.environ['FAKE_COMPARE']]).returncode)
 if '/files' in joined:
     print('a.txt'); sys.exit(0)
 if 'application/vnd.github.v3.diff' in joined:
@@ -75,7 +95,7 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None, post_fail=False, skip_paths='', compare=None, compare_fail=False, now_base='main', base_fail=False, tip=None, tip_fail=False, tip_next=None):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
             for name, body in (('gh', FAKE_GH), ('codex', codex)):
@@ -93,7 +113,7 @@ class Override(unittest.TestCase):
                 'REPO': 'mctlhq/example', 'PR': '7',
                 'HEAD_SHA': HEAD, 'BASE_SHA': 'c' * 40,
                 'HEAD_REPO': 'mctlhq/example', 'HEAD_REF': 'fix/x',
-                'AUTHOR': 'mashkovd', 'SKIP_PATHS': '', 'CONVENTIONS': '',
+                'AUTHOR': 'mashkovd', 'SKIP_PATHS': skip_paths, 'CONVENTIONS': '',
                 'MAX_DIFF_BYTES': '400000',
                 'FAKE_LOG': str(log), 'FAKE_COMMENT': str(comment),
                 'FAKE_OVERRIDES': overrides, 'FAKE_NOW_HEAD': now_head,
@@ -103,6 +123,26 @@ class Override(unittest.TestCase):
                 Path(tmp, name, 'auth.json').write_text('{}')
             if profile:
                 env['CODEX_PROFILE'] = profile
+            if compare is None:
+                compare = {'files': [{'filename': 'a.txt'}]}
+            Path(tmp, 'compare.json').write_text(json.dumps(compare))
+            env['FAKE_COMPARE'] = str(Path(tmp, 'compare.json'))
+            if compare_fail:
+                env['FAKE_COMPARE_FAIL'] = '1'
+            if tip is None:
+                tip = {'object': {'sha': TIP}}
+            for key, value in (('BASE', {'base': {'ref': now_base}}), ('TIP', tip)):
+                Path(tmp, f'{key}.json').write_text(json.dumps(value))
+                env[f'FAKE_{key}'] = str(Path(tmp, f'{key}.json'))
+            if tip_next is not None:
+                Path(tmp, 'TIP_NEXT.json').write_text(json.dumps(tip_next))
+                env['FAKE_TIP_NEXT'] = str(Path(tmp, 'TIP_NEXT.json'))
+            if base_fail:
+                env['FAKE_BASE_FAIL'] = '1'
+            if tip_fail:
+                env['FAKE_TIP_FAIL'] = '1'
+            if post_fail:
+                env['FAKE_POST_FAIL'] = '1'
             if comments_fail:
                 env['FAKE_COMMENTS_FAIL'] = '1'
             if list_fail:
@@ -293,6 +333,118 @@ echo -n '{response}' > review.md
                 self.assertEqual(self.tries, ['.codex'])
                 self.assertIn('hint: quota', proc.stdout)
                 self.assertIn('.codex-mashkovd=skipped', proc.stdout)
+
+    def test_a_verdict_that_cannot_be_published_fails_the_check(self):
+        # A PASS nobody can read on the pull request is not a passing review
+        # (mctlhq/mctl-alice run 53187008144: green, no verdict for the head).
+        for name, failures in (
+            ('no earlier comment', {}),
+            ('comments unreadable', {'list_fail': True}),
+            ('edit and new comment fail', {'old_id': '99', 'patch_fail': True}),
+        ):
+            with self.subTest(name):
+                proc, comment, _ = self.run_gate(codex=self.codex_with(), post_fail=True, **failures)
+                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                self.assertEqual(comment, '')
+                self.assertIn('Could not publish the Codex review comment (verdict PASS)', self.summary)
+
+    def test_an_unpublished_fail_verdict_says_so(self):
+        proc, _, _ = self.run_gate(post_fail=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn('Could not publish the Codex review comment (verdict FAIL)', self.summary)
+        self.assertNotIn('Review the Codex comment', self.summary)
+
+    def test_a_new_comment_replaces_one_that_cannot_be_edited(self):
+        proc, comment, _ = self.run_gate(codex=self.codex_with(), old_id='99', patch_fail=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn('VERDICT: PASS head=' + HEAD, comment)
+
+    def test_override_does_not_land_when_the_comment_cannot_be_posted(self):
+        proc, comment, _ = self.run_gate(f'mashkovd\tU\t/codex-override {HEAD}\n', post_fail=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn('re-run to apply the override', proc.stdout)
+        self.assertEqual(comment, '')
+
+    def test_skip_paths_pass_only_what_they_match(self):
+        proc, _, calls = self.run_gate(skip_paths=r'\.txt$')
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn('review skipped', proc.stdout)
+        proc, comment, _ = self.run_gate(skip_paths=r'\.md$')
+        self.assertIn('VERDICT: FAIL', comment)
+
+    def test_a_broken_skip_paths_regex_is_not_a_match(self):
+        proc, _, _ = self.run_gate(skip_paths='(')
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertNotIn('review skipped', proc.stdout)
+        self.assertIn('Could not match skip_paths', proc.stdout)
+
+    def assert_reviewed(self, compare, **kwargs):
+        proc, comment, _ = self.run_gate(skip_paths=r'\.txt$', compare=compare, **kwargs)
+        self.assertNotIn('review skipped', proc.stdout)
+        self.assertIn('VERDICT: FAIL head=' + HEAD, comment)
+
+    def test_a_skip_is_decided_on_the_files_of_this_head(self):
+        # The PR files list is whatever the PR holds now, which after a
+        # push and a force-push back can differ while the head looks the same.
+        # The fake PR list is skip-only here; this head's files are not.
+        proc, _, calls = self.run_gate(skip_paths=r'\.txt$')
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn(f'/compare/{TIP}...{HEAD}', calls)
+        self.assertNotIn('/files', calls)
+        self.assert_reviewed({'files': [{'filename': 'main.py'}]})
+
+    def test_a_rename_out_of_a_reviewed_path_is_reviewed(self):
+        self.assert_reviewed({'files': [{'filename': 'a.txt', 'previous_filename': 'main.py'}]})
+
+    def test_a_list_that_may_be_truncated_is_reviewed(self):
+        files = [{'filename': f'{i}.txt'} for i in range(300)]
+        self.assert_reviewed({'files': files})
+        proc, _, _ = self.run_gate(skip_paths=r'\.txt$', compare={'files': files[:299]})
+        self.assertIn('review skipped', proc.stdout)
+
+    def test_a_newline_in_a_name_does_not_split_it_into_skipped_paths(self):
+        self.assert_reviewed({'files': [{'filename': 'a.txt\nb.txt'}]})
+        self.assert_reviewed({'files': [{'filename': 'a.txt', 'previous_filename': 'b.txt\nc.txt'}]})
+
+    def test_an_empty_list_is_reviewed(self):
+        self.assert_reviewed({'files': []})
+
+    def test_an_unreadable_file_list_fails_the_check(self):
+        for name, kwargs in (('request fails', {'compare_fail': True}), ('no files key', {'compare': {}})):
+            with self.subTest(name):
+                proc, comment, _ = self.run_gate(skip_paths=r'\.txt$', **kwargs)
+                self.assertNotEqual(proc.returncode, 0, proc.stdout)
+                self.assertNotIn('review skipped', proc.stdout)
+                self.assertEqual(comment, '')
+
+    def test_a_skip_is_compared_with_the_base_branch_as_it_is_now(self):
+        # The event's base is stale once the branch advances or the pull
+        # request is retargeted, and the diff under review changes with it.
+        proc, _, calls = self.run_gate(skip_paths=r'\.txt$', now_base='release/a#b')
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn('review skipped', proc.stdout)
+        self.assertIn('/git/ref/heads/release/a%23b', calls)
+        self.assertIn(f'/compare/{TIP}...{HEAD}', calls)
+        self.assertNotIn('c' * 40, calls)
+
+    def test_an_unreadable_base_fails_the_check(self):
+        for name, kwargs in (('pull request', {'base_fail': True}), ('branch', {'tip_fail': True}),
+                             ('no sha', {'tip': {'object': {}}})):
+            with self.subTest(name):
+                proc, comment, calls = self.run_gate(skip_paths=r'\.txt$', **kwargs)
+                self.assertNotEqual(proc.returncode, 0, proc.stdout)
+                self.assertNotIn('review skipped', proc.stdout)
+                self.assertNotIn('/compare/', calls)
+                self.assertEqual(comment, '')
+
+    def test_a_base_that_moved_during_the_check_is_reviewed(self):
+        self.assert_reviewed(None, tip_next={'object': {'sha': 'e' * 40}})
+
+    def test_an_unreadable_second_base_read_fails_the_check(self):
+        proc, comment, _ = self.run_gate(skip_paths=r'\.txt$', tip_next={'object': {}})
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        self.assertNotIn('review skipped', proc.stdout)
+        self.assertEqual(comment, '')
 
     def test_reviewer_is_pinned_and_matches_the_canary(self):
         self.run_gate()

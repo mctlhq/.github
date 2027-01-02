@@ -148,12 +148,11 @@ jobs:
           cd "$work"
 
           # One comment per PR, updated on each run; its VERDICT line names the
-          # head it belongs to. If the old comment cannot be found or edited,
-          # post a new one (the check result does not depend on the comment).
-          # Best effort by default: post a new comment when the old one cannot be
-          # found or edited. With "strict" (the override's audit trail) nothing
-          # is written unless the old verdict is replaced in place or provably
-          # absent, and any failure returns non-zero.
+          # head it belongs to. By default a new comment is posted when the old
+          # one cannot be found or edited. With "strict" (the override's audit
+          # trail) nothing is written unless the old verdict is replaced in place
+          # or provably absent. In both modes a verdict that could not be written
+          # returns non-zero, and the check fails.
           publish_comment() {
             local mode="${1:-}" ids old_id listed=0
             ids="$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
@@ -167,7 +166,7 @@ jobs:
               fi
               if [ "$mode" = strict ]; then return 1; fi
             fi
-            gh pr comment "$PR" --repo "$REPO" --body-file comment.md || [ "$mode" != strict ]
+            gh pr comment "$PR" --repo "$REPO" --body-file comment.md
           }
 
           # Fork and trust gates come before every early exit, so no skip below
@@ -239,15 +238,56 @@ jobs:
           fi
           # --- owner override (end) ---
 
-          # Both sides of a rename count, so moving code into a skipped path
-          # still gets reviewed.
+          # A skip passes the head without review, so it is decided on the files
+          # of exactly this head against the base branch as it is now: the
+          # event's BASE_SHA is stale once that branch advances or the pull
+          # request is retargeted. The PR files API reads the PR's current
+          # head, which a push and a force-push back can change under an
+          # unchanged SHA. The first line says whether the list can be
+          # trusted to be whole: compare returns at most 300 files, and a name
+          # with a newline would split into several paths. Both sides of a
+          # rename count, so moving code into a skipped path is still reviewed.
+          # Anything short of a whole list that matches gets a normal review.
+          if [ -n "$SKIP_PATHS" ]; then
+            # Chained with && because errexit does not reach into $(...).
+            read_base_tip() {
+              local ref
+              ref="$(gh api "repos/$REPO/pulls/$PR" --jq '.base.ref | split("/") | map(@uri) | join("/")')" &&
+                gh api "repos/$REPO/git/ref/heads/$ref" --jq '.object.sha // error("no base sha")'
+            }
+            base_tip="$(read_base_tip)"
+            gh api "repos/$REPO/compare/$base_tip...$HEAD_SHA?per_page=1" --jq '
+              if (.files | type) != "array" then error("no files list") else
+                [.files[] | .filename, (.previous_filename // empty)] as $paths
+                | (if (.files | length) > 0 and (.files | length) < 300
+                      and ($paths | all(test("\n") | not))
+                   then "complete" else "partial" end), $paths[]
+              end' > compare.txt
+            if [ "$(head -n 1 compare.txt)" = complete ]; then
+              tail -n +2 compare.txt > skip.txt
+              # grep: 0 = a path outside skip_paths, 1 = none, >1 = could not
+              # tell (a bad regex or a read error), which is not "none".
+              outside=0
+              grep -Evq -- "$SKIP_PATHS" skip.txt || outside=$?
+              if [ "$outside" -gt 1 ]; then
+                echo "::error::Could not match skip_paths against the changed files."
+                exit 1
+              fi
+              if [ "$outside" -eq 1 ]; then
+                # The base may have moved while the files were compared.
+                now_tip="$(read_base_tip)"
+                if [ "$now_tip" = "$base_tip" ]; then
+                  echo "Only paths covered by deterministic gates changed; Codex review skipped."
+                  exit 0
+                fi
+                echo "The base branch moved during the check; Codex reviews the current diff."
+              fi
+            fi
+          fi
+
+          # Findings are published only for these paths.
           gh api --paginate "repos/$REPO/pulls/$PR/files" \
             --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > files.txt
-
-          if [ -n "$SKIP_PATHS" ] && ! grep -Evq -- "$SKIP_PATHS" files.txt; then
-            echo "Only paths covered by deterministic gates changed; Codex review skipped."
-            exit 0
-          fi
 
           gh api -H 'Accept: application/vnd.github.v3.diff' "repos/$REPO/pulls/$PR" > pr.diff
           if [ "$(wc -c < pr.diff)" -gt "$MAX_DIFF_BYTES" ]; then
@@ -531,7 +571,10 @@ jobs:
             echo "_Head commit \`$HEAD_SHA\`_"
             echo "<!-- VERDICT: $result head=$HEAD_SHA -->"
           } > comment.md
-          publish_comment
+          # A verdict that is not on the pull request is not a review of this
+          # head, so a failed write fails the check whatever the verdict was.
+          publish_comment \
+            || review_error "Could not publish the Codex review comment (verdict $result). Re-run this check."
 
           if [ "$result" != "PASS" ]; then
             if [ "$verdict_rc" -gt 1 ] || [ "$p12_rc" -gt 1 ] || [ "$pub_rc" -gt 1 ]; then
