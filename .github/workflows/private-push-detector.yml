@@ -117,7 +117,8 @@ permissions: {}
 
 jobs:
   detect:
-    runs-on: ubuntu-latest
+    # Only opted-in private repositories may use the fixed Linux pool.
+    runs-on: ${{ vars.ARC_SERVICE_CHECKS == 'true' && github.event.repository.private && (github.event_name == 'push' || github.event_name == 'schedule') && 'mctlhq-linux' || 'ubuntu-latest' }}
     timeout-minutes: 15
     permissions:
       actions: read
