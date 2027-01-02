@@ -52,6 +52,10 @@ if '/comments' in joined and '--jq' in args:
             sys.stderr.write('HTTP 502\n'); sys.exit(1)
         sys.stdout.write(os.environ.get('FAKE_OVERRIDES', ''))
     sys.exit(0)
+if '.base.ref' in joined:
+    if os.environ.get('FAKE_BASE_FAIL'):
+        sys.stderr.write('HTTP 502\n'); sys.exit(1)
+    print(os.environ['FAKE_BASE_REF']); sys.exit(0)
 if '/compare/' in joined:
     if os.environ.get('FAKE_COMPARE_FAIL'):
         sys.stderr.write('HTTP 502\n'); sys.exit(1)
@@ -84,7 +88,7 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None, post_fail=False, skip_paths='', compare=None, compare_fail=False):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None, post_fail=False, skip_paths='', compare=None, compare_fail=False, now_base='main', base_fail=False):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
             for name, body in (('gh', FAKE_GH), ('codex', codex)):
@@ -118,6 +122,10 @@ class Override(unittest.TestCase):
             env['FAKE_COMPARE'] = str(Path(tmp, 'compare.json'))
             if compare_fail:
                 env['FAKE_COMPARE_FAIL'] = '1'
+            env['BASE_REF'] = 'main'
+            env['FAKE_BASE_REF'] = now_base
+            if base_fail:
+                env['FAKE_BASE_FAIL'] = '1'
             if post_fail:
                 env['FAKE_POST_FAIL'] = '1'
             if comments_fail:
@@ -393,6 +401,20 @@ echo -n '{response}' > review.md
                 self.assertNotEqual(proc.returncode, 0, proc.stdout)
                 self.assertNotIn('review skipped', proc.stdout)
                 self.assertEqual(comment, '')
+
+    def test_a_retargeted_pull_request_is_not_skipped(self):
+        # The pinned compare is against the event's base; after a retarget the
+        # pull request holds a diff against another one.
+        self.assert_reviewed(None, now_base='release')
+
+    def test_an_unreadable_base_branch_fails_the_check(self):
+        proc, comment, _ = self.run_gate(skip_paths=r'\.txt$', base_fail=True)
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        self.assertNotIn('review skipped', proc.stdout)
+        self.assertEqual(comment, '')
+
+    def test_the_event_base_branch_is_passed_to_the_gate(self):
+        self.assertEqual(JOB['env']['BASE_REF'], '${{ github.event.pull_request.base.ref }}')
 
     def test_reviewer_is_pinned_and_matches_the_canary(self):
         self.run_gate()

@@ -115,6 +115,7 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      BASE_REF: ${{ github.event.pull_request.base.ref }}
       HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       AUTHOR: ${{ github.event.pull_request.user.login }}
@@ -265,8 +266,14 @@ jobs:
                 exit 1
               fi
               if [ "$outside" -eq 1 ]; then
-                echo "Only paths covered by deterministic gates changed; Codex review skipped."
-                exit 0
+                # BASE_SHA is the event's. A pull request retargeted since
+                # then holds a diff against another base: review that one.
+                now_base="$(gh api "repos/$REPO/pulls/$PR" --jq .base.ref)"
+                if [ "$now_base" = "$BASE_REF" ]; then
+                  echo "Only paths covered by deterministic gates changed; Codex review skipped."
+                  exit 0
+                fi
+                echo "The base branch changed from $BASE_REF to $now_base; Codex reviews the current diff."
               fi
             fi
           fi
