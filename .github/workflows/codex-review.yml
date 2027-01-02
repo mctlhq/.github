@@ -238,31 +238,42 @@ jobs:
           fi
           # --- owner override (end) ---
 
-          # Both sides of a rename count, so moving code into a skipped path
-          # still gets reviewed.
-          gh api --paginate "repos/$REPO/pulls/$PR/files" \
-            --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > files.txt
-
-          # grep: 0 = a path outside skip_paths, 1 = none, >1 = could not tell
-          # (a bad regex or a read error), which must not pass as "none".
+          # A skip passes the head without review, so it is decided on the files
+          # of exactly this base and head. The PR files API reads the PR's
+          # current state, which a push and a force-push back can change under
+          # an unchanged head. The first line says whether the list can be
+          # trusted to be whole: compare returns at most 300 files, and a name
+          # with a newline would split into several paths. Both sides of a
+          # rename count, so moving code into a skipped path is still reviewed.
+          # Anything short of a whole list that matches gets a normal review.
           if [ -n "$SKIP_PATHS" ]; then
-            outside=0
-            grep -Evq -- "$SKIP_PATHS" files.txt || outside=$?
-            if [ "$outside" -gt 1 ]; then
-              echo "::error::Could not match skip_paths against the changed files."
-              exit 1
-            fi
-            if [ "$outside" -eq 1 ]; then
-              # The list is the PR's current one; it must be this head's.
-              now_head="$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)"
-              if [ "$now_head" != "$HEAD_SHA" ]; then
-                echo "::error::PR head moved from $HEAD_SHA to $now_head while reading the file list; the run for the new head reviews it."
+            gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA?per_page=1" --jq '
+              if (.files | type) != "array" then error("no files list") else
+                [.files[] | .filename, (.previous_filename // empty)] as $paths
+                | (if (.files | length) > 0 and (.files | length) < 300
+                      and ($paths | all(test("\n") | not))
+                   then "complete" else "partial" end), $paths[]
+              end' > compare.txt
+            if [ "$(head -n 1 compare.txt)" = complete ]; then
+              tail -n +2 compare.txt > skip.txt
+              # grep: 0 = a path outside skip_paths, 1 = none, >1 = could not
+              # tell (a bad regex or a read error), which is not "none".
+              outside=0
+              grep -Evq -- "$SKIP_PATHS" skip.txt || outside=$?
+              if [ "$outside" -gt 1 ]; then
+                echo "::error::Could not match skip_paths against the changed files."
                 exit 1
               fi
-              echo "Only paths covered by deterministic gates changed; Codex review skipped."
-              exit 0
+              if [ "$outside" -eq 1 ]; then
+                echo "Only paths covered by deterministic gates changed; Codex review skipped."
+                exit 0
+              fi
             fi
           fi
+
+          # Findings are published only for these paths.
+          gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > files.txt
 
           gh api -H 'Accept: application/vnd.github.v3.diff' "repos/$REPO/pulls/$PR" > pr.diff
           if [ "$(wc -c < pr.diff)" -gt "$MAX_DIFF_BYTES" ]; then

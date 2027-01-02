@@ -3,6 +3,7 @@
 The gate's script is read straight out of the workflow file and run for real,
 with `gh` and `codex` as stand-ins, so nothing here talks to GitHub or Codex.
 """
+import json
 import os
 from pathlib import Path
 import stat
@@ -20,7 +21,7 @@ HEAD = 'a' * 40
 OTHER = 'b' * 40
 
 FAKE_GH = r'''#!/usr/bin/env python3
-import os, sys
+import os, subprocess, sys
 args = sys.argv[1:]
 log = os.environ['FAKE_LOG']
 with open(log, 'a') as f:
@@ -51,6 +52,12 @@ if '/comments' in joined and '--jq' in args:
             sys.stderr.write('HTTP 502\n'); sys.exit(1)
         sys.stdout.write(os.environ.get('FAKE_OVERRIDES', ''))
     sys.exit(0)
+if '/compare/' in joined:
+    if os.environ.get('FAKE_COMPARE_FAIL'):
+        sys.stderr.write('HTTP 502\n'); sys.exit(1)
+    # The workflow's own jq program runs on the fixture.
+    jq = args[args.index('--jq') + 1]
+    sys.exit(subprocess.run(['jq', '-r', jq, os.environ['FAKE_COMPARE']]).returncode)
 if '/files' in joined:
     print('a.txt'); sys.exit(0)
 if 'application/vnd.github.v3.diff' in joined:
@@ -77,7 +84,7 @@ open(out + '.called', 'w').close()
 
 
 class Override(unittest.TestCase):
-    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None, post_fail=False, skip_paths=''):
+    def run_gate(self, overrides='', now_head=HEAD, comments_fail=False, list_fail=False, old_id='', patch_fail=False, prev='', prev_fail=False, codex=FAKE_CODEX, signed_in=(), profile=None, post_fail=False, skip_paths='', compare=None, compare_fail=False):
         with tempfile.TemporaryDirectory() as tmp:
             bindir = Path(tmp, 'bin'); bindir.mkdir()
             for name, body in (('gh', FAKE_GH), ('codex', codex)):
@@ -105,6 +112,12 @@ class Override(unittest.TestCase):
                 Path(tmp, name, 'auth.json').write_text('{}')
             if profile:
                 env['CODEX_PROFILE'] = profile
+            if compare is None:
+                compare = {'files': [{'filename': 'a.txt'}]}
+            Path(tmp, 'compare.json').write_text(json.dumps(compare))
+            env['FAKE_COMPARE'] = str(Path(tmp, 'compare.json'))
+            if compare_fail:
+                env['FAKE_COMPARE_FAIL'] = '1'
             if post_fail:
                 env['FAKE_POST_FAIL'] = '1'
             if comments_fail:
@@ -342,12 +355,44 @@ echo -n '{response}' > review.md
         self.assertNotIn('review skipped', proc.stdout)
         self.assertIn('Could not match skip_paths', proc.stdout)
 
-    def test_a_moved_head_is_not_skipped(self):
-        # The file list is the PR's current one, so it may describe a newer head.
-        proc, _, _ = self.run_gate(skip_paths=r'\.txt$', now_head=OTHER)
-        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+    def assert_reviewed(self, compare, **kwargs):
+        proc, comment, _ = self.run_gate(skip_paths=r'\.txt$', compare=compare, **kwargs)
         self.assertNotIn('review skipped', proc.stdout)
-        self.assertIn('PR head moved', proc.stdout)
+        self.assertIn('VERDICT: FAIL head=' + HEAD, comment)
+
+    def test_a_skip_is_decided_on_the_files_of_this_head(self):
+        # The PR files list is whatever the PR holds now, which after a
+        # push and a force-push back can differ while the head looks the same.
+        # The fake PR list is skip-only here; this head's files are not.
+        proc, _, calls = self.run_gate(skip_paths=r'\.txt$')
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn(f'/compare/{"c" * 40}...{HEAD}', calls)
+        self.assertNotIn('/files', calls)
+        self.assert_reviewed({'files': [{'filename': 'main.py'}]})
+
+    def test_a_rename_out_of_a_reviewed_path_is_reviewed(self):
+        self.assert_reviewed({'files': [{'filename': 'a.txt', 'previous_filename': 'main.py'}]})
+
+    def test_a_list_that_may_be_truncated_is_reviewed(self):
+        files = [{'filename': f'{i}.txt'} for i in range(300)]
+        self.assert_reviewed({'files': files})
+        proc, _, _ = self.run_gate(skip_paths=r'\.txt$', compare={'files': files[:299]})
+        self.assertIn('review skipped', proc.stdout)
+
+    def test_a_newline_in_a_name_does_not_split_it_into_skipped_paths(self):
+        self.assert_reviewed({'files': [{'filename': 'a.txt\nb.txt'}]})
+        self.assert_reviewed({'files': [{'filename': 'a.txt', 'previous_filename': 'b.txt\nc.txt'}]})
+
+    def test_an_empty_list_is_reviewed(self):
+        self.assert_reviewed({'files': []})
+
+    def test_an_unreadable_file_list_fails_the_check(self):
+        for name, kwargs in (('request fails', {'compare_fail': True}), ('no files key', {'compare': {}})):
+            with self.subTest(name):
+                proc, comment, _ = self.run_gate(skip_paths=r'\.txt$', **kwargs)
+                self.assertNotEqual(proc.returncode, 0, proc.stdout)
+                self.assertNotIn('review skipped', proc.stdout)
+                self.assertEqual(comment, '')
 
     def test_reviewer_is_pinned_and_matches_the_canary(self):
         self.run_gate()
